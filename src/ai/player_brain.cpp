@@ -19,6 +19,7 @@ namespace coney::ai {
 namespace {
 
 // The plan distance between two brains' humans, as humansAround() measures (#1594).
+// @coney-only a plan distance, the stand-in for the squared 3D distances the original's lists keep (#1594)
 float planDistance(const Brain& a, const Brain& b) {
     const anim::Vec3 offset = anim::subtract(b.human().position(), a.human().position());
     return std::hypot(offset.x, offset.y);
@@ -26,6 +27,7 @@ float planDistance(const Brain& a, const Brain& b) {
 
 // Whether `brain`'s human counts as dead: **Coney's reading** (Coney keeps no dead bit), as Gang::standing() reads it,
 // a brain made dead or its human's health run out.
+// @coney-only Coney's reading of the dead state flag 0x100000000, for which Coney keeps no bit
 bool deadHuman(const Brain& brain) { return brain.dead() || brain.human().fighter().health().depleted(); }
 
 // `Brain_CanSeeLiving`, the scan's filter: not dead, not knocked out and a threat to `player` (`Human_IsThreatTo`).
@@ -35,7 +37,10 @@ bool canSeeLiving(const Brain& player, const Brain& other) {
 }
 
 // The humans one pass of the scan looks at: those of `humans` within the radius (Humans_FindAhead), the nearest
-// kNearEnemyMax when there are more (in the order found otherwise), that pass canSeeLiving().
+// kNearEnemyMax when there are more (in the order found otherwise), that pass canSeeLiving(). Both lists start the
+// same way; what each then asks of a human is scanNearEnemies()'s.
+// @orig 0x0029ca28 Humans_ListSeen (unknown)
+// @orig 0x0029c7e8 Humans_ListNearVisible (unknown)
 std::vector<Brain*> livingThreatsNear(std::span<Brain* const> humans, const Brain& player) {
     std::vector<Brain*> found = humansAround(player, humans, kNearEnemyRadius);
     if (found.size() > kNearEnemyMax) {
