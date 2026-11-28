@@ -124,6 +124,11 @@ what = "the kind-0 record for a player cuffed with two players in or with a key 
 relation = "not-ported"
 issue = 664
 
+[[function.gaps]]
+what = "the harmony walk's players count is the slots the play mode names a human for (the created humans' player index 1 or 2), a stand-in"
+relation = "stand-in"
+issue = 548
+
 [[function]]
 address = 0x0022ef58
 name = "Human_Unarrest"
