@@ -1502,6 +1502,8 @@ use it to fetch the body ([below](#u7-querybox)).
 
 ### IPhysics_QueryBox {#u7-querybox}
 
+Confirmed (code) at the addresses cited, unless a line says otherwise.
+
 `0x0033feb0`. `int IPhysics_QueryBox(IPhysics* p, Body** out, const AABB* box, Body* start, Owner* ignored, u32
 typeMask, u32 flagMask)` → the number written to `out`. Leaf function (no calls).
 
@@ -1529,7 +1531,9 @@ vector; for a body in the list this is `n` itself, so Coney may use the node), t
 What follows from this, confirmed (code) for the branches and worked out from them:
 
 - **Order:** the backward hits come first, **in reverse list order** (from `start` towards the head), then the forward
-  hits in list order. Not one list order.
+  hits in list order. Not one list order. Seen in the player's body pass in `level99`: of two bodies before the
+  player's (min x 30.25 m), the query gave the one at 29.72 m, his body's previous node, before the one at 29.38 m;
+  confirmed (runtime), run r-20261128-body-pass-query-order.
 - **The bound never stops the walk while it is current.** The stop is tested only on a node that reaches the box
   (`n.max.x ≥ box.min.x`), whose own width is then at least `box.min.x − n.min.x`; and `+0x14` is at least every
   width as long as each body was inserted after its last box change (which `Update`, `Moved` and the human body's
@@ -2510,6 +2514,8 @@ and a zero normal. Unit 4's kernel quirks (absolute parallel threshold) apply.
   Coney should write fraction 0 and flags 0 there and say so.
 
 ### PhysicsBody_SweepHumanMask: the body pass {#u11-body-pass}
+
+Confirmed (code) at the addresses cited, unless a line says otherwise.
 
 `0x0033d498`, 0x280 bytes. `void (IPhysics* phys, const AABB* box, Body* body, Shape* shape, Contact* contacts,
 Contact** sorted, int* count, const vec4* D)`, the same arguments as `IPhysics_SweepBodyVsMesh` ([Unit 3](#u3-mesh));
