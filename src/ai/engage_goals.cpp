@@ -14,6 +14,7 @@
 #include "ai/attack_kinds.h"
 #include "ai/attack_views.h"
 #include "ai/brain.h"
+#include "ai/fidget_action.h"
 #include "ai/fight_goal.h"
 #include "ai/move_action.h"
 #include "ai/route_planner.h"
@@ -50,7 +51,8 @@ constexpr int kChargeX1 = 0;
 constexpr int kChargeTackle = 21;
 constexpr int kCopX1Percent = 50;
 constexpr int kCopX1GangPercent = 80;
-constexpr int kGangMemberClass = 10;
+constexpr int kToughCopRole = 10; // the class role of the tougher cops
+constexpr int kPercentDraw = 100; // Random_Int(100)'s top
 
 } // namespace
 
@@ -126,16 +128,20 @@ GoalStatus EngageEnemyGoal::arrive(Brain& brain, const Brain& target) {
     return GoalStatus::Again;
 }
 
-// Stubs until the fix: the odds and the draw as the run-in had them.
-int copX1Percent(std::optional<int> /*runnerRole*/) { return kCopX1Percent; }
-int copChargeDraw(Brain& brain) { return brain.rand100(); }
+int copX1Percent(std::optional<int> runnerRole) {
+    return runnerRole == kToughCopRole ? kCopX1GangPercent : kCopX1Percent;
+}
+
+int copChargeDraw(Brain& brain) { return rollRange(brain.random(), 0, kPercentDraw); }
 
 // One update of the run-in; the steps are the research page's (docs/research/ai-fights.md#engage-enemy).
 // @orig 0x002afa48 EngageEnemyGoal_Process (unknown)
 GoalStatus EngageEnemyGoal::process(Brain& brain) {
     Brain* target = targetOf(brain);
-    // Stand-in: a target no longer valid ends the goal at once (the original stops first and ends the next update);
-    // fightable() stands for the shadow test (brain +0x2d4) and 0x00290588.
+    // Stand-in: a target no longer valid ends the goal at once (the original stops first and ends the next update),
+    // and is tested here, before the re-target of step 4, where the original tests it after (0x002afd14-0x002afd2c),
+    // so that an invalid target beyond the far range can be replaced there; fightable() stands for the shadow test
+    // (brain +0x2d4) and 0x00290588.
     if (target == nullptr || target == &brain || target->human().outOfWorld() || !Brain::fightable(*target)) {
         return GoalStatus::Done;
     }
@@ -212,7 +218,7 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
     }
     // 8. Run; sprint after a runner while the stamina is above half (`Human_GetStaminaPercent`).
     const human::Stamina& stamina = human.stamina();
-    const bool fresh = stamina.maximum() > 0 && stamina.value() * 100 / stamina.maximum() > kEngageSprintStamina;
+    const bool fresh = stamina.percent() > kEngageSprintStamina;
     const int moveGait = gait > human::Gait::Jog && fresh ? kSprintGait : kRunGait;
     // 9. Stop for a target this human may not attack now, at any distance; close by, for a busy target, or for one who
     // walks or stands (below gait 3) when the charge is not armed, where a jog or more arms it, busy or not
@@ -220,7 +226,7 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
     const bool jogs = gait >= human::Gait::Jog;
     const bool inSight = brain.hasLineOfSight(*target);
     bool stop = !attackableBy(*target, &brain);
-    if (distance <= kEngageStopShare * brain.meleeFar()) {
+    if (distance < kEngageStopShare * brain.meleeFar()) {
         // Stand-in: busy is not standing or an attack's flags, for HumanRecord_AreActionsBlocked (0x00228228).
         const bool busy =
             them.state() != human::TargetState::Standing || (them.animator().flags() & kAttackWaitFlags) != 0;
@@ -251,9 +257,7 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
             if (m_chargeKind == kNoAttackKind) {
                 // Stand-in: an ungrabbable target (+0xe0 0x40) does not force the cop's X1.
                 if (brain.type() == BrainType::Cop) {
-                    const int x1Percent =
-                        target->characterClass() == kGangMemberClass ? kCopX1GangPercent : kCopX1Percent;
-                    m_chargeKind = brain.rand100() < x1Percent ? kChargeX1 : kChargeTackle;
+                    m_chargeKind = copChargeDraw(brain) < copX1Percent(classRole(brain)) ? kChargeX1 : kChargeTackle;
                 } else {
                     const std::optional<int> kind = pickAttackFor(brain, *target, PickFilter::CanUse);
                     if (!kind.has_value() || !isChargeKind(*kind)) {
@@ -297,7 +301,8 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
         }
     }
     const bool slowStart = !m_moved && m_startSlowly;
-    // Stand-in: the move is queued again, not re-aimed in place (0x002fbbe8), and carries no class-13 flag.
+    // Stand-in: the move is queued again, not re-aimed in place (0x002fbbe8), and carries no class-13 flag; a clear
+    // the actions refuse does not wait here (0x002b0428-0x002b043c).
     brain.clearActions();
     brain.queueAction(std::make_unique<MoveAction>(MoveRequest{.point = aim,
                                                                .radius = kEngageMoveRadius,

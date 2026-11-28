@@ -19,11 +19,12 @@ namespace coney::ai {
 class Brain;
 class ScriptServices;
 
-/// The cop's chance of the X1 over the tackle in the run-in's charge, percent, by the runner's class role
-/// (`CharClass` `+0x11b`, ai::classRole()).
+/// The cop's chance of the X1 over the tackle in the run-in's charge, percent: 80 when the runner himself is of
+/// class role 10 (`CharClass` `+0x11b`, ai::classRole(); read at `0x002b00f0`), else 50.
 /// @orig 0x002afa48 EngageEnemyGoal_Process (unknown)
 [[nodiscard]] int copX1Percent(std::optional<int> runnerRole);
-/// The cop's draw for the charge kind (`Random_Int(100)`), from `brain`'s random.
+/// The cop's draw for the charge kind (`Random_Int(100)`, called at `0x002b0114`): 0 to 100 inclusive, from
+/// `brain`'s random.
 /// @orig 0x003353b8 Random_Int (unknown)
 [[nodiscard]] int copChargeDraw(Brain& brain);
 
@@ -39,7 +40,7 @@ inline constexpr float kChargeRange = 1.6F;
 inline constexpr float kEngageStopShare = 0.75F;
 inline constexpr float kEngageGiveUpRange = 20.0F;
 /// The runner sprints after a running target only with more stamina than this, percent (`0x00222fa0`).
-inline constexpr int kEngageSprintStamina = 50;
+inline constexpr float kEngageSprintStamina = 50.0F;
 inline constexpr std::uint64_t kEngageReplanMs = 250;
 inline constexpr std::uint64_t kEngageRetargetMs = 2000;
 inline constexpr float kEngageMoveRadius = 0.5F;
@@ -81,7 +82,7 @@ class MoveToHumanGoal final : public Goal {
 /// handing back to the Melee goal, by stopping and turning to him in sight: when he may not be attacked, within 0.75 ×
 /// the far melee range when he is busy, or when the charge is not armed and he walks or stands (below gait 3); or after
 /// a failed move. Armed (he was at least the far range away at its start, or he jogs or runs close by), or with him at
-/// gait 3 and up, it attacks out of the run within 1.6 m: a cop's X1 (50 %, 80 % at a gang member) or
+/// gait 3 and up, it attacks out of the run within 1.6 m: a cop's X1 (50 %, 80 % for a class-10 cop) or
 /// tackle, anyone else's pick (ai::pickAttackFor()), which ends the run-in when it is not a charge kind; it presses
 /// once the kind can start, as one attack action (the X1 along the runner's heading); another human the near one in the
 /// sector of the target's record the runner comes from disarms the charge (the runner himself there charges). It gives

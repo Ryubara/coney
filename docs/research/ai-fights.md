@@ -680,8 +680,9 @@ T runs (gait > 2) or the charge is armed (`+0x35`). Confirmed (code).
    arrived. Nothing else in the goal would end a wait there, so a port that waits on this case keeps a lone charger
    standing beside T for good.
 2. **The kind** (once; `+0x20`, 45 = none):
-    - A **cop** (type 1) takes kind 0 (`X1`) with 50 % (80 % against a gang member, class `+0x11b` 10), else 21 (the
-      tackle). It is forced to 0 when T's `+0xe0` has bit `0x40`.
+    - A **cop** (type 1) takes kind 0 (`X1`) when `Random_Int(100)` (0 to 100 inclusive, `0x003353b8`, called at
+      `0x002b0114`) is below 50, or 80 when the runner himself is of class role 10 (his own class's `+0x11b`, read
+      at `0x002b00f0`), else 21 (the tackle). It is forced to 0 when T's `+0xe0` has bit `0x40`.
     - **Anyone else** uses `Brain_PickAttack(B, T, Human_CanUseAttackKind)`. When that is not a charge kind
       (`AttackKind_IsCharge` `0x00229b60`: 0, 19, 20, 21), the engage goal **stops** (step 2 of the goal: halt, turn
       to T, end). Melee then pushes a fight goal.
@@ -1049,7 +1050,7 @@ chance, `+0x37` the pattern-reading threshold ([Power classes](characters-classe
   2 when the straight line does not reach him) and an **EngageEnemy** goal beyond it; **FindEnemy** starts the fight
   again while the target can be fought. EngageEnemy runs at gait 4 (5 after a runner), re-plans every 250 ms, leads a
   target facing away, stops and turns to him within 3.75 m when he is busy or the charge is not armed and he walks or
-  stands, and attacks out of the run within 1.6 m with the charge armed: a cop's X1 (50 %, 80 % at a gang member) or
+  stands, and attacks out of the run within 1.6 m with the charge armed: a cop's X1 (50 %, 80 % for a class-10 cop) or
   tackle, anyone else's pick, which ends the run-in when it is not a charge kind, pressed as one attack action once it
   can start (the X1 along the runner's heading); another human the near one in the sector of the target's record
   the runner comes from disarms the charge. The grab and snap tries, the grab's "behind" and the lead read
