@@ -2,13 +2,16 @@
 // The scripted goals' Lua callbacks, GoalPlayDynAnimation, GoalAddressPerson, and the brain switches BrFlush and BrDead
 // (docs/research/ai-scripting.md#scripted). Synthetic humans; the script services keep what they are asked.
 #include <algorithm>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "ai/action.h"
 #include "ai/address_person_goal.h"
 #include "ai/brain.h"
 #include "ai/engage_goals.h"
@@ -17,6 +20,7 @@
 #include "ai/goal.h"
 #include "ai/idle_goals.h"
 #include "ai/melee_goal.h"
+#include "ai/move_action.h"
 #include "ai/play_anim_action.h"
 #include "ai/play_dyn_animation_goal.h"
 #include "ai/script_services.h"
@@ -313,6 +317,146 @@ TEST_CASE("the run-in stops within 0.75 of the far range of a standing target wh
     const float distance = brain.distanceTo(scene.player());
     CHECK(distance <= coney::ai::kEngageStopShare * brain.meleeFar());
     CHECK(distance > coney::ai::kChargeRange);
+    CHECK(brain.nextAttackMs() == 0);
+}
+
+// A stand-in mover: writes one heading and speed into its brain's move each update and never ends, so a test can ask an
+// AI human for a run and then a walk, which he reaches at the AI's rates.
+class HeldMoveAction final : public coney::ai::Action {
+  public:
+    HeldMoveAction(const float& heading, const float& speed) : m_heading(&heading), m_speed(&speed) {}
+
+    // Writes the move this update.
+    [[nodiscard]] coney::ai::ActionStatus update(Brain& brain) override {
+        brain.setMoveHeading(*m_heading, *m_speed);
+        return coney::ai::ActionStatus::Running;
+    }
+
+  private:
+    const float* m_heading;
+    const float* m_speed;
+};
+
+TEST_CASE("a target easing from a run through a jog does not re-plan the run-in early", "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48) step 6: "slowed from a run" is a gait above 3 at the last update and below 3
+    // at this one (+0x24 kept every update, 0x002afe04). An AI target easing from a run to a walk passes a jog for an
+    // update or more, so neither step re-plans and the run waits for its 250 ms plan.
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    AiScene scene;
+    Brain& target = scene.add({40.0F, 30.0F, 0.0F}, 0.0F);
+    target.setThreatResponse(0);
+    const float heading = 0.0F;
+    float speed = target.human().speeds().run;
+    REQUIRE(target.queueAction(std::make_unique<HeldMoveAction>(heading, speed)));
+    scene.run(40);
+    REQUIRE(target.human().gait() == coney::human::Gait::Run);
+    const coney::anim::Vec3 at = target.human().position();
+    Brain& runner = scene.add({at.x, at.y - 10.0F, 0.0F}, 0.0F);
+    runner.addEnemy(target);
+    runner.setThreatResponse(0);
+    runner.setTarget(&target);
+    runner.pushGoal(std::make_unique<coney::ai::EngageEnemyGoal>());
+    // The point of the runner's queued move (a new move can reuse the old one's memory, so its point tells the plans
+    // apart, not its address).
+    const auto planned = [&runner]() -> std::optional<coney::anim::Vec3> {
+        const auto* move = dynamic_cast<const coney::ai::MoveAction*>(runner.frontAction());
+        return move == nullptr ? std::nullopt : std::optional<coney::anim::Vec3>(move->request().point);
+    };
+    scene.run(1);
+    // Wait for a timed plan.
+    std::optional<coney::anim::Vec3> last = planned();
+    REQUIRE(last.has_value());
+    for (int k = 0; k < 20 && planned() == last; ++k) {
+        scene.run(1);
+    }
+    REQUIRE(planned() != last);
+    last = planned();
+    const std::uint64_t plannedMs = runner.nowMs();
+    // He eases to a walk, through a jog, within the next 200 ms: no plan comes before the timed one.
+    speed = target.human().speeds().walk;
+    bool jogged = false;
+    for (int k = 0; k < 6; ++k) {
+        scene.run(1);
+        jogged = jogged || target.human().gait() == coney::human::Gait::Jog;
+        REQUIRE(runner.nowMs() - plannedMs < coney::ai::kEngageReplanMs);
+        CHECK(planned() == last);
+    }
+    CHECK(jogged);
+}
+
+TEST_CASE("a jogging target arms the run-in's charge within 0.75 of the far range, and the run-in charges him",
+          "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48) step 9: close by, with the charge not armed, a target at gait 3 and up arms
+    // it (0x002aff38), where gait below 3 stops; step 11 takes the charge on gait 3 and up too (0x002b0048). Issue
+    // #1659: a jogging target (gait 3) was taken as walking and stopped the run-in.
+    // Expected: ai-fights.md#engage-enemy and #engage-charge, confirmed (code)
+    AiScene scene;
+    Brain& player = scene.player();
+    // The player jogs along +y from (40, 15) until his gait reads a jog.
+    player.human().place(scene.mesh.get(), {40.0F, 15.0F, 0.0F}, 0.0F);
+    player.setMoveHeading(0.0F, player.human().speeds().jog);
+    scene.run(30);
+    REQUIRE(player.human().gait() == coney::human::Gait::Jog);
+
+    // A runner 4.5 m behind him, inside the far range, so the run-in starts with the charge not armed.
+    const coney::anim::Vec3 at = player.human().position();
+    Brain& brain = scene.add({at.x, at.y - 4.5F, 0.0F}, 0.0F);
+    brain.addEnemy(player);
+    brain.setThreatResponse(0);
+    brain.setTarget(&player);
+    brain.pushGoal(std::make_unique<coney::ai::EngageEnemyGoal>());
+    scene.run(1);
+    REQUIRE(brain.topGoal() != nullptr);
+    REQUIRE(brain.topGoal()->type() == GoalType::EngageEnemy);
+    REQUIRE_FALSE(static_cast<const coney::ai::EngageEnemyGoal*>(brain.topGoal())->chargeArmed());
+
+    // He closes in on the jogger: the charge is armed, and he attacks out of the run before the goal ends.
+    bool armed = false;
+    bool charged = false;
+    for (int k = 0; k < 150 && !charged && brain.goalCount() > 0; ++k) {
+        REQUIRE(player.human().gait() == coney::human::Gait::Jog);
+        scene.run(1);
+        const coney::ai::Goal* top = brain.topGoal();
+        if (top != nullptr && top->type() == GoalType::EngageEnemy) {
+            armed = armed || static_cast<const coney::ai::EngageEnemyGoal*>(top)->chargeArmed();
+            charged = brain.nextAttackMs() > 0;
+        }
+    }
+    CHECK(armed);
+    CHECK(charged);
+}
+
+TEST_CASE("the run-in's close-by stop waits for the line of sight to the target", "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48) step 9: both stop reasons, the target not attackable and the close-by one,
+    // end in one Human_HasLineOfSight test (0x002aff48-0x002aff68), so a runner who cannot see the target runs on.
+    // Issue #1659: the close-by stop did not wait for it.
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    AiScene scene;
+    // 3 m from the standing player, within 0.75 x 5 m and beyond the 1.6 m run-in, so the charge is not armed.
+    Brain& brain = scene.add({40.0F, 43.0F, 0.0F}, 180.0F);
+    // His sight meets a wall 1.5 m ahead (only his line of sight reads this mesh; he walks on the scene's floor).
+    const auto walled =
+        coney::test::makeMesh(coney::test::join(coney::test::floorAt(0.0F, 0.0F, 80.0F, 0.0F, 80.0F),
+                                                coney::test::wallFacingPlusY(41.5F, 30.0F, 50.0F, 0.0F, 4.0F)));
+    brain.setCollision(walled.get());
+    REQUIRE_FALSE(brain.hasLineOfSight(scene.player()));
+    brain.addEnemy(scene.player());
+    brain.setThreatResponse(0);
+    brain.setTarget(&scene.player());
+    brain.pushGoal(std::make_unique<coney::ai::EngageEnemyGoal>());
+
+    // Out of sight he keeps running in: the goal neither stops nor ends.
+    for (int k = 0; k < 4; ++k) {
+        scene.run(1);
+        REQUIRE(brain.topGoal() != nullptr);
+        CHECK(brain.topGoal()->type() == GoalType::EngageEnemy);
+    }
+    REQUIRE(brain.human().position().y > 41.5F);
+    CHECK_FALSE(static_cast<const coney::ai::EngageEnemyGoal*>(brain.topGoal())->chargeArmed());
+
+    // Once he sees the standing player close by, he stops and the goal ends.
+    brain.setCollision(scene.mesh.get());
+    CHECK(runOutOfGoals(scene, brain, 200));
     CHECK(brain.nextAttackMs() == 0);
 }
 
