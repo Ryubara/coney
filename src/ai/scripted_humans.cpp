@@ -25,6 +25,7 @@
 #include "human/human.h"
 #include "human/human_flags.h"
 #include "raycast/collision_mesh.h"
+#include "warriors/player_stats.h"
 
 namespace coney::ai {
 
@@ -260,8 +261,19 @@ void ScriptedHumans::setArrested(double human, bool arrested) {
             }
         }
         static_cast<void>(deliverEvent(brain, BrainEvent{.id = kArrestEvent, .other = nullptr, .value = 1}));
+        // Not ported (#1718): brain +0x288 zeroed, the claim of a cop guarding a prisoner, which Coney does not have.
         if (m_arrestHook) {
             m_arrestHook(brain, true);
+        }
+        // Stats_AddHarmony(player, 0, 1) for a Warrior (brain type 3): the first player whose gang (+0x20c) is his.
+        // Coney's choice: Coney has one player (player 1, index 0), so the walk of the players' list finds him or
+        // nobody.
+        constexpr std::size_t kHarmony = static_cast<std::size_t>(StatCategory::Harmony);
+        constexpr std::size_t kArrestedEvent = 0;
+        const Brain* player = m_scripted->player();
+        if (m_stats != nullptr && brain.type() == BrainType::Warrior && player != nullptr &&
+            player->gang() == brain.gang()) {
+            m_stats->add(0, kHarmony, kArrestedEvent, 1);
         }
     });
 }

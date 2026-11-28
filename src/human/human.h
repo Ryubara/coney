@@ -932,7 +932,8 @@ class Human final : public Holdable {
     /// `HuSetNormalMode`, the normal mode (`Human_ResetForMode`, docs/research/scenes.md#join-reset): a throw's aim is
     /// cancelled, a pair broken (only with `full`), a grab ended, a wound, the ground and a stun ended, the carried
     /// props released, the fight stance left and the players' slow motion ended; with `full` also a health at or below
-    /// the pending damage becomes 1 and the human stands in its idle. Of `Humans_EndAllRage` a player ends its own rage
+    /// the pending damage becomes 1, a human in the air is put on the ground with no landing, a pick-up under way lets
+    /// go of its object and the human stands in its idle. Of `Humans_EndAllRage` a player ends its own rage
     /// here; the other players' are the caller's (endAllRage()). An arrest is left as it is.
     /// @orig 0x002325e0 Human_ResetForMode (unknown)
     void setNormalMode(bool full);
@@ -1203,7 +1204,8 @@ class Human final : public Holdable {
     // a quarter and BLOCKHUMANS taken away; then wounded (push weight 1e9).
     // @orig 0x0022fa78 Human_StartWounded (unknown)
     void startWounded();
-    // The wound's end (`Human_EndWounded`): no longer wounded (push weight 1); BLOCKHUMANS is not given back.
+    // The wound's end (`Human_EndWounded`, docs/research/characters-script.md#hu-wounded): no longer wounded (push
+    // weight 1); BLOCKHUMANS is not given back.
     // @orig 0x0022fc00 Human_EndWounded (unknown)
     void endWounded();
 

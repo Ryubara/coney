@@ -65,7 +65,9 @@ class ScriptedHumans final : public script::HumanBindingHost {
     void setTaggingQuery(TaggingQuery query) { m_tagging = std::move(query); }
     /// `HuSetArrested` (docs/research/crimes.md#arrest). Arrest (`Human_Arrest`): the human is cuffed
     /// (Human::setArrested()), its brain reset (`Brain_OnArrested`: the actions cleared, the target dropped, the goals
-    /// popped down to a FindEnemy goal or all of them), event 17 with value 1 delivered, then the arrest hook. Release
+    /// popped down to a FindEnemy goal or all of them), event 17 with value 1 delivered, then the arrest hook, then a
+    /// Warrior's harmony tally: event 0 for the player of his gang, in the statistics setStats() gave. **Not ported**
+    /// (#1718): brain `+0x288` zeroed, the claim of a cop guard Coney does not have. Release
     /// (`Human_Unarrest`): the hook first, then the human freed and event 17 with value 0. Nothing for a human already
     /// in that state. **Coney's readings**: event 17's other human is none (Coney keeps no grab partner on the
     /// record); the leaderless gang's follow after a release is not built.

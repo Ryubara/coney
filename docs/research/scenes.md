@@ -487,7 +487,9 @@ when the script binds it; a role left to `NilHandle` resets nobody, and humans t
 runtime in the update of the play call (`l99_c7`). The reset is exactly `HuSetNormalMode(human, true)`
 ([binding](../references/bindings/character.md#husetnormalmode)); confirmed (code) at `0x002325e0`:
 
-1. A human with any hold flag drops its overlay task; **every player in rage** (`+0xe0` bit `0x80000`) leaves it
+1. A human with any hold flag (record `+0x08`) drops its overlay task (`Human_DropOverlayTask` `0x00229620`: a type-5
+   task on top of the stack is cut off and given back, every strike shape is switched off and record `+0xbc` becomes
+   0; any other top task is left); **every player in rage** (`+0xe0` bit `0x80000`) leaves it
    (`Humans_EndAllRage` `0x00232538` walks the players' list, game state `+0x224` / `+0x228`, not every human: an AI
    human's own rage is left as it is); fire put out; a mini-game ended; a throw's aim cancelled; `+0x644` = 0.
 2. When the human is in any paired or special state (mask `0x7001e193ff0`): **the pair is broken**
@@ -504,9 +506,16 @@ runtime in the update of the play call (`l99_c7`). The reset is exactly `HuSetNo
 4. Then (the join always passes 1): state bit `0x80000000` cleared; **health** (record `+0x144`) at or below the pending
    damage (record `+0x118`, [the damage](combat-reactions.md#damage)) becomes 1 and the pending damage 0, so a hit
    waiting to kill does not, and health above it is left as it is (a human out of health with nothing pending gets 1);
-   bits `0x3c00000000` cleared (ungrounding first when set), the body restored after a climb, an object it was picking
-   (hold flag `0x4000`) unpinned and let go, its idle clip rebuilt with action 0, and the motion reset (vtable
-   `+0x14c`). Last, state bit `0x20000000` is set.
+   bits `0x3c00000000` cleared, a human with any of `0x1c00000000` first marked on the ground (`Object_SetGrounded`
+   `0x003a21c0` with 0: object flag `0x2000000` set and `0x4000000` cleared, and no landing message `0x25`, so no
+   landing plays; player 1 made jumping at the call's start came out of it with his state word `0x20000000` and his
+   object flags grounded: confirmed (runtime), run r-20261128-normal-mode-airborne); the body restored after a climb
+   when hold flag `0x40` is set (`Human_RestoreBodyAfterClimb` `0x00281368`: body flag `0x4000` cleared, the body's
+   pending push-out `+0x50` zeroed, hold flag `0x80000` set, and unless brain `+0x2d4` is set the AI hears the climb's
+   sound, `0x44`, or `0x42` for anims 440 to 442); an object it was picking up (hold flag `0x4000`, its object target
+   `+0x33c`) unpinned (`ObjRecord_SetPinned` `0x00398df8` with 0), sent message `0x1c` with the human and a zero vector
+   (`Task_SendMessage28` `0x002296c0`) and let go (`Human_SetObjectTarget(h, 0)`); its idle clip rebuilt with action 0,
+   and the motion reset (vtable `+0x14c`). Last, state bit `0x20000000` is set.
 
 What this means for [Humans](#humans): a human that is in a grab, a mount or a tackle when the script binds it is
 let go there and then, its partner too (the partner need not be bound), so it is normally free by the time the

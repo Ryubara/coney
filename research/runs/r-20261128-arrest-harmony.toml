@@ -1,0 +1,36 @@
+version = 1
+id = "r-20261128-arrest-harmony"
+date = "2026-11-28"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "a7730239ec9ad363179914b80f7f41c7a6466e066a8a39c18f254e0abaabc484"
+
+[who]
+agent = "a909a4a0d4c265ed8"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "spawn-crew made a Warrior (brain type 3) in player 1's gang; the stats recipe read harmony counter 0, then lua HuSetArrested on him, stats again, HuSetArrested on him again, stats; spawn-human made a pedestrian (brain type 4), lua HuSetArrested on him, stats"
+
+[values]
+harmony_before = 0
+harmony_after_warrior = 1
+harmony_after_second_arrest = 1
+pedestrian_brain_type = 4
+harmony_after_pedestrian = 1
+warrior_brain_type = 3
+
+[addresses]
+Human_Arrest = 0x0022ec18
+Stats_AddHarmony = 0x004de250

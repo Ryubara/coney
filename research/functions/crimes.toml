@@ -115,14 +115,14 @@ relation = "not-ported"
 issue = 711
 
 [[function.gaps]]
-what = "brain +0x288 zeroed and the harmony tally for a type-3 brain's player are not ported"
+what = "brain +0x288 zeroed, the cop guard's claim on a prisoner, is not ported: Coney has no cop guarding an arrested human"
 relation = "not-ported"
 issue = 1718
 
 [[function.gaps]]
-what = "the kind-0 record for a player cuffed with two players in or with a key is not ported"
+what = "the kind-0 record for a player cuffed with two players in or with a key is not ported (the key path)"
 relation = "not-ported"
-issue = 1718
+issue = 664
 
 [[function]]
 address = 0x0022ef58

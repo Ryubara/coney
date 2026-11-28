@@ -500,6 +500,7 @@ void GameplayMode::enter() {
     m_uncuff.reset();
     m_uncuffHooked = nullptr;
     m_scripted->humanHost().setArrestHook([this](ai::Brain& brain, bool arrested) { onArrest(brain, arrested); });
+    m_scripted->humanHost().setStats(&m_state.player.stats);
     m_context.flagNet = &m_flagNet;
     m_scripted->setFlagNet(&m_flagNet);
     m_scripted->storyHost().setBoxes(m_context.boxes);

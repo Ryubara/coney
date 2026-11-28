@@ -181,7 +181,9 @@ then sets state `0x20000000`. Confirmed (code) at the cited addresses.
    `+0x360`; `dyn_p_one` and `dyn_p_two` names become `dyn_play_one` and `dyn_play_two`, with `_euro` when game state
    `+0x120` is set).
 7. For a type-3 brain, the player whose gang it is gets `Stats_AddHarmony(…, player, 0, 1)` (`0x004de250`), a
-   statistics tally, not a HUD call (confirmed (code) at `0x004de250`).
+   statistics tally, not a HUD call (confirmed (code) at `0x004de250`). A Warrior spawned in player 1's crew and cuffed
+   by `HuSetArrested` moved harmony counter 0 from 0 to 1, a second call left it at 1, and a pedestrian (brain type 4)
+   cuffed left it too: confirmed (runtime), run r-20261128-arrest-harmony.
 
 **On the HUD**, a cuffed member of the player's gang is listed by the [crew status
 list](hud-functions-parts.md#crew-status) for as long as state `0x20000` holds: his portrait with a pulsing blue badge,
@@ -1297,8 +1299,11 @@ type 5's 1.5 times and the statistic. While he mugs, the HUD's mug meter shows
 **The arrest and the uncuffing** (2026-10-07): `HuSetArrested` (`ai::ScriptedHumans::setArrested()`) cuffs the human
 (`Human::setArrested()`: stopped, its fighting ended, 320 looping), resets its brain as `Brain_OnArrested` does
 (actions, target, goals down to a FindEnemy goal), sends it event 17 with 1 and has a friendly AI human say 25
-`arrested`; the release sends event 17 with 0 after the cuffs come off. In gameplay
-(`repo:src/gamemodes/gameplay_uncuff.cpp`) the kind-0 record is a cuffed AI human friendly to player 1 within
+`arrested`; a Warrior (brain type 3) cuffed counts harmony event 0 for player 1 when he is of player 1's gang
+(`PlayerStats`, step 7 of [Arrest](#arrest); Coney has one player, so the original's walk of the players' list finds
+him or nobody). Brain `+0x288` (step 5), the cop guard's claim on a prisoner, is not kept: Coney has no cop guarding an
+arrested human (`CopperGuardArrestedGoal` `0x002bff08`). The release sends event 17 with 0 after the cuffs come off. In
+gameplay (`repo:src/gamemodes/gameplay_uncuff.cpp`) the kind-0 record is a cuffed AI human friendly to player 1 within
 `CfgActionDistance` 0 in plan and 1.5 m of his waist, not being freed: its prompt is `GSTRING.HUD` 2, chosen before the
 action object and hidden while a mash runs, and triangle tries it before the level's own records. The start has the
 freer say 68 and, as `Uncuff_Start` does, clears the cuffed human's steer and steers the freer with the attacks' plain
@@ -1320,8 +1325,8 @@ against the original's numbers [above](#uncuff-pose) (his heading as 325 ends is
 until his release, which removes whatever icon he wears. **Coney's stand-ins and readings**: friendly is the gangs'
 friendship (`Human_IsFriendly`, `0x00222a90`, is not on the page); event 17's other human is none; the partner is not
 kept (the link stands for the shared body group); after a hit the cuffed human goes back to 320; the cuffs icon stays
-attached over his feet rather than detached where it appeared (he does not move while cuffed). Not built: hint 19, the key
-path, the 0.2 m capsule test, leaving the fight stance and the lock and cancelling a throw's aim as the mash starts,
+attached over his feet rather than detached where it appeared (he does not move while cuffed). Not built: hint 19, the
+key path, the 0.2 m capsule test, leaving the fight stance and the lock and cancelling a throw's aim as the mash starts,
 players in cuffs, the leaderless gang's follow after a release and `0x00280fd8`.
 
 Coney's choices: a break-in and a custom crime queue kind-1 responders (the break-in after `CfgBreakAndEnterDelay`);

@@ -20,9 +20,14 @@ coney = "src/human/human.h:Human::setNormalMode"
 status = "compared"
 
 [[function.gaps]]
-what = "the overlay task's drop, the glow colour zeroed, the airborne bits, the climb's body and a picked object's release are not ported"
+what = "the overlay task's drop and the glow colour zeroed are not ported: Coney has no type-5 task and no glow colour on a human"
 relation = "not-ported"
 issue = 1718
+
+[[function.gaps]]
+what = "the body restored after a climb and the picked object's unpin and message 0x1c are not ported"
+relation = "not-ported"
+issue = 664
 
 [[function.gaps]]
 what = "fire, mini-games, special states, workouts, muggings, tags and tackle holds are not modelled to end (stand-ins)"
