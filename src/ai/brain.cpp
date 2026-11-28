@@ -670,12 +670,12 @@ void Brain::startFight(Brain& target) {
     static_cast<void>(fight(target, kNoFightLimit));
 }
 
-bool Brain::fight(Brain& target, int durationMs) {
+bool Brain::fight(Brain& target, int durationMs, bool force) {
     if (m_threatResponse == 0 || &target == this) {
         return false;
     }
     addEnemy(target);
-    setTarget(&target);
+    setTarget(&target, force);
     pushFightGoals(durationMs);
     return true;
 }

@@ -1233,7 +1233,8 @@ z up; the detach and the aim turn it into the world):
 So a bottle aimed at a target leaves at 30 m/s and a set 4 crate at 12 m/s, each with the lift that brings it down
 on the target. Nothing clamps the speed; the 45° rule is the only limit on the direction.
 
-**A thrown object meeting a human** (`WorldObject_OnContact`, `0x00394050`, when the hit body's owner is a human with
+**A thrown object meeting a human** ([Combat: an object's hit on a human](combat-throws.md#object-hits) for what the
+hit does after its damage; `WorldObject_OnContact`, `0x00394050`, when the hit body's owner is a human with
 a body and a brain, `+0xd4`): `ThrownObject_HitHumanTest` (`0x003928d0`) handles two kinds first and the contact
 ends (answer 0): kind `0x1d` deals the human his own record's `+0x144` damage with a particle and a sound and clears
 his body flags `2` and `1`; kind `0x22` deals **500** once per object (human `+0x564` remembers it). Otherwise
@@ -1252,7 +1253,8 @@ and
 victim's health for kind `0x4f`). The victim's reaction (`HitReact_FromObject`, `0x0026b170`, from his pending
 damage) asks `Hit_PickReactionClip` with a severity from the object: set 2 → 3 (kind 10) or 2; set 3 → 2; otherwise
 by the weight `+0x62`: under 20 → 0, 20-49 → 1, 50 and over → 2. He reacts toward the thrower's side, or toward the
-object's point for kinds `0x22`, `0x1d`, 8 and cars (kind 8 plays no reaction).
+object for kinds `0x22`, `0x1d`, 8 and cars (with no object kept those kinds take a stored point's side and kind 8
+plays none; `0x0026b170`).
 
 **Wear on contact** (`OverheadWeapon_ContactDamage`, `0x003932c8`, confirmed (code) from its assembly). It is the
 first thing `WorldObject_OnContact` (`0x00394050`) does with each contact of the object's own sweep, flying or held
@@ -2278,8 +2280,9 @@ Coney's stand-ins for the world objects, where this page is silent:
   the charge or the dive with a set 4-6 object plays the throw clip by gait, its type-10 event lets go, and the object
   leaves the hand's pose with `Human_ComputeThrowVelocity`'s velocity turned by the thrower's heading and the
   detach's spin. Stand-ins: the target is the fighter's own (no `Player_PickThrowTarget`, no turn to face it), aimed
-  at a fixed head height and from the object's place rather than the hand bone; set 5's smash, hits on humans, a
-  held object's wear, the removal time and the AI's throws are not built.
+  at a fixed head height and from the object's place rather than the hand bone; set 5's smash, a held object's wear,
+  the removal time and the AI's throws are not built. A flying object meets the humans it flies into and deals
+  `ThrownObject_HitHuman`'s hit ([Combat: an object's hit](combat-throws.md#object-hits-coney)).
 - **The aiming state** ([above](#throws); `repo:src/combat/throw_aim.h`, the play mode's `stepThrowAim`): L1 with a
   set 5 object and no lock enters it (466 into 469; the stick stops walking him), the raw left stick turns him (470
   while it does) and pitches the aim, the first frame takes the follow camera's heading, and each frame the arc's 18

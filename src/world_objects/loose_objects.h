@@ -129,9 +129,9 @@ struct LooseObject {
     /// `+0x13c`, the level impacts so far (**Coney's stand-in**: counted per flight, not per object).
     int impacts = 0;
     double thrower = 0; ///< `+0x11c`, the last holder: who threw it; 0 for none.
-    /// The human whose body its moves pass through: its thrower as it leaves his hand, then the last human it met
-    /// (**Coney stand-in**: the original's shared body group and the body call after a human's contact are not
-    /// traced); 0 for none.
+    /// The last human it met, whose body its moves pass through from then on; until it meets one (0) they pass through
+    /// its thrower instead (**Coney stand-in**: the original's shared body group and the body call after a human's
+    /// contact are not traced).
     double passesHuman = 0;
     std::uint8_t counter = 0xff;       ///< `+0x10d`, its hits left (`0xff` never wears).
     std::uint8_t secondCounter = 0xff; ///< `+0x10e`, the hits a flying or held object spends first.

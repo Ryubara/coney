@@ -341,6 +341,9 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
   `Brain_SetTarget` when already fighting; when busy and the hitter is a player, a help call within 30 m and the
   hitter's head turns to him for 3 s.
 - **`0x14`** with `+0x04` = 0, his gang not of kind `0x17`: `Brain_OnViolenceSeen` (below).
+- Every id then goes on to `Brain_DefaultOnEvent`, a hurting hit included, unless the crime, a goal's own hit handler
+  or `Brain_CallForHelp` ended it first (confirmed (code) at `0x003052c4`): so a soldier's answer to a stranger's hit
+  is followed by the shared handler's 20 m help call.
 - **`0x17`**: `Brain_OnCrimeSeen` → `GangBrain_OnCrimeSeen` (`0x00304c78`): when he may react
   (`Brain_MayReactToCrime`) and, for a crime with an offender, the offender is a threat to him: without a Mark goal
   (`0x9a`), nothing when two gangs fight within the far range of the scene; then an **Investigate** goal (`0x5e`,
@@ -604,7 +607,15 @@ gang clip table's names and the event sent as a man comes to lie on the ground
   to everyone within its range and the hearer's help hearing; a soldier or Warrior takes a side
   (`Brain_PickSideInFight`), fights him and pushes HelpRespond. **Coney stand-ins**: the threat test is the enemy list
   or an enemy gang; the cop's, civilian's, dealer's and shopkeeper's handlers are not built (they take the shared
-  one); the top goals' own hit handlers, the Mark goal's noise reaction and the look-around are not built.
+  one); the top goals' own hit handlers, the Mark goal's noise reaction and the look-around are not built. A hit
+  whose hurt flag (`+0x11`) is clear (an object's hit on a friend of its thrower,
+  [Combat: an object's hit](combat-throws.md#object-hits)) starts no fight and calls no one, as in the original. A
+  soldier's answer to a stranger's hit is followed by the shared 20 m help call, he only adds and targets the hitter
+  under a Melee or `0x3f` goal (`Brain::hasFightGoal`), and a Warrior hit by a stranger fights him (`Brain::fight`)
+  unless his state is in the mask `0x1f80974000` (read as `ai::humanInBusyState`). The handlers' remaining
+  differences (the threat test before the gangs are made enemies, the Warrior's new-enemy record, the attack warning
+  counted before the friendly test, the answers; #636) are listed at `gangEvent`, `warriorEvent` and `sharedEvent`
+  (`repo:src/ai/brain_events.cpp`).
 
 A think counts; for a cop, a gang soldier or a Warrior it first turns a non-empty enemy list into a fight
 (`Brain::thinkFightOnSight`, `repo:src/ai/brain.cpp`: the cop's and the soldier's step 3, the Warrior's step 1, with a

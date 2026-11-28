@@ -91,10 +91,57 @@ bool SettleTurn::tick() {
 
 anim::Quat SettleTurn::rotation() const { return anim::slerp(start, end, t); }
 
-// Stub for the test commit: no body is met yet.
-std::optional<RayContact> rayUprightCapsule(anim::Vec3 /*origin*/, anim::Vec3 /*direction*/, float /*length*/,
-                                            anim::Vec3 /*feet*/, float /*radius*/, float /*height*/) {
-    return std::nullopt;
+std::optional<RayContact> rayUprightCapsule(anim::Vec3 origin, anim::Vec3 direction, float length, anim::Vec3 feet,
+                                            float radius, float height) {
+    // The capsule's axis runs from radius above the feet to radius below its top.
+    const float bottom = feet.z + radius;
+    const float top = feet.z + std::max(height - radius, radius);
+    // The nearest point of the axis to `p`, for the inside test and the normal.
+    const auto axisPoint = [&](anim::Vec3 p) { return anim::Vec3{feet.x, feet.y, std::clamp(p.z, bottom, top)}; };
+    const auto inside = [&](anim::Vec3 p) { return anim::length(anim::subtract(p, axisPoint(p))) < radius; };
+    if (inside(origin)) {
+        return std::nullopt;
+    }
+    std::optional<float> best;
+    // The side: the infinite cylinder, its hit kept when it is between the caps' centres.
+    const float ox = origin.x - feet.x;
+    const float oy = origin.y - feet.y;
+    const float a = (direction.x * direction.x) + (direction.y * direction.y);
+    if (a > kMinMove) {
+        const float b = (ox * direction.x) + (oy * direction.y);
+        const float c = (ox * ox) + (oy * oy) - (radius * radius);
+        const float q = (b * b) - (a * c);
+        if (q >= 0.0F) {
+            const float t = (-b - std::sqrt(q)) / a;
+            const float z = origin.z + (direction.z * t);
+            if (t >= 0.0F && z >= bottom && z <= top) {
+                best = t;
+            }
+        }
+    }
+    // The caps: a sphere at each end.
+    for (const float centreZ : {bottom, top}) {
+        const anim::Vec3 m = anim::subtract(origin, anim::Vec3{feet.x, feet.y, centreZ});
+        const float b = anim::dot(m, direction);
+        const float c = anim::dot(m, m) - (radius * radius);
+        const float q = (b * b) - c;
+        if (q < 0.0F) {
+            continue;
+        }
+        const float t = -b - std::sqrt(q);
+        if (t >= 0.0F && (!best || t < *best)) {
+            best = t;
+        }
+    }
+    if (!best || *best > length) {
+        return std::nullopt;
+    }
+    const anim::Vec3 at = anim::add(origin, anim::scale(direction, *best));
+    return RayContact{.distance = *best,
+                      .normal = anim::normalise(anim::subtract(at, axisPoint(at))),
+                      .body = true,
+                      .material = 0,
+                      .human = 0};
 }
 
 LooseShape LooseShape::of(const ObjectType& type) {
@@ -160,15 +207,43 @@ void LooseObjects::start(double handle, anim::Vec3 position, anim::Quat rotation
 void LooseObjects::step(const RayTest& ray, const std::function<void(double, const LooseObject&)>& rested,
                         const std::function<void(double, const LooseObject&)>& broke,
                         const std::function<void(double, const LooseObject&, const LooseImpact&)>& impacted,
-                        const HumanTest& /*humans*/,
-                        const std::function<void(double, const LooseObject&, const LooseHumanHit&)>& /*humanHit*/) {
+                        const HumanTest& humans,
+                        const std::function<void(double, const LooseObject&, const LooseHumanHit&)>& humanHit) {
     // The objects' updates first (the wheel), then the physics step's settle ticks, as one 1/30 s step holds them.
     for (auto& [handle, object] : m_objects) {
         if (object.airborne) {
+            // The level's ray and the humans' bodies as the one test the move asks: the nearer contact is the one the
+            // update meets (update() calls it once, and a contact it returns is always carried out). A body met is
+            // kept for the hit: where, and the speed into the contact (after gravity, before the contact's bounce).
+            // **Coney stand-ins**: the two kinds ThrownObject_HitHumanTest ends the contact for (0x1d, 0x22) and the
+            // knife that sticks in him (Human_StickThrownKnife, whose answer stops the move) are not built.
+            std::optional<LooseHumanHit> struck;
+            // It passes through its thrower until it has met someone, then through the last human it met.
+            const double passes = object.passesHuman != 0 ? object.passesHuman : object.thrower;
+            const RayTest meet = [&](anim::Vec3 origin, anim::Vec3 direction,
+                                     float length) -> std::optional<RayContact> {
+                std::optional<RayContact> hit = ray ? ray(origin, direction, length) : std::nullopt;
+                const std::optional<RayContact> body =
+                    humans ? humans(origin, direction, length, passes) : std::nullopt;
+                if (body && (!hit || body->distance < hit->distance)) {
+                    hit = body;
+                    struck = LooseHumanHit{.human = body->human,
+                                           .point = anim::add(origin, anim::scale(direction, body->distance)),
+                                           .speed = anim::length(object.velocity)};
+                }
+                return hit;
+            };
             std::optional<LooseImpact> impact;
-            update(object, ray, impact);
+            update(object, meet, impact);
+            // Its moves pass through the human it met from here.
+            if (struck) {
+                object.passesHuman = struck->human;
+            }
             if (impact && impacted) {
                 impacted(handle, object, *impact);
+            }
+            if (struck && humanHit) {
+                humanHit(handle, object, *struck);
             }
         }
     }

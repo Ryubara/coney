@@ -1,0 +1,10 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level34 checkpoint 1, player 1 throws a
+# dyn_beerbottle at Snow of his own gang from 3 m away (the bottle and the place set through the developer console).
+# The original deals a friend's object hit negated with no hurt flag (ThrownObject_HitHuman 0x00392b88): she reacts
+# and loses no health. For a change to an object's hit on a human (docs/research/combat-throws.md#object-hits).
+description = "level34 checkpoint 1: player 1's bottle thrown at Snow, a friend"
+level = "level34"
+input = "tools/clips/level34-friend-bottle.txt"
+checkpoint = 1
+start_frame = 296
+seconds = 5

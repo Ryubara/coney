@@ -464,10 +464,10 @@ class Brain {
     /// @orig 0x002b2b90 Brain_StartFight (unknown)
     void startFight(Brain& target);
     /// Fights `target` when the threat response allows it: adds it to the enemies, takes it as the target (claiming an
-    /// attack slot on it) and pushes the fight's goals (pushFightGoals()) for `durationMs` (kNoFightLimit for none).
-    /// Returns false when the threat response is 0.
+    /// attack slot on it, with `force` as setTarget() takes it) and pushes the fight's goals (pushFightGoals()) for
+    /// `durationMs` (kNoFightLimit for none). Returns false when the threat response is 0.
     /// @orig 0x0028d2e8 Brain_Fight (unknown)
-    bool fight(Brain& target, int durationMs = kNoFightLimit);
+    bool fight(Brain& target, int durationMs = kNoFightLimit, bool force = false);
     /// Pushes the fight's three goals (docs/research/ai-fights.md#targets): nothing while its gang has a tactic (the
     /// tactic fights) or for a human down or out of health; otherwise it pops any Melee (8) or FindEnemy (`0x41`) goal
     /// with every goal above it, then pushes FindEnemy, Melee and the fight goal (the top), each given `durationMs`.

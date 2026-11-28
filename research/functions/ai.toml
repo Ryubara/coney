@@ -2022,8 +2022,8 @@ address = 0x00292d80
 name = "Brain_DefaultOnEvent"
 page = "ai-brain-types.md#shared-events"
 level = "confirmed-code"
-coney = "src/ai/brain_events.h:answerEvent"
-status = "legacy"
+coney = "src/ai/brain_events.cpp:sharedEvent"
+status = "compared"
 
 [[function]]
 address = 0x002935d8
@@ -5690,8 +5690,8 @@ kind = "type 2 event"
 role = "gang members' events"
 level = "confirmed-code"
 note = "confirmed (code) at the table `0x007155a0`"
-coney = "src/ai/brain_events.h:answerEvent"
-status = "legacy"
+coney = "src/ai/brain_events.cpp:gangEvent"
+status = "compared"
 
 [[function]]
 address = 0x003052f0
@@ -5727,8 +5727,8 @@ kind = "type 3 event"
 role = "Warriors' events"
 level = "confirmed-code"
 note = "confirmed (code) at the table `0x007155a0`"
-coney = "src/ai/brain_events.h:answerEvent"
-status = "legacy"
+coney = "src/ai/brain_events.cpp:warriorEvent"
+status = "compared"
 
 [[function]]
 address = 0x00306690

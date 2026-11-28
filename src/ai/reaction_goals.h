@@ -46,6 +46,12 @@ class ReactionGoal final : public Goal {
 /// @orig 0x00228258 Human_IsBusy (unknown)
 [[nodiscard]] bool humanBusy(const human::Human& human);
 
+/// Whether `human` is in a state of the mask `0x1f80974000` (`Human_HasStateFlag`), which WarriorBrain_OnEvent tests
+/// before a Warrior fights his hitter: humanBusy() without the hit timer. (It repeats humanBusy()'s state test, which
+/// that legacy port keeps inline.)
+/// @coney-only stand-in for the state mask, read as humanBusy()'s busy bits, air and reaction states
+[[nodiscard]] bool humanInBusyState(const human::Human& human);
+
 /// The reaction goal `human`'s state calls for, by the original's order (grabbing `0x12`, tackling `0x13`, grabbed
 /// `0x14`, tackled `0x15`, knocked down `0x17`, stunned `0x18`); null when none. **Coney choice**: the types for states
 /// Coney's humans do not have (`0x16`, `0x19`, `0x1a`) are not made.

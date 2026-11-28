@@ -3,8 +3,8 @@ kind: topic
 system: combat
 owns:
   functions: [
-    "0x00223ea0", "0x002570e8", "0x00257ce8", "0x00257d70", "0x00257e38", "0x0025e5a8", "0x0026dd08", "0x002759c0",
-    "0x002854b0", "0x002855f8", "0x002856b8", "0x002880d8", "0x00288698", "0x00288838",
+    "0x0021d680", "0x00223ea0", "0x002570e8", "0x00257ce8", "0x00257d70", "0x00257e38", "0x0025e5a8", "0x0026dd08",
+    "0x002759c0", "0x002854b0", "0x002855f8", "0x002856b8", "0x002880d8", "0x00288698", "0x00288838", "0x00392b88",
   ]
 ---
 # Combat: throws, weapons in hand and mugging
@@ -18,14 +18,15 @@ man: the stick picks where he flies, a wall in reach turns the throw into a slam
 whoever it meets. Triangle picks up a bat, a knife or another object; with one in hand, square and cross swing it, a run
 gives a running swing, and an overhead object, a brick or a blaster is thrown instead. With a knife or a broken bottle,
 square in a hold is a kill; with a bat, a cross pressed before the last swing has ended is lost, and an AI's bat hit
-deals the bat's own damage and knocks the victim down. A hit makes a hurt man drop what he holds, a grab makes him drop
-a bat even when he is not hurt, and a defeat drops anything, unless a flag (set in rage) keeps it. Triangle in a front
-hold starts the mugging: a stick game against the clock, harder for some victims than others. A tackle with handcuffs
-leads to the cuffing hold, the same game between holder and held. The grab and the hold these start from are on [Combat:
-grabs](combat-grabs.md); the damage and the reactions on [Combat: reactions](combat-reactions.md); how an object hangs
-from the hand on [World objects](objects.md#held); the mug meter on [HUD](hud-functions-panels.md#mug-meter-layout); the
-money on [Crimes](crimes.md#mugging). The commands, the state bits and the tables every combat topic reads are on
-[Combat](combat/index.md#data).
+deals the bat's own damage and knocks the victim down. A held or thrown object's hit on a friend of its holder or
+thrower is negated: it takes no health, but the victim reacts and his gang hears of the hit. A hit makes a hurt man drop
+what he holds, a grab makes him drop a bat even when he is not hurt, and a defeat drops anything, unless a flag (set in
+rage) keeps it. Triangle in a front hold starts the mugging: a stick game against the clock, harder for some victims
+than others. A tackle with handcuffs leads to the cuffing hold, the same game between holder and held. The grab and the
+hold these start from are on [Combat: grabs](combat-grabs.md); the damage and the reactions on [Combat:
+reactions](combat-reactions.md); how an object hangs from the hand on [World objects](objects.md#held); the mug meter on
+[HUD](hud-functions-panels.md#mug-meter-layout); the money on [Crimes](crimes.md#mugging). The commands, the state bits
+and the tables every combat topic reads are on [Combat](combat/index.md#data).
 
 ## Map
 
@@ -43,7 +44,8 @@ in the player's combat code after `cns/cnsplayertag.cpp`; the melee weapon's han
 | `0x00253688` | `Human_ApplyMoveStyle` | applies an anim set to the clip slots ([A bat in hand](#bat)) | confirmed (code) |
 | `0x00286cc8` / `0x00287a18` | `Player_Square` / `Player_Cross` | the armed branch of square and cross ([Moving attacks with something in hand](#armed-moves)) | confirmed (code) |
 | `0x002880d8` | `Player_CrossWithWeapon` | square and cross with a set 4-6 object: smash or throw ([Weapons](#weapons)) | confirmed (code) |
-| `0x00392b88` | `ThrownObject_HitHuman` | a held or thrown object's hit on a human: its `CfgObj` damage, not the clip's ([A bat's hit](#bat-knockdown)) | confirmed (code) |
+| `0x00392b88` | `ThrownObject_HitHuman` | a held or thrown object's hit on a human: its `CfgObj` damage, not the clip's ([A bat's hit](#bat-knockdown)), negated with no hurt against a friend ([An object's hit](#object-hits)) | confirmed (code) |
+| `0x0026b170` | `HitReact_FromObject` | a thrown object's reaction, by its anim set or weight ([An object's hit](#object-hits)) | confirmed (code) |
 | `0x00257e38` / `0x00257d70` / `0x00257ce8` | `Human_EndThrowAimIfHurt` / `Human_EndThrowAimDropHeavy` / `Human_EndThrowAim` | the three drop helpers ([Dropping what is held](#keep-weapon)) | confirmed (code) |
 | `0x002570e8` | `Human_ComputeThrowVelocity` | the launch velocity of a thrown held object: aimed at the target (led by its speed) or along the facing, scaled by the object's weight and the human's scale ([World objects](objects.md#held)) | confirmed (code) |
 | `0x00288838` | `Player_ArmedSpecial` | commands `0x22` / `0x39` with a melee weapon: throw it (`Player_ThrowMeleeWeapon`, `0x00288698`; [Cross + square with a weapon in hand](#armed-special)) | confirmed (code) |
@@ -754,6 +756,50 @@ In the second run (scene end read from `SubwayScene`) the first hit came at +310
 both in 501 within 2 m, with 293 and 90, then 72 (inferred `ParkFury14`'s, above) 9 updates later, and later the
 three 25s on the downed player (above).
 
+### An object's hit on a human, and a friend's {#object-hits}
+
+Read in Ghidra: confirmed (code) where no other level is given.
+
+Any world object whose body touches a human with a body and a brain, flying or in a hand, goes through
+`ThrownObject_HitHuman` (`0x00392b88`) from `WorldObject_OnContact` (`0x00394050`); the damage cases are listed under
+[A bat's hit](#bat-knockdown), item 3. What a hit does after the damage is decided:
+
+1. **The attacker** is the object's holder, or else its last holder (`+0x11c`, set by the throw). A held object's
+   `+0x11c` is empty, so the last holder's cases (the class-13 half, the player's × 3 and × 1.25) never apply to a
+   swing. Inferred from run r-20261128-level34-looters-friend-hits, whose method notes the pipe's object flags as
+   held and the thrown object's as airborne (the flag words themselves are not kept in the record).
+2. **Against a friend** of the attacker (`Human_IsFriendly`, `0x00222a90`, `Brain_IsFriendly` on the two brains) the
+   damage is negated and `Human_DealDamage` (`0x0021d680`) is given 0 as its fifth argument, which it stores as event
+   1's byte `+0x11`. `Human_DealDamage` then stores the hit (`Human_AddPendingDamage`, `0x00264bd8`, which keeps the
+   larger magnitude and its sign) and sends event 1 (the hit) about the attacker, with that byte, whatever the sign.
+3. **The negative hit takes no health but plays a reaction.** `Human_ApplyPendingDamage` (`0x00265f70`) leaves a
+   zero pending value alone, but a negative one goes on: it subtracts only a value of 1 or more (`0x0026630c`), so the
+   health stays, and the reaction below still plays. A positive hit between friends is set to 0 unless both are players;
+   a negative one between two players is made positive (`0x0026627c`-`0x00266304`).
+4. **Which reaction.** `Human_AddPendingDamage` keeps the hit's object as the victim's last-hit object (record `+0xd0`)
+   unless it is the attacker's own held object, so a swing reacts by the attacker's clip and its hit code
+   (`Hit_PlayReaction`, `0x0026b0a0`, as the Furies' bats do), while a thrown object, still kept, reacts through
+   `HitReact_FromObject` (`0x0026b170`): a straight hit, anim set 2 (`+0x87`) of strength 3 for kind 10 and 2 for the
+   others, high; set 3 strength 2, low; any other set by the weight `+0x62`: under 20 strength 0, 20-49 strength 1
+   and a stun asked of `Human_PlayReaction`, 50 and over strength 2, each high. The side is the attacker's
+   (`Human_GetSideOf`), the object's for kinds `0x22`, `0x1d` and 8 and for a car; with no object kept, those kinds
+   take a stored point's side instead and kind 8 plays none. The same
+   function also doubles the stored damage for an attacker with human flag `0x4000` and quarters it on character type
+   `0x80` from a Warrior's brain.
+5. **Who answers event 1's byte.** `GangBrain_OnEvent` (`0x00304fa8`) fights the hitter only when `+0x11` is set and
+   he is no friend; `WarriorBrain_OnEvent` (`0x003063b0`) likewise; `Brain_DefaultOnEvent` (`0x00292d80`) sends its
+   help call naming the hitter only when `+0x11` is set. `VandalizeTactic_OnDamage` (`0x0031e620`) does nothing when
+   it is 0 or the hitter is a friend, but `VandalizeTactic_OnEvent` (`0x0031eaf0`) fires code 5 for every event 1.
+
+So a looter hit by a fellow looter's object loses no health, plays a reaction, fights no one and calls no help, but
+his gang's wreck tactic answers 5, and `level34_riot.lua`'s `P1.DoneLooting` clears the tactic on 5: the looters leave
+the wreck early. Confirmed (runtime), run r-20261128-level34-looters-friend-hits: in two of four runs of `level34`
+checkpoint 1 a looter was hit by a fellow looter's object through `ThrownObject_HitHuman` (the `Human_DealDamage`
+call returning at `0x00393158`), once a held `dyn_pipe_a` (`+0x58` 150) for −97 and once a thrown object for −80, each
+with the fifth argument 0, and the thrown one's event 1 reached `VandalizeTactic_OnEvent` with `+0x11` 0. That such a
+hit was also the code 5 the earlier runs saw half way through the wreck is inferred from this mechanism
+([Scripts](scripting.md#level34-fixes), item 5).
+
 ### Dropping what is held when hit {#keep-weapon}
 
 Read in Ghidra: confirmed (code) at the addresses cited unless a line says otherwise; not checked at runtime.
@@ -1217,8 +1263,41 @@ What Coney lacks for an armed AI, all of it missing today:
   the unarmed 193 / 194 ([Open questions](#open-questions));
 - an AI's bat hit dealt as an object contact by `ThrownObject_HitHuman`'s rules ([the bat's hit](#bat-knockdown)):
   `CfgObj` `+0x58` × the holder's power-class float (90 for class 26 with `dyn_bat`, 72 for class 5), negated against
-  a friend, and the grounded 193 / 194 through `Strike_Contact` as unarmed hits (25);
+  a friend, and the grounded 193 / 194 through `Strike_Contact` as unarmed hits (25). The damage rule is built for
+  thrown objects ([An object's hit](#object-hits-coney)); what is missing is the held object's own contact;
 - the reaction from the swing clip's hit code (`0x2a`: 292-295 and down; 195 for a man on the ground).
+
+### An object's hit {#object-hits-coney}
+
+A flying object meets the humans it flies into ([An object's hit on a human](#object-hits)): `combat::objectHitDamage()`
+(`repo:src/combat/object_hits.h`) ports the damage and the hurt flag, `combat::objectHitReaction()` the reaction by the
+object, `world_objects::LooseObjects` reports each contact with a human's body before the break test of the same
+contact, and the play mode's `flyingHitHuman` deals the hit (`human::IncomingHit` with the negative damage of a friend's
+object, which takes no health but plays the reaction) and hands event 1 to `ai::Brains::objectHit()`, which sends it
+about the thrower with the hurt flag (`ai::BrainEvent::hurt`, `+0x11`); the gang, Warrior and shared handlers and the
+wreck tactic read it as above. `repo:tests/combat/object_hits_test.cpp`, `repo:tests/world_objects/loose_objects_test.cpp`
+and `repo:tests/ai/vandalize_tactic_test.cpp` hold them, and `repo:tests/platform/disc_level34_object_hit_test.cpp`
+shows it on the disc: in `level34` checkpoint 1 a `dyn_beerbottle` (`+0x58` 60) player 1 throws at Snow of his own
+gang hits her for −60 with no hurt, and her health stays.
+
+Coney's stand-ins:
+
+- A human's body is his upright 2 m capsule on his scale, met by a ray from the object's centre
+  (`world_objects::rayUprightCapsule()`), as the aim's arc takes it; an object passes through its thrower while it
+  leaves his hand, and through the last human it met.
+- Event 1 is sent at the brains' next report, not at the hit, and the health a hurting object's hit takes is not
+  reported a second time.
+- The kinds `ThrownObject_HitHumanTest` ends the contact for (`0x1d`, `0x22`), the knife that sticks in its victim, the
+  victim's impact sound, the noise report, the boxes' message 6, the hit effect, the move's score, the two objects
+  whose name hash plays no pair and the friendly negative hit made positive between two players are not built; the
+  attacker's own test that lets the sounds play for kinds other than `0x24` (his virtual `+0xf4`) is not traced, so
+  they play as when it passes. From `Human_DealDamage`, the hurt flag cleared for an attacker hidden in a shadow out
+  of the victim's sight or over 12 m away, and the carried props an uncuffed victim drops, are not built either
+  ([Open questions](#open-questions)).
+- **An object in a hand meets no human yet.** The swing of what an AI or a player holds still lands through the clip's
+  strike, so the Furies' bat damage of [A bat's hit](#bat-knockdown-coney) and a looter's pipe on a fellow looter are
+  not matched; `combat::objectHitDamage()` already takes a held object (the holder's class factor, no last holder)
+  ([Open questions](#open-questions)).
 
 ### Dropping what is held {#keep-weapon-coney}
 
@@ -1307,6 +1386,20 @@ Coney's weapons never break, since what sends a weapon its message 1 is open ([O
   the ground. What the weapon's state 1 (message 4) changes, and whether the throw's turn ends before the
   release on a target that moves, are open too. Found by decompiling the three filters and the melee weapon's update,
   and at runtime by throwing at a walking target 5 m off.
+
+- **A held object's contact with a human**{#q-held-object-contact} ([An object's hit](#object-hits-coney)): Coney's
+  held objects meet no human, so a swing lands through the clip's strike and not by `ThrownObject_HitHuman`'s rules.
+  Needed: where the held object's body is each update (the hand bone's pose and the type's box), which humans its
+  sweep may touch (the holder's own body group, `Human_MayStrikeBody` `0x00227180`), and whether a swing with an
+  object in hand still strikes through its clip's shapes. Found by tracing the held object's body update and the
+  contacts `WorldObject_OnContact` gets during a looter's pipe swing.
+- **The rest of an object's hit**{#q-object-hit-rest} ([An object's hit](#object-hits-coney)): the victim's impact
+  sound by his block (`Human_PlayImpactSound`), the noise it reports, the boxes' message 6, the hit effect, the move's
+  score (`Grab_ScoreMove`), the stuck knife (`Human_StickThrownKnife`), the two kinds `ThrownObject_HitHumanTest`
+  (`0x003928d0`) takes, the attacker's virtual `+0xf4` test before the sounds, and `Human_DealDamage`'s shadow rule
+  (brain `+0x2d4`) and prop drop (`Human_ReleaseCarriedProps` `0x0024ce40`), which Coney leaves out; and whether
+  event 1 at the hit rather than at the brains' next report changes any answer. Found by decompiling those calls in
+  `0x00392b88` and comparing a hit's events at runtime.
 
 ## How this was checked
 

@@ -49,8 +49,11 @@ bool busy(const Brain& brain) { return humanBusy(brain.human()); }
 // Whether `other` is a friend of `brain` (their gangs, `Gang_AreFriends`).
 bool friendly(const Brain& brain, const Brain& other) { return Gangs::friends(brain.gang(), other.gang()); }
 
-// A hit's answer by a soldier or a Warrior: the gangs made enemies and, unless he is busy, a fight with the hitter (or
-// the hitter as the target when already fighting). Returns whether the hitter is not a friend (the hit taken).
+// A stranger's hit's answer by a gang soldier (GangBrain_OnEvent's plain path): the gangs made enemies and, unless he
+// is busy, a fight with the hitter, or the hitter added and targeted when a fight goal is on (Brain_HasFightGoal: Melee
+// or 0x3f); either way his slot on the hitter is claimed with force. Returns whether the hitter is not a friend (the
+// hit taken).
+// @orig 0x00304fa8 GangBrain_OnEvent (unknown)
 bool fightHitter(Brain& brain, Brain& hitter) {
     if (friendly(brain, hitter) || &hitter == &brain) {
         return false;
@@ -60,28 +63,34 @@ bool fightHitter(Brain& brain, Brain& hitter) {
         return true;
     }
     const TargetCauseScope cause(brain, TargetCause::HitBack);
-    if (brain.findGoal(GoalType::Fight) != nullptr) {
+    if (brain.hasFightGoal()) {
         brain.addEnemy(hitter);
-        brain.setTarget(&hitter);
+        brain.setTarget(&hitter, true);
     } else {
-        static_cast<void>(brain.fight(hitter, kNoFightLimit));
+        static_cast<void>(brain.fight(hitter, kNoFightLimit, true));
     }
     return true;
 }
 
-// The gang soldier's handler (`GangBrain_OnEvent`): a hit by a stranger, violence seen; nothing for the other ids
-// (the shared handler takes them). **Coney stand-ins**: the top goals' own hit handlers (GrabTarget, BumLogic, the
-// boss goals, Riot) are not reached here (a boss's tactic takes its hits first); a hitter throwing at him gets no
-// help call first; the hitter's head does not turn to a busy soldier.
+// The gang soldier's handler (`GangBrain_OnEvent`): a hit that hurts (event flag +0x11) by a stranger, violence seen;
+// nothing for the other ids (the shared handler takes them, and it has nothing for violence). Coney's violence events
+// are all help calls, whose +0x04 is always 0 (docs/research/ai-brain-types.md#help-calls), so the original's test of
+// it always holds. **Coney stand-ins**: the top goals' own hit handlers (GrabTarget, BumLogic, the boss goals, Riot)
+// are not reached here (a boss's tactic takes its hits first); a hitter throwing at him gets no help call first; the
+// hitter's head does not turn to a busy soldier; the gangs are made enemies even when the hitter is already a threat
+// to him (Human_IsThreatTo); a crime seen (0x17, Brain_OnCrimeSeen) is not built. After his answer a stranger's hit
+// goes on to the shared handler, as the original falls through at 0x003052c4.
+// @orig 0x00304fa8 GangBrain_OnEvent (unknown)
 bool gangEvent(Brain& brain, const BrainEvent& event) {
-    if (event.id == kEventDamaged && event.other != nullptr && !friendly(brain, *event.other)) {
+    if (event.id == kEventDamaged && event.hurt && event.other != nullptr && !friendly(brain, *event.other)) {
         const bool wasBusy = busy(brain);
         static_cast<void>(fightHitter(brain, *event.other));
         // Busy, hit by a player: a call to everyone within 30 m.
         if (wasBusy && event.other->type() == BrainType::Player) {
             broadcastHelpCall(brain, kHelpCallBusy, event.other);
         }
-        return true;
+        // Then the shared handler too (the original falls through at 0x003052c4): its 20 m help call.
+        return false;
     }
     if (event.id == kEventViolence) {
         if (brain.gang() == nullptr || brain.gang()->kind() != kIgnoresViolenceKind) {
@@ -92,16 +101,25 @@ bool gangEvent(Brain& brain, const BrainEvent& event) {
     return false;
 }
 
-// The Warrior's handler (`WarriorBrain_OnEvent`): a hit by a stranger, a new enemy noted (taken), violence seen; the
-// hit and violence go on to the shared handler. **Coney stand-ins**: the prompt (0) and the chief's hit
-// (`WarriorBrain_OnHitByChief`) are not built; danger near (`0x18`) has no sender.
+// The Warrior's handler (`WarriorBrain_OnEvent`): a hit that hurts (+0x11) by a stranger, a new enemy noted (taken),
+// violence seen (its +0x04 test always holds, as for a soldier); the hit and violence go on to the shared handler.
+// **Coney stand-ins**: the prompt (0) and the chief's hit (`WarriorBrain_OnHitByChief`) are not built; danger near
+// (`0x18`) has no sender; the gangs are made enemies even against a threat (Human_IsThreatTo); the state mask
+// 0x1f80974000 is read as humanInBusyState(); the new enemy is not kept (brain +0x27c, +0x280).
 // Returns whether the id was taken (the shared handler is then skipped).
+// @orig 0x003063b0 WarriorBrain_OnEvent (unknown)
 bool warriorEvent(Brain& brain, const BrainEvent& event) {
     constexpr int kEventIgnored = 0x0c;
     switch (event.id) {
     case kEventDamaged:
-        if (event.other != nullptr) {
-            static_cast<void>(fightHitter(brain, *event.other));
+        // A stranger's hit that hurts (+0x11): the gangs made enemies and, unless his state is in the mask
+        // 0x1f80974000, a fight with the hitter (Brain_Fight, a fight goal pushed even when one is on).
+        if (event.hurt && event.other != nullptr && event.other != &brain && !friendly(brain, *event.other)) {
+            makeGangsEnemies(brain, *event.other);
+            if (!humanInBusyState(brain.human())) {
+                const TargetCauseScope cause(brain, TargetCause::HitBack);
+                static_cast<void>(brain.fight(*event.other, kNoFightLimit, true));
+            }
         }
         return false;
     case kEventEnemyAdded:
@@ -115,15 +133,22 @@ bool warriorEvent(Brain& brain, const BrainEvent& event) {
     }
 }
 
-// The shared handler (`Brain_DefaultOnEvent`): a hit sends a help call naming the hitter; the reset clears the
-// target, the actions, the goals and the enemies; a new enemy sends a help call flagged new; an attack warning is
-// counted, makes the gangs enemies, sends a help call and, under a fight goal, may be countered. **Coney stand-ins**:
-// the attack warning's sight test runs where it is announced (Brain::update()); the StationaryShooter and BigFighter
-// answers, the pattern block and the lull's taunts (`0x15`) are not built.
+// The shared handler (`Brain_DefaultOnEvent`): a hit that hurts (+0x11) sends a help call naming the hitter; the reset
+// clears the target, the actions, the goals and the enemies; a new enemy sends a help call flagged new; an attack
+// warning is counted, makes the gangs enemies, sends a help call and, under a fight goal, may be countered; the lull's
+// taunts are gloatOver()'s. **Coney stand-ins**: the attack warning's sight test runs where it is announced
+// (Brain::update()); the StationaryShooter and BigFighter answers and the pattern block are not built; the reset skips
+// a cop because the cop's own handler (CopBrain_OnEvent 0x00302340), which takes event 2 first, is not built.
+// **Known differences** (#636): a new enemy who is throwing at him still gets the help call, and the top goals the
+// original pops (0x5e) or stops (0xc) after it are left; the gangs are made enemies even when the attacker is already
+// a threat (Human_IsThreatTo); the warning is counted before the friendly test, where the original counts it after;
+// the hit, the reset and a new enemy answer true where the original answers 0.
+// @orig 0x00292d80 Brain_DefaultOnEvent (unknown)
 bool sharedEvent(Brain& brain, const BrainEvent& event) {
     switch (event.id) {
     case kEventDamaged:
-        if (event.other == nullptr) {
+        // A hit that does not hurt (+0x11 clear: an object's hit from a friend) calls no one.
+        if (event.other == nullptr || !event.hurt) {
             return false;
         }
         broadcastHelpCall(brain, kHelpCallShared, event.other, event.value);

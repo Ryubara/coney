@@ -15,17 +15,21 @@
 
 #include "ai/ai_humans.h"
 #include "ai/brain.h"
+#include "ai/brains.h"
 #include "ai/dealer_goal.h"
 #include "ai/gangs.h"
 #include "ai/goal.h"
 #include "ai/swap_prompt.h"
+#include "ai/threats.h"
 #include "characters/anim_set.h"
 #include "characters/character_class.h"
 #include "combat/anim_ids.h"
 #include "combat/anim_ranges.h"
 #include "combat/attacks.h"
 #include "combat/meters.h"
+#include "combat/object_hits.h"
 #include "combat/player_combat.h"
+#include "combat/reactions.h"
 #include "combat/stick_games.h"
 #include "combat/throw_velocity.h"
 #include "core/game_events.h"
@@ -36,6 +40,7 @@
 #include "human/fighter.h"
 #include "human/fighter_clips.h"
 #include "human/human.h"
+#include "human/human_flags.h"
 #include "human/human_sounds.h"
 #include "human/humans.h"
 #include "human/locomotion.h"
@@ -46,6 +51,7 @@
 #include "warriors/difficulty.h"
 #include "warriors/inventory.h"
 #include "world_objects/glass.h"
+#include "world_objects/loose_objects.h"
 #include "world_objects/object_bodies.h"
 #include "world_objects/props.h"
 
@@ -1109,8 +1115,8 @@ void PlayLevelSimulation::stepLooseObjects() {
             static_cast<void>(m_records->destroy(handle));
         }
     }
-    // The move meets the level's collision mesh. **Coney stand-in**: humans, cars and other objects (the bodies with
-    // `BLOCKOBJECTS`) are not met yet.
+    // The move meets the level's collision mesh and the humans' bodies (looseHumanContact()). **Coney stand-in**: cars
+    // and other objects (the bodies with `BLOCKOBJECTS`) are not met yet.
     const raycast::CollisionMesh* mesh = m_objects != nullptr && m_objects->world.collision != nullptr
                                              ? m_objects->world.collision
                                              : &m_scenery->collision();
@@ -1156,6 +1162,12 @@ void PlayLevelSimulation::stepLooseObjects() {
         },
         [this](double handle, const world_objects::LooseObject& /*object*/, const world_objects::LooseImpact& impact) {
             impactSound(handle, impact);
+        },
+        [this](anim::Vec3 origin, anim::Vec3 direction, float length, double passes) {
+            return looseHumanContact(origin, direction, length, passes);
+        },
+        [this](double handle, const world_objects::LooseObject& object, const world_objects::LooseHumanHit& hit) {
+            flyingHitHuman(handle, object, hit);
         });
     for (const auto& [handle, object] : m_looseObjects.all()) {
         place(handle, object);
@@ -1222,6 +1234,133 @@ void PlayLevelSimulation::flyingBreak(double handle, const world_objects::LooseO
     }
     // **Coney's stand-in**: another class's message 1 is not built; the object lies where it broke, worn out.
     m_objects->props.setCounters(handle, *type, object.counter, object.secondCounter);
+}
+
+std::optional<world_objects::RayContact> PlayLevelSimulation::looseHumanContact(anim::Vec3 origin, anim::Vec3 direction,
+                                                                                float length, double passes) {
+    // A human's body is his 2 m capsule on his scale, as the throw's aim takes it.
+    constexpr float kBodyHeight = 2.0F;
+    std::optional<world_objects::RayContact> best;
+    const auto meet = [&](const human::Human& human, double handle) {
+        if (handle == world_objects::kNoObject || handle == passes || human.outOfWorld()) {
+            return;
+        }
+        std::optional<world_objects::RayContact> hit = world_objects::rayUprightCapsule(
+            origin, direction, length, human.position(), human.capsuleRadius(), kBodyHeight * human.bodyScale());
+        if (hit && (!best || hit->distance < best->distance)) {
+            hit->human = handle;
+            best = hit;
+        }
+    };
+    meet(m_player->human(), playerHandle());
+    if (m_ai != nullptr) {
+        for (const ai::AiHuman& fighter : m_ai->humans()) {
+            if (!fighter.removed && fighter.human != nullptr) {
+                meet(*fighter.human, handleOf(*fighter.human));
+            }
+        }
+    }
+    return best;
+}
+
+human::Human* PlayLevelSimulation::humanToChange(double handle) {
+    if (handle == world_objects::kNoObject) {
+        return nullptr;
+    }
+    if (handle == playerHandle()) {
+        return &m_player->human();
+    }
+    if (m_ai != nullptr) {
+        for (const ai::AiHuman& fighter : m_ai->humans()) {
+            if (!fighter.removed && fighter.human != nullptr && handleOf(*fighter.human) == handle) {
+                return fighter.human.get();
+            }
+        }
+    }
+    return nullptr;
+}
+
+void PlayLevelSimulation::flyingHitHuman(double handle, const world_objects::LooseObject& object,
+                                         const world_objects::LooseHumanHit& hit) {
+    // The material the sounds pair the object's with when it meets a human (26), and their volumes.
+    constexpr std::uint8_t kHumanMaterial = 26;
+    constexpr float kFullVolume = 1.0F;
+    constexpr float kHalfVolume = 0.5F;
+    const world_objects::SpawnRecord* record = m_records->find(handle);
+    const world_objects::ObjectType* type =
+        record != nullptr && m_objectTypes != nullptr ? m_objectTypes->find(record->typeName) : nullptr;
+    human::Human* victim = humanToChange(hit.human);
+    if (type == nullptr || victim == nullptr) {
+        return;
+    }
+    world_objects::ObjectServices* services = m_objects != nullptr ? m_objects->world.services : nullptr;
+    const bool breaking = object.counter == 0 || object.secondCounter == 0;
+    // The thrower is the object's last holder (+0x11c); a flying object has no holder.
+    const human::Human* thrower = humanToChange(object.thrower);
+    ai::Brain* victimBrain = m_ai != nullptr ? m_ai->brainOf(*victim) : nullptr;
+    const ai::Brain* throwerBrain = m_ai != nullptr && thrower != nullptr ? m_ai->brainOf(*thrower) : nullptr;
+    const bool friends =
+        victimBrain != nullptr && throwerBrain != nullptr && ai::isFriendly(*throwerBrain, *victimBrain);
+    const combat::ObjectHitInput input{
+        .typeDamage = type->hitpoints,
+        .objectKind = type->objectKind,
+        .flying = true,
+        .attacker = thrower != nullptr,
+        .lastHolder = thrower != nullptr,
+        .friendOfAttacker = friends,
+        .attackerGait = thrower != nullptr ? static_cast<int>(thrower->gait()) : 0,
+        .attackerKiller = thrower != nullptr && thrower->hasFlag(human::flag::kKiller),
+        .lastHolderWarriorBrain = throwerBrain != nullptr && throwerBrain->type() == ai::BrainType::Warrior,
+        .lastHolderPlayer = throwerBrain != nullptr && throwerBrain->type() == ai::BrainType::Player,
+        .knifeAimedAtVictim = throwerBrain != nullptr && (throwerBrain->target() == victimBrain || !friends),
+        .victimClass13 = victim->bossClass(),
+        .victimCharType = victim->characterClass(),
+        .victimHealth = victim->fighter().health().value()};
+    const combat::ObjectHitDamage damage = combat::objectHitDamage(input);
+    // With no thrower the contact only sounds: its material against a human's, and its own pair as it breaks.
+    if (!damage.dealt) {
+        if (services != nullptr) {
+            if (breaking) {
+                services->playMaterialPair(type->material, type->material, hit.point, kFullVolume);
+            }
+            services->playMaterialPair(type->material, kHumanMaterial, hit.point, breaking ? kHalfVolume : kFullVolume);
+        }
+        return;
+    }
+    // A breaking object's own pair. **Coney stand-ins**: the victim's impact sound (Human_PlayImpactSound, by whether
+    // he blocks and what he holds), the noise report (AI_ReportNoise, as far as that sound carries), the boxes' message
+    // 6 (VolumeBoxes_SendDamageMessage), the hit effect (Human_SpawnHitEffect), the move's score (Grab_ScoreMove), the
+    // tactic's notice for character type 0x4f (Brain_NotifyTacticE), the two objects whose name hash plays no pair,
+    // and the knife that sticks in him (Human_StickThrownKnife, whose answer stops the object's move) are not built;
+    // the attacker's own test that lets these sounds play for an object of a kind other than 0x24 (his virtual
+    // +0xf4, its +0x38 clear) is not traced, so they play as when it passes. Not for kind 7, nor a flying knife.
+    constexpr int kKindNoPair = 7;
+    const bool flyingKnife = type->objectKind == world_objects::kObjectKindKnife; // every object here is flying
+    if (services != nullptr && breaking && type->objectKind != kKindNoPair && !flyingKnife) {
+        services->playMaterialPair(type->material, type->material, hit.point, kFullVolume);
+    }
+    // The hit (Human_AddPendingDamage): the damage as dealt (a friend's is negative and takes no health, but still
+    // plays his reaction), doubled for a thrower with double damage and quartered on character type 0x80 from a
+    // Warrior's brain. An object not in its attacker's hand is kept as the hit's object, so he reacts by the object
+    // (HitReact_FromObject): toward the thrower's side, or the object for the kinds that say so.
+    constexpr int kQuarteredClass = 0x80;
+    const combat::ObjectHitReaction reaction = combat::objectHitReaction(type->animSet, type->objectKind, type->weight);
+    const anim::Vec3 from = reaction.fromObject || thrower == nullptr ? hit.point : thrower->position();
+    victim->takeHit(
+        human::IncomingHit{.damage = damage.damage,
+                           .code = reaction.code,
+                           .flags = reaction.stuns ? combat::kRangeFlagStun : std::uint16_t{0},
+                           .attacker = from,
+                           .attackerIsPlayer = input.lastHolderPlayer,
+                           .attackerName = thrower != nullptr ? thrower->fighter().logName() : std::string{},
+                           .doubled = thrower != nullptr && thrower->hasFlag(human::flag::kDoubleDamage),
+                           .quartered = throwerBrain != nullptr && victim->characterClass() == kQuarteredClass &&
+                                        throwerBrain->type() == ai::BrainType::Warrior});
+    m_print(std::format("objects: flying object {:.0f} hit human {:.0f} for {}{}\n", handle, hit.human, damage.damage,
+                        damage.hurt ? "" : " (a friend: no hurt)"));
+    if (m_ai != nullptr) {
+        m_ai->brains().objectHit(*victim, thrower, damage.damage, damage.hurt);
+    }
 }
 
 void PlayLevelSimulation::stepMugging(human::Human& human) {
