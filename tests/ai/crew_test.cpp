@@ -17,6 +17,7 @@
 #include "ai/gangs.h"
 #include "ai/goal.h"
 #include "ai/move_action.h"
+#include "ai/move_to_human_action.h"
 #include "ai/route_planner.h"
 #include "ai/turn_action.h"
 #include "human/human.h"
@@ -153,6 +154,62 @@ TEST_CASE("a follower whose crewmate is attacked faces the attacker and never at
     CHECK(members[0]->target() == &enemy);
     CHECK(members[0]->topGoal()->type() == GoalType::FollowPlayer);
     CHECK(enemy.human().fighter().health().value() == 1400);
+}
+
+TEST_CASE("a fighting follower backs off from an attacker within the far range and only turns to one beyond it",
+          "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002de7c0 (within the range the band from range + 0.5
+    // m to range + 1 m, 3000 ms; at or beyond it the turn alone)
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 1, 3.0F, members);
+    follow(scene, gang);
+    scene.run(2);
+    Brain& follower = *members[0];
+
+    // An attacker two metres off, standing: well within the far range.
+    Brain& near = scene.add({45.0F, 40.0F, 0.0F}, 0.0F);
+    near.addEnemy(follower);
+    near.setTarget(&follower);
+    const coney::ai::MoveToHumanAction* band = nullptr;
+    for (int k = 0; k < 30 && band == nullptr; ++k) {
+        scene.run(1);
+        band = dynamic_cast<const coney::ai::MoveToHumanAction*>(follower.frontAction());
+    }
+    REQUIRE(band != nullptr);
+    CHECK(band->band());
+    CHECK(band->bandNear() == follower.meleeFar() + 0.5F);
+    CHECK(band->bandFar() == follower.meleeFar() + 1.0F);
+    CHECK(band->limitMs() == 3000);
+    // It walks away from him (west: he stands to its east).
+    const float startX = follower.human().position().x;
+    scene.run(20);
+    CHECK(follower.human().position().x < startX - 0.3F);
+}
+
+TEST_CASE("a fighting follower beyond the far range of its attacker turns to him and does not close in", "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002de7c0
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 1, 3.0F, members);
+    follow(scene, gang);
+    scene.run(2);
+    Brain& follower = *members[0];
+
+    // An attacker eight metres off: beyond the far range, within the 20 m the follower looks for one.
+    Brain& far = scene.add({51.0F, 40.0F, 0.0F}, 0.0F);
+    far.addEnemy(follower);
+    far.setTarget(&follower);
+    REQUIRE(follower.distanceTo(far) > follower.meleeFar());
+    bool moved = false;
+    bool turned = false;
+    for (int k = 0; k < 30; ++k) {
+        scene.run(1);
+        moved = moved || dynamic_cast<const coney::ai::MoveToHumanAction*>(follower.frontAction()) != nullptr;
+        turned = turned || dynamic_cast<const coney::ai::TurnAction*>(follower.frontAction()) != nullptr;
+    }
+    CHECK(turned);
+    CHECK_FALSE(moved);
 }
 
 TEST_CASE("the chief's automatic commands: attack 1.5 s after his target is close while he has attackers, follow "

@@ -404,3 +404,35 @@ TEST_CASE("an ended fight goal clears the actions it queued", "[ai]") {
     gang.popGoal();
     CHECK(gang.actionCount() == 0);
 }
+
+TEST_CASE("at the side of a man a mate holds from behind, a grabber steps in with the band-keeping move", "[ai]") {
+    // Expected: ai-fights.md#try-grab, confirmed (code) at 0x002b3360 (the band from 2 x his radius to the grab's
+    // reach, 1500 ms)
+    Scene scene;
+    // The man is held from behind (his grabber's numbers given straight to his fighter).
+    scene.humans.front()->catchInGrab(coney::human::GrabCatch{
+        .grabberAnims = &scene.character.anims,
+        .fromRear = true,
+        .grabber = coney::combat::GrabberState{.power = 200, .powerMax = 200, .hurt = false, .struggleDivisor = 4}});
+    scene.run(1);
+    REQUIRE(coney::ai::grabbedFromRear(scene.playerBrain()));
+    // A grabber at his left side, nearer than 2 x his radius (inside the band's near edge, so the step-in does not
+    // end at once: the plain move it replaces ends at once there).
+    Brain& grabber = scene.add({39.55F, 40.0F, 0.0F}, 270.0F, BrainType::Gang, onlyKind(22));
+    REQUIRE(grabber.distanceTo(scene.playerBrain()) < 2.0F * coney::ai::capsuleRadius(scene.playerBrain()));
+    grabber.setTarget(&scene.playerBrain());
+    REQUIRE(grabber.pushGoal(std::make_unique<coney::ai::FightGoal>(coney::test::kLongFightMs)));
+    const coney::ai::MoveToHumanAction* step = nullptr;
+    for (int k = 0; k < 30 && step == nullptr; ++k) {
+        scene.run(1);
+        const auto* move = dynamic_cast<const coney::ai::MoveToHumanAction*>(grabber.frontAction());
+        if (move != nullptr && move->limitMs() == 1500) {
+            step = move;
+        }
+    }
+    REQUIRE(step != nullptr);
+    CHECK(step->band());
+    const float inner = 2.0F * coney::ai::capsuleRadius(scene.playerBrain());
+    CHECK(step->bandNear() == inner);
+    CHECK(step->bandFar() >= inner + 0.1F);
+}

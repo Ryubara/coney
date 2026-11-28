@@ -18,6 +18,7 @@
 // update numbers only (LEGAL.md).
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -31,8 +32,10 @@
 #include "ai/brain.h"
 #include "ai/brains.h"
 #include "ai/gangs.h"
+#include "ai/goal.h"
 #include "fileio/wad.h"
 #include "human/human.h"
+#include "human/locomotion.h"
 #include "human/player.h"
 #include "platform/game_session.h"
 #include "platform/play_level_mode.h"
@@ -229,4 +232,70 @@ TEST_CASE("the disc's level34 checkpoint 5: the Furies hit no Warrior until the 
                 "the player first hit at %lld (the original: 276 and 294)\n",
                 static_cast<unsigned long long>(hostile), targeted ? static_cast<long long>(*targeted) : -1LL,
                 firstHit ? static_cast<long long>(*firstHit) : -1LL);
+}
+
+TEST_CASE("the disc's level34 checkpoint 5: the AI Warriors hold their ground at a walk until the player is hit",
+          "[disc][story][level34]") {
+    // Expected: scripting.md#level34-fixes, confirmed (runtime) (item 16: until a Fury's first hit, neither AI Warrior
+    // goes above gait 2 or more than 4.68 m from where the scene left him; he turns to a Fury beyond his melee range
+    // and backs away from one within it, ai-gangs.md#warrior-follow)
+    std::optional<coney::io::Wad> wad = coney::test::openDisc();
+    if (!wad) {
+        SKIP("CONEY_DISC is not set: no disc to check");
+    }
+    coney::test::DiscSession run(*wad, "0 stick left 0 0\n");
+    ScriptMarks marks;
+    run.session().startAtLevel("level34", 5, [&run, &marks] {
+        run.session().flow().scripts().traceCalls(
+            [&run, &marks](std::string_view line) { noteCall(marks, line, run.frames()); });
+    });
+    REQUIRE(run.runUntilPlay());
+    const coney::platform::PlayLevelMode* play = run.session().play();
+    REQUIRE(play != nullptr);
+    if (play == nullptr) {
+        return;
+    }
+    REQUIRE(run.runUntil([&marks] { return marks.sceneEnd.has_value(); }, kSceneLimit));
+    const std::uint64_t sceneEnd = marks.sceneEnd.value_or(0);
+    const std::vector<double> handles = warriorHandles(run.session().flow().humans());
+    REQUIRE(handles.size() == 3);
+
+    // Where the scene left each AI Warrior (the player is the one with no brain of his own here).
+    std::vector<const coney::ai::Brain*> crew;
+    std::vector<coney::anim::Vec3> spots;
+    for (const double handle : handles) {
+        const coney::ai::Brain* brain = brainNamed(*play, handle);
+        if (brain != nullptr && &brain->human() != &play->player().human()) {
+            crew.push_back(brain);
+            spots.push_back(brain->human().position());
+        }
+    }
+    REQUIRE(crew.size() == 2);
+
+    // Until the first hit on anyone of the gang: the farthest each walks from his spot, the fastest gait, and whether
+    // the follow goal stays his top goal.
+    const std::vector<int> start = healthOf(*play, handles);
+    std::vector<float> farthest(crew.size(), 0.0F);
+    coney::human::Gait fastest = coney::human::Gait::Standing;
+    bool followed = true;
+    while (healthOf(*play, handles) == start && run.frames() < sceneEnd + kAfterScene) {
+        run.run(1);
+        for (std::size_t k = 0; k < crew.size(); ++k) {
+            const coney::anim::Vec3 at = crew[k]->human().position();
+            farthest[k] = std::max(farthest[k], std::hypot(at.x - spots[k].x, at.y - spots[k].y));
+            fastest = std::max(fastest, crew[k]->human().gait());
+            const coney::ai::Goal* top = crew[k]->topGoal();
+            followed = followed && top != nullptr && top->type() == coney::ai::GoalType::FollowPlayer;
+        }
+    }
+    CHECK(healthOf(*play, handles) != start);
+    std::printf(
+        "  level34 checkpoint 5: until the first hit (%llu updates after the scene) the AI Warriors went %.2f m "
+        "and %.2f m from their spots, the fastest gait %d (the original: 2.96 m and 4.68 m, gait 2)\n",
+        static_cast<unsigned long long>(run.frames() - sceneEnd), static_cast<double>(farthest[0]),
+        static_cast<double>(farthest[1]), static_cast<int>(fastest));
+    CHECK(followed);
+    CHECK(fastest <= coney::human::Gait::Walk);
+    CHECK(farthest[0] <= 5.0F);
+    CHECK(farthest[1] <= 5.0F);
 }
