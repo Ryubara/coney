@@ -2080,7 +2080,7 @@ page = "ai/index.md#update"
 role = "step 5 of `Humans_Update`"
 level = "confirmed-code"
 coney = "src/ai/brains.h:Brains::update"
-status = "legacy"
+status = "compared"
 
 [[function]]
 address = 0x00293c68
