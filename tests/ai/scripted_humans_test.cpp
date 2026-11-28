@@ -268,6 +268,67 @@ TEST_CASE("HuSetArrested on a Warrior counts a harmony event 0 for the player of
     CHECK(level.state.player.stats.count(0, kHarmony, 0) == 1);
 }
 
+TEST_CASE("HuSetArrested on a Warrior of player 2's gang counts the harmony event for player 2, not player 1",
+          "[ai][scripted]") {
+    // Expected: crimes.md#arrest, confirmed (code): step 7 walks the players' list (0x0022ec18) and credits the first
+    // player whose brain's gang (+0x20c) is the cuffed Warrior's, in that player's statistics.
+    constexpr std::size_t kHarmony = static_cast<std::size_t>(coney::StatCategory::Harmony);
+    Level level;
+    level.scripted->humanHost().setStats(&level.state.player.stats);
+    coney::ai::Gangs& gangs = level.scene.brains.gangs();
+    const int warriors = gangs.create(0, "Warriors");
+    const int rogues = gangs.create(1, "Rogues");
+    gangs.addMember(warriors, level.scene.player());
+    Brain& second = level.add({42.0F, 40.0F, 0.0F});
+    second.setType(coney::ai::BrainType::Player);
+    gangs.addMember(rogues, second);
+    const double secondHandle = second.handle();
+    level.scripted->humanHost().setPlayerHuman([secondHandle](int slot) {
+        if (slot == 0) {
+            return std::optional<double>(1.0);
+        }
+        return slot == 1 ? std::optional<double>(secondHandle) : std::nullopt;
+    });
+    Brain& ally = level.add({44.0F, 40.0F, 0.0F});
+    ally.setType(coney::ai::BrainType::Warrior);
+    gangs.addMember(rogues, ally);
+    level.call("HuSetArrested", {Value(ally.handle()), Value(1.0)});
+    CHECK(level.state.player.stats.count(0, kHarmony, 0) == 0);
+    CHECK(level.state.player.stats.count(1, kHarmony, 0) == 1);
+}
+
+// A goal of a chosen type that does nothing: a marker on a brain's goal stack.
+class MarkerGoal final : public coney::ai::Goal {
+  public:
+    explicit MarkerGoal(coney::ai::GoalType type) : Goal(type) {}
+    coney::ai::GoalStatus process(Brain& /*brain*/) override { return coney::ai::GoalStatus::Again; }
+};
+
+TEST_CASE("HuSetArrested pops the goals down to and with the topmost FindEnemy goal, and none without one",
+          "[ai][scripted]") {
+    // Expected: ai-code.md#brain-record, confirmed (code): Brain_OnArrested (0x0028c5d8) finds the topmost goal 0x41
+    // (Brain_FindGoal 0x0028d960) and pops until that goal is gone; with no such goal it pops nothing.
+    using coney::ai::GoalType;
+    Level level;
+    Brain& hunter = level.add({44.0F, 40.0F, 0.0F});
+    const std::size_t base = hunter.goalCount();
+    REQUIRE(hunter.pushGoal(std::make_unique<MarkerGoal>(GoalType::Idle)));
+    REQUIRE(hunter.pushGoal(std::make_unique<MarkerGoal>(GoalType::FindEnemy)));
+    REQUIRE(hunter.pushGoal(std::make_unique<MarkerGoal>(GoalType::FindEnemy)));
+    REQUIRE(hunter.pushGoal(std::make_unique<MarkerGoal>(GoalType::Fight)));
+    level.call("HuSetArrested", {Value(hunter.handle()), Value(1.0)});
+    CHECK(hunter.goalCount() == base + 2);
+    REQUIRE(hunter.topGoal() != nullptr);
+    CHECK(hunter.topGoal()->type() == GoalType::FindEnemy);
+
+    Brain& idler = level.add({46.0F, 40.0F, 0.0F});
+    REQUIRE(idler.pushGoal(std::make_unique<MarkerGoal>(GoalType::Idle)));
+    REQUIRE(idler.pushGoal(std::make_unique<MarkerGoal>(GoalType::Fight)));
+    const std::size_t before = idler.goalCount();
+    level.call("HuSetArrested", {Value(idler.handle()), Value(1.0)});
+    CHECK(idler.goalCount() == before);
+}
+
 TEST_CASE("a call on a human the level has not made yet waits for it", "[ai][scripted]") {
     // Expected: ../references/bindings/character.md#husetmoney, confirmed (code): the money is clamped to 999
     Level level;
