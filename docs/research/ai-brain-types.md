@@ -527,10 +527,10 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
    `WarChief_CheckCrewInRange`, quiet and forced, so it only refreshes the [out-of-range flag](ai-gangs.md#warrior-range-flag)
    (call at `0x003037c4`). Its search (`Gang_FindNearestOtherMember` `0x0016c078`) first sorts the gang's 16 member
    slots in place, nearest the chief first, the members packed at the front and the free slots after them
-   (`HandleArray16_SortNearest` `0x004edd20`, `HandleArray16_SortByDistance` `0x004edba8`: the BSD `qsort`
-   `0x00433fd8` with the comparator `0x0028a328`, ascending squared distance, 0 for equal ones), then takes the first
-   member that is not him; so every 40 updates the crew's member order becomes nearest the chief first. Confirmed (code)
-   at those addresses; equal distances follow [Equal distances](combat-targets.md#searches-coney).
+   (`HandleArray16_SortNearest` `0x004edd20`, `HandleArray16_SortByDistance` `0x004edba8`: the BSD `qsort` `0x00433fd8`
+   with the comparator `HandleArray16_SortNearest` passes, ascending squared distance, 0 for equal ones), then takes the
+   first member that is not him; so every 40 updates the crew's member order becomes nearest the chief first. Confirmed
+   (code) at those addresses; equal distances follow [Equal distances](combat-targets.md#searches-coney).
 5. Brain `+0x110` = his heading.
 6. While `+0x2e4` is set (a Warrior is hitting back at him, [`WarriorBrain_OnHitByChief`](ai-code.md#brain-types)),
    every 13 updates each AI member of his gang within 15 m who is free, not sparring (`+0x2e5` clear) and has no
