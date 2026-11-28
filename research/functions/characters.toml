@@ -2247,6 +2247,11 @@ relation = "not-ported"
 issue = 1585
 
 [[function.gaps]]
+what = "a human taken away fades out even when latched down: Coney never sets the down latch (Human_HasDownLatch)"
+relation = "stand-in"
+issue = 1584
+
+[[function.gaps]]
 what = "the radar icon per gang member's state and a dead human's handle removed from the radar are not ported"
 relation = "not-ported"
 issue = 1402
