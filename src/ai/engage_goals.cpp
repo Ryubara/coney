@@ -138,10 +138,10 @@ int copChargeDraw(Brain& brain) { return rollRange(brain.random(), 0, kPercentDr
 // @orig 0x002afa48 EngageEnemyGoal_Process (unknown)
 GoalStatus EngageEnemyGoal::process(Brain& brain) {
     Brain* target = targetOf(brain);
-    // Stand-in: a target no longer valid ends the goal at once (the original stops first and ends the next update),
-    // and is tested here, before the re-target of step 4, where the original tests it after (0x002afd14-0x002afd2c),
-    // so that an invalid target beyond the far range can be replaced there; fightable() stands for the shadow test
-    // (brain +0x2d4) and 0x00290588.
+    // A target no longer valid ends the goal at once (the original stops first and ends the next update), tested here,
+    // before the re-target of step 4, where the original tests it after (0x002afd14-0x002afd2c) so that there an
+    // invalid target beyond the far range can be replaced: both are stand-ins, and fightable() stands for the shadow
+    // test (brain +0x2d4) and 0x00290588.
     if (target == nullptr || target == &brain || target->human().outOfWorld() || !Brain::fightable(*target)) {
         return GoalStatus::Done;
     }
