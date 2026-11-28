@@ -2,6 +2,7 @@
 #pragma once
 
 #include <optional>
+#include <vector>
 
 #include "animation/anim_math.h"
 
@@ -42,5 +43,13 @@ struct CapsuleContact {
 /// go in.
 /// @orig 0x0033d9d8 PhysicsBody_ResolveContacts (unknown)
 [[nodiscard]] anim::Vec3 contactPush(anim::Vec3 move, anim::Vec3 normal, float pushWeight);
+
+/// Puts `items` (given in the physics world's list order for equal boxes: Coney's slot order) in the order the world's
+/// box query gives its bodies. STUB: keeps the given order.
+template <class T, class MinX> void sortAsBoxQuery(std::vector<T>& items, std::optional<float> start, MinX minX) {
+    static_cast<void>(items);
+    static_cast<void>(start);
+    static_cast<void>(minX);
+}
 
 } // namespace coney::human

@@ -309,3 +309,26 @@ TEST_CASE("a strike asks whether two humans are opposed only about the humans ne
     REQUIRE(strike.shapesOn.has_value());
     CHECK(farAsked == 0);
 }
+
+TEST_CASE("a strike takes its victims in x order, whichever slots they hold", "[human][strikes]") {
+    // The strike test asks its world for the bodies in its broad box with no body to start from, so it takes them from
+    // the head of the x-sorted list: by their boxes' min x. The victim 1 m ahead (slot 0, x 40), one at x 41.5
+    // (slot 2) and one at x 38.5 (slot 3), all within the 3 m broad reach and opposed to the attacker (slot 1).
+    // Expected: physics-bodies.md#u10-strikes, confirmed (code)
+    Strike strike(1.0F, 0.9F);
+    std::vector<std::unique_ptr<Human>> near;
+    for (const float x : {41.5F, 38.5F}) {
+        near.push_back(std::make_unique<Human>(strike.character.anims, coney::human::AnimSlots::player(),
+                                               coney::test::identityBind(), 1.0F, &strike.character.ranges));
+        near.back()->spawn(strike.mesh.get(), coney::anim::Vec3{x, 40.5F, 0.0F}, 0.0F);
+        strike.humans.add(*near.back(), false);
+    }
+    strike.humans.setOpposition([](const Human& attacker, const Human& victim) { return &attacker != &victim; });
+    strike.run();
+    REQUIRE(strike.shapesOn.has_value());
+    const std::span<Human* const> victims = strike.humans.strikeVictims();
+    REQUIRE(victims.size() == 3);
+    CHECK(victims[0] == near[1].get());
+    CHECK(victims[1] == &strike.victim);
+    CHECK(victims[2] == near[0].get());
+}

@@ -11,7 +11,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <memory>
+#include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 #include <catch2/catch_approx.hpp>
@@ -380,18 +382,62 @@ Met firstMet(std::size_t leftSlot, float farX, float farY) {
 
 } // namespace
 
-// A stand-in pin: Coney's contacts take the humans in slot order, where the original's body pass takes them in its box
-// query's order (x-sorted) and keeps the earlier of equal fractions; #1607 ports that and turns these expectations
-// round. Until then the test holds the grid to the rule the contact list had before it (a refactor pin, not the
-// original's rule).
-TEST_CASE("of two humans met at the same fraction, the walking body meets the one in the earlier slot first",
+// The original's body pass takes the bodies in its box query's order and keeps the earlier of equal fractions
+// (PhysicsBody_SweepHumanMask 0x0033d498, Contact_InsertSorted 0x0033d718). The query walks from the moving body
+// back towards the head of the x-sorted list first, so a body whose box begins left of the walker's comes before one
+// whose box begins right of it, whichever slot either holds.
+TEST_CASE("of two humans met at the same fraction, the walking body meets first the one its box query gives first",
           "[human][contacts]") {
-    // The nearest-contact test keeps the first of equals (`fraction < first`), so the earlier slot is met first
-    // whichever side it stands on. The third human at x 37.5 puts the left and the right one in different cells of the
+    // The walker's box begins at x 39.65, the left human's at 39.40 (found walking back from the walker) and the right
+    // one's at 39.90 (walking on). The third human at x 37.5 puts the left and the right one in different cells of the
     // step's grid (2.5 m cells from the lowest x and y); at (70, 41) both are in one cell (issue 1556).
-    // Expected: physics.md#coneys-implementation, Coney's stand-in (#1607): the original keeps the earlier in x order
+    // Expected: physics-bodies.md#u11-body-pass, confirmed (code)
     CHECK(firstMet(0, 37.5F, 70.0F) == Met::Left);
-    CHECK(firstMet(1, 37.5F, 70.0F) == Met::Right);
+    CHECK(firstMet(1, 37.5F, 70.0F) == Met::Left);
     CHECK(firstMet(0, 70.0F, 41.0F) == Met::Left);
-    CHECK(firstMet(1, 70.0F, 41.0F) == Met::Right);
+    CHECK(firstMet(1, 70.0F, 41.0F) == Met::Left);
+}
+
+namespace {
+
+// A body for the query's order: its name and its box's min x.
+struct Listed {
+    char name = ' ';
+    float minX = 0.0F;
+};
+
+// The names of `bodies` sorted as the box query gives them, from `start` when given.
+std::string queried(std::vector<Listed> bodies, std::optional<float> start) {
+    coney::human::sortAsBoxQuery(bodies, start, [](const Listed& body) { return body.minX; });
+    std::string names;
+    for (const Listed& body : bodies) {
+        names.push_back(body.name);
+    }
+    return names;
+}
+
+} // namespace
+
+TEST_CASE("a box query from a body gives the bodies behind it nearest first, then those after it in x order",
+          "[human][contacts]") {
+    // The bodies of the query test in the research (W 0, P 1, Q 6, R 8.5, T 11 by min x), queried from S at 8: the
+    // backward walk gives Q, P, W, the forward walk R, T. Given in any slot order, the answer is the same.
+    // Expected: physics-bodies.md#u7-querybox, confirmed (code)
+    const std::vector<Listed> bodies{{'T', 11.0F}, {'W', 0.0F}, {'R', 8.5F}, {'Q', 6.0F}, {'P', 1.0F}};
+    CHECK(queried(bodies, 8.0F) == "QPWRT");
+    // Without a body to start from (the strike test's query), the list from its head: x order.
+    CHECK(queried(bodies, std::nullopt) == "WPQRT");
+}
+
+TEST_CASE("a box query keeps bodies of equal min x in slot order going forward and reverses them going back",
+          "[human][contacts]") {
+    // The list keeps bodies of equal min x in the order they were last placed, which Coney stands in for with the slot
+    // order; the backward walk reads that list from the end. A body whose box begins where the querying body's does
+    // is taken as after it (stand-in: the list's place for it depends on which moved last).
+    // Expected: physics-bodies.md#u7-querybox, confirmed (code); the ties: physics.md#coneys-implementation, stand-in
+    const std::vector<Listed> ties{{'A', 1.0F}, {'B', 1.0F}, {'C', 2.0F}};
+    CHECK(queried(ties, 0.0F) == "ABC");
+    CHECK(queried(ties, 3.0F) == "CBA");
+    CHECK(queried(ties, 1.0F) == "ABC");
+    CHECK(queried(ties, std::nullopt) == "ABC");
 }

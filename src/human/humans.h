@@ -101,6 +101,8 @@ class Humans {
     void setObjectPush(Human::ObjectPush push) { m_objectPush = std::move(push); }
     /// Sets what a human's switched-on strike shapes meet beyond the humans (Human::testStrikes()); empty: nothing.
     void setStrikeContact(Human::StrikeContact contact) { m_strikeContact = std::move(contact); }
+    /// The humans the last strike test of update() was given, in the order it takes them.
+    [[nodiscard]] std::span<Human* const> strikeVictims() const { return m_victims; }
 
     /// Sets whose face shows (FaceRules::shown); without a rule (the default) every face shows.
     void setFaceShown(std::function<bool(const Human& human)> shown) { m_faceRules->shown = std::move(shown); }
