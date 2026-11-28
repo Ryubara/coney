@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <iterator>
 #include <limits>
+#include <optional>
 #include <utility>
 
 #include "core/perf.h"
@@ -353,6 +354,10 @@ void Humans::gatherVictims(std::size_t slot) {
             take(other);
         }
     }
+    // The strike test takes them in its box query's order from no body (Human_TestStrikes 0x0033f110 at 0x0033f4bc):
+    // the world's list from its head, by each capsule's box (docs/research/physics-bodies.md#u10-strikes).
+    sortAsBoxQuery(m_victims, std::nullopt,
+                   [](const Human* victim) { return victim->position().x - victim->capsuleRadius(); });
 }
 
 void Humans::update(const raycast::CollisionMesh* mesh, std::span<Combatant* const> targets, float stepSeconds) {

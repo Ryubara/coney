@@ -876,10 +876,11 @@ anim::Vec3 Human::meetHumans(anim::Vec3 from, anim::Vec3 move) {
     // Coney's slide's, not the original's: PhysicsBody_Sweep (0x0033e278) sweeps the whole slid move again on every
     // pass from where the last advance left the body (docs/research/physics.md#sweep), so its passes can reach
     // further, and porting that (#667) must widen this reach. The source (the step's grid) gives the humans near; the
-    // test drops the rest, the others keeping their order. stand-in (#1607):
-    // the contact list's order (slots), where the original's box query gives its bodies in x order. stand-in: only the
-    // humans' capsules answer here, where the query's mask also takes the world objects' bodies (by the shape's flag,
-    // a sprint's gait and the player's number; Coney's objects push after the walls, Human::sweep(), #371).
+    // test drops the rest. They are tried in the query's order from the walker's body (sortAsBoxQuery()), so of equal
+    // fractions the one it gives first is met (`Contact_InsertSorted` 0x0033d718 puts a contact after its equals).
+    // stand-in: only the humans' capsules answer here, where the query's mask also takes the world objects' bodies (by
+    // the shape's flag, a sprint's gait and the player's number; Coney's objects push after the walls, Human::sweep(),
+    // #371).
     const float moved = std::hypot(move.x, move.y);
     const std::span<Human* const> listed =
         m_contactSource != nullptr ? m_contactSource->near(from, moved + self.radius + kContactHair) : m_otherHumans;
@@ -895,6 +896,10 @@ anim::Vec3 Human::meetHumans(anim::Vec3 from, anim::Vec3 move) {
             m_reachable.push_back(other);
         }
     }
+    // A human's box in the world's list is his capsule's (PhysicsHumanBody_Update 0x003422d0); the walker's is the one
+    // placed at the end of his last move, from where this one starts.
+    sortAsBoxQuery(m_reachable, from.x - self.radius,
+                   [](const Human* other) { return other->m_position.x - other->capsuleRadius(); });
     anim::Vec3 at = from;
     anim::Vec3 left = move;
     for (int pass = 0; pass < kSweepPasses && anim::length(left) > kClear; ++pass) {

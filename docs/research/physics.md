@@ -922,8 +922,19 @@ slide only takes away the part into the one met (the contact normals lie flat), 
 (`Humans::SlotContacts`, 2.5 m cells and margin, rebuilt when the human just updated, or the one he holds, strays
 further), and a strike's victims the same way: the humans the striker fights within the strike test's 3 m broad reach
 (`human::kStrikeBroadReach`, Coney's own: beyond it no strike shape can reach another body, and `Human::testStrikes`
-leaves the victim out unposed), the distance tested before the AI is asked whether the two fight (issue #1556). Both
-lists keep the slots' order, as the whole lists did.
+leaves the victim out unposed), the distance tested before the AI is asked whether the two fight (issue #1556).
+
+**In which order.** Both lists are then put in the order the original's box query gives its bodies
+(`human::sortAsBoxQuery`), since the first of two contacts at the same fraction, and the order of one
+swing's strikes within a step, follow it. The query (`IPhysics_QueryBox`, `0x0033feb0`, [The query](physics-bodies.md#u7-querybox),
+confirmed (code)) walks the world's list, sorted by each box's min x. The body pass starts it from the walking body
+itself: first the bodies before it in the list, read back towards the head (so the nearest behind it first), then those
+after it, in x order; `Contact_InsertSorted` (`0x0033d718`) puts a contact after every one of equal fraction, so of
+equal fractions the one the query gave first is met (confirmed (code)). The strike test (`Human_TestStrikes`,
+`0x0033f110`, step 3 of [the gather](physics-bodies.md#u10-strikes)) starts it from no body, so its victims come in x
+order from the head (confirmed (code)). A human's box there is his capsule's (`PhysicsHumanBody_Update`, `0x003422d0`):
+Coney's key is his feet's x less his capsule's radius, the walker's from where his move starts (inferred: the walker's
+box is the one placed at the end of his last move, before this one).
 
 What differs, each marked in the code:
 
@@ -931,9 +942,10 @@ What differs, each marked in the code:
   both kinds of contact of a pass by fraction together; a capsule already within reach is met at fraction 0 by a move
   that goes further in, which matches the original's start case across the ground ([Unit
   11](physics-bodies.md#u11-start-case)).
-- **Coney's stand-in** (#1607): the humans are tried in slot order, and a strike's victims too, where the original's
-  box query gives its bodies in x order (`Contact_InsertSorted` keeps the earlier of equal fractions), so at equal
-  fractions the first contact can differ.
+- **Coney's stand-in**: bodies whose boxes begin at the same x keep the slots' order in the list (reversed
+  going back), and one beginning where the walker's does counts as after him, where the original's list keeps the
+  order its bodies were last placed in ([`BodyList_Insert`](physics-bodies.md#u7-insert)), which depends on which
+  moved last; only the humans are in Coney's list, where the original's also holds the objects and cars.
 - **Coney's choice** (#667): the reach that leaves a human out rests on Coney's slide, where each pass goes only the
   part of the move that is left; the original sweeps the whole slid `V × dt` again on every pass ([Sweeping a
   body](#sweep), confirmed (code)), so its passes can go further than one move, and porting that widens the reach.

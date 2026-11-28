@@ -200,8 +200,8 @@ class Humans {
     // @coney-only Coney's broad phase for the target searches
     template <class Visit> void visitMarked(const Visit& visit);
     // Puts in m_victims the humans slot `slot`'s strike may meet: those it fights within the strike test's broad reach
-    // of where it stands, from the grid, in slot order (stand-in (#1607): the original's strike test takes the bodies
-    // of its box query in x order); the distance is tested before the AI is asked.
+    // of where it stands, from the grid, then in the order of the original's box query (human::sortAsBoxQuery(), x
+    // order); the distance is tested before the AI is asked.
     // @coney-only Coney's broad phase for the strikes
     void gatherVictims(std::size_t slot);
     // Whether slot `slot` fights slot `other`.

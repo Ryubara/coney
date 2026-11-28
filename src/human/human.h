@@ -1504,7 +1504,7 @@ class Human final : public Holdable {
     std::vector<anim::Vec3> m_contacts;             // the normals of the humans and objects the last sweep slid along
     std::span<Human* const> m_otherHumans;          // setHumanContacts(), the step's
     const ContactSource* m_contactSource = nullptr; // setContactSource()
-    std::vector<Human*> m_reachable;                // meetHumans(): the humans within the move's reach, in order
+    std::vector<Human*> m_reachable;                // meetHumans(): the humans within the move's reach, query order
     anim::Vec3 m_pendingPush{};                     // addPush(): others' pushes, for the next move
 };
 

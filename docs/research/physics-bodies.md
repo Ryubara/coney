@@ -2182,7 +2182,8 @@ per-shape sweep
    owner, type mask −1, flag mask 0x18)` ([Queries](physics.md#queries)): bodies whose flags have `0x8` or `0x10`. A
    body with only `CHARGETARGET` (`0x20`) is never gathered here. The ray origin `o` = own authoritative position +
    (0, 0, 1.0).
-4. **Per candidate**, in list order:
+4. **Per candidate**, in list order (with no start body, the x-sorted list from its head; Coney:
+   `human::sortAsBoxQuery` in `Humans::gatherVictims`):
     1. Skip: null or ownerless; own group non-zero and equal to its group; own `IsIgnoring(its owner)` (vtable
        `+0x30` / `+0x34`: struck already, the grab partner); its type mask has `0x8` (an object) and its owner's state
        flags (owner vtable `+0x50` / `+0x54`) have `0x4000000` (airborne: a flying object is not struck).
@@ -2520,7 +2521,10 @@ another engineer's and is kept; the function is the whole body pass, not only it
    (holding); `| 0x20` when the shape's flags `+0x32` have `0x2`; `| 0x40000` when owner `+0x1a8` (gait) ≥ 4;
    `| 0x80000 << p` when the owner's byte `+0x1b0` (player number, signed) is not −1.
 2. **Candidates**: `IPhysics_QueryBox(phys, list, box, startBody = body, ignoredOwner = body+0x34, typeMask = −1,
-   flagMask = mask)` ([Queries](physics.md#queries)); list order (x-sorted).
+   flagMask = mask)` ([Queries](physics.md#queries)): from the moving body, so the bodies before it in the x-sorted
+   list come first, read back towards the head, then those after it in list order ([the walk](#u7-querybox);
+   confirmed (code) at `0x0033d598`, the start argument being the body). Coney: `human::sortAsBoxQuery` in
+   `Human::meetHumans`.
 3. **Per candidate**, in list order (`0x0033d5ac`-`0x0033d6e4`): skip when both groups `+0x3c` (u16) are non-zero
    and equal; ask the mover's owner, slot `+0x110` `(owner, candidateOwner)`, skip on 0; the chain is the
    candidate's body slot `+0x28` called with `(2, 4, owner)`. Walk it: a shape is tried only with flag `0x1`
