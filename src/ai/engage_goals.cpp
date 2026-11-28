@@ -126,6 +126,10 @@ GoalStatus EngageEnemyGoal::arrive(Brain& brain, const Brain& target) {
     return GoalStatus::Again;
 }
 
+// Stubs until the fix: the odds and the draw as the run-in had them.
+int copX1Percent(std::optional<int> /*runnerRole*/) { return kCopX1Percent; }
+int copChargeDraw(Brain& brain) { return brain.rand100(); }
+
 // One update of the run-in; the steps are the research page's (docs/research/ai-fights.md#engage-enemy).
 // @orig 0x002afa48 EngageEnemyGoal_Process (unknown)
 GoalStatus EngageEnemyGoal::process(Brain& brain) {

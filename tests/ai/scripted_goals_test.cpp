@@ -617,6 +617,50 @@ TEST_CASE("the run-in renews its plan's due time only when it re-plans", "[ai][s
     CHECK(coney::anim::distance(movePoint(runner).value_or(coney::anim::Vec3{}), player.human().position()) < 0.01F);
 }
 
+TEST_CASE("the run-in's cop takes the X1 at 80 percent when he is a class-10 cop himself, else 50", "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48): the odds read the runner's own class role (CharClass +0x11b, 0x002b00f0),
+    // not the target's.
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    CHECK(coney::ai::copX1Percent(10) == 80);
+    CHECK(coney::ai::copX1Percent(9) == 50);
+    CHECK(coney::ai::copX1Percent(std::nullopt) == 50);
+}
+
+TEST_CASE("the run-in's cop draws his charge kind from 0 to 100 inclusive", "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48) calls Random_Int(100) at 0x002b0114, which returns 0 to 100 inclusive
+    // (0x003353b8).
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    AiScene scene;
+    Brain& cop = scene.add({40.0F, 20.0F, 0.0F}, 0.0F, coney::ai::BrainType::Cop);
+    int low = 100;
+    int high = 0;
+    for (int k = 0; k < 3000; ++k) {
+        const int draw = coney::ai::copChargeDraw(cop);
+        low = std::min(low, draw);
+        high = std::max(high, draw);
+    }
+    CHECK(low == 0);
+    CHECK(high == 100);
+}
+
+TEST_CASE("the run-in's close-by stop is strictly within 0.75 of the far range", "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48) step 9: the close-by test is a strict < (0x002aff0c), so a standing target
+    // exactly 3.75 m off does not stop an unarmed runner, who plans a move.
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    AiScene scene;
+    Brain& player = scene.player();
+    const coney::anim::Vec3 at = player.human().position();
+    Brain& runner = scene.add({at.x, at.y - (0.75F * 5.0F), at.z}, 0.0F);
+    REQUIRE(runner.meleeFar() == 5.0F);
+    REQUIRE(runner.distanceTo(player) == 0.75F * runner.meleeFar());
+    runner.addEnemy(player);
+    runner.setThreatResponse(0);
+    runner.setTarget(&player);
+    runner.pushGoal(std::make_unique<coney::ai::EngageEnemyGoal>());
+    runner.update(1000);
+    CHECK(movePoint(runner).has_value());
+}
+
 TEST_CASE("the FindEnemy goal starts the fight again while the target can be fought, and ends without one",
           "[ai][scripted]") {
     AiScene scene;

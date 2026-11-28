@@ -54,6 +54,9 @@ class Stamina {
 
     [[nodiscard]] int value() const { return m_value; }
     [[nodiscard]] int maximum() const { return m_maximum; }
+    /// The points as a percent of the maximum, 0 when the maximum is 0.
+    /// @orig 0x00222fa0 Human_GetStaminaPercent (unknown)
+    [[nodiscard]] float percent() const;
 
   private:
     // Adds `points` (negative to drain) with the carried fraction; returns the whole points applied.

@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 
 #include "ai/attack_choice.h"
 #include "ai/goal.h"
@@ -15,7 +16,16 @@
 
 namespace coney::ai {
 
+class Brain;
 class ScriptServices;
+
+/// The cop's chance of the X1 over the tackle in the run-in's charge, percent, by the runner's class role
+/// (`CharClass` `+0x11b`, ai::classRole()).
+/// @orig 0x002afa48 EngageEnemyGoal_Process (unknown)
+[[nodiscard]] int copX1Percent(std::optional<int> runnerRole);
+/// The cop's draw for the charge kind (`Random_Int(100)`), from `brain`'s random.
+/// @orig 0x003353b8 Random_Int (unknown)
+[[nodiscard]] int copChargeDraw(Brain& brain);
 
 /// How often the move-to-human goal drops its move and heads for where its target is now, ms.
 inline constexpr std::uint32_t kMoveToHumanReissueMs = 1000;

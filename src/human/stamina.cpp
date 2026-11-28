@@ -60,6 +60,9 @@ void Stamina::fill() {
 
 // Sets the stamina to `value` points, clamped.
 // @coney-only debug tooling: the Entity editor sets a meter to a percentage
+// Stub until the fix: the whole percent, as the run-in's sprint test read it.
+float Stamina::percent() const { return m_maximum > 0 ? static_cast<float>(m_value * 100 / m_maximum) : 0.0F; }
+
 void Stamina::set(int value) {
     m_value = std::clamp(value, 0, m_maximum);
     m_fraction = 0.0F;

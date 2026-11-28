@@ -102,3 +102,12 @@ TEST_CASE("stamina refills at its power class's rate up to its maximum", "[human
     CHECK(stamina.value() - drained >= 19);
     CHECK(stamina.value() - drained <= 20);
 }
+
+TEST_CASE("the stamina percent keeps its fraction", "[human][stamina]") {
+    // Human_GetStaminaPercent (0x00222fa0) divides as floats, so 100 of 199 points is 50.25 %, above the run-in's 50.0.
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    coney::human::Stamina stamina(199, 0.0F);
+    stamina.set(100);
+    CHECK(stamina.percent() > 50.0F);
+    CHECK(stamina.percent() < 50.3F);
+}
