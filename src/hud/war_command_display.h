@@ -122,11 +122,12 @@ class WarCommandDisplay {
     /// hold after an order ends.
     [[nodiscard]] bool cameraStickOn() const { return m_cameraStickOn; }
 
-    /// The texts and switches render() reads: the name of slot `n` (`GSTRING.COMMAND`, entry 6 while all commands are
-    /// locked, 7 while the highlighted one is disabled), and whether command `c` is enabled.
+    /// The texts and switches render() reads: the name of slot `n` (`GSTRING.COMMAND`, entry 6 while the crew is out of
+    /// range, 7 while the highlighted one is disabled), and whether command `c` is enabled.
     struct Look {
         std::function<std::string(std::size_t entry)> name;
         std::function<bool(int command)> enabled;
+        /// The crew out of range at its last check (game state `+0x414` + player); the name is older than the reading.
         bool allLocked = false;
         float centreX = 0.5F; ///< 0.5; 0.23 / 0.76 for players 1 and 2 in a two-player level numbered 100 or more.
     };

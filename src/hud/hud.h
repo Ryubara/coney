@@ -104,8 +104,8 @@ struct HudServices {
     std::function<std::string(std::size_t entry)> commandString; ///< `GSTRING.COMMAND[entry]` (`CfgWarriorCommand`).
     /// Whether player `player` may give Warrior command `command` (`WCEnableCommand`); empty: every one.
     std::function<bool(std::size_t player, int command)> commandEnabled;
-    /// Whether all of player `player`'s Warrior commands are locked (game state `+0x414` + player).
-    std::function<bool(std::size_t player)> commandsLocked;
+    /// Whether player `player`'s crew was out of range at its last check (game state `+0x414` + player); empty: never.
+    std::function<bool(std::size_t player)> crewOutOfRange;
     /// Player `player`'s gang's wanted time (gang `+0x5e8`) and second timer (`+0x5f0`) left at `nowMs`, as fractions
     /// of 10 s (0 for none); the radar frame's arcs show them. Empty: none.
     std::function<std::array<float, 2>(std::size_t player, std::uint64_t nowMs)> wantedTimers;

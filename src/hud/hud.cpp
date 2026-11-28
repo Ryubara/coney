@@ -775,7 +775,7 @@ void Hud::renderWarCommands(const HudCanvas& canvas) const {
         if (m_services.commandEnabled) {
             look.enabled = [this, player](int command) { return m_services.commandEnabled(player, command); };
         }
-        look.allLocked = m_services.commandsLocked && m_services.commandsLocked(player);
+        look.allLocked = m_services.crewOutOfRange && m_services.crewOutOfRange(player);
         m_warCommands.at(player).render(canvas, look, m_nowMs);
     }
 }

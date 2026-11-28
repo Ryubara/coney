@@ -557,6 +557,7 @@ target_sources(coney_tests PRIVATE
     ai/move_action_test.cpp
     ai/move_band_test.cpp
     ai/perception_test.cpp
+    ai/player_brain_test.cpp
     ai/hiding_test.cpp
     ai/enemy_scan_test.cpp
     ai/scout_tactic_test.cpp
