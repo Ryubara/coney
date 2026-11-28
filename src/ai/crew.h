@@ -81,12 +81,12 @@ inline constexpr float kCrewBackOffFar = 1.0F;
 /// After a failed walk it waits kCrewFailWait updates. It stands while the leader is within `distance` (10 m in fight
 /// mode) and it can walk to him in a straight line; otherwise it pushes FollowFormationGoal. Then, in fight mode (a
 /// member of its gang has attackers and it is someone's enemy) it keeps a target, else takes the nearest attacker of
-/// the gang within 20 m or the leader's target; at or beyond the far melee range it turns to it, and within it backs
-/// off with the band-keeping move to range + 0.5 m to range + 1 m (3 s); it never attacks or closes in. Out of it, in
-/// mode 3, it turns to the leader's heading when more than 60° off it every 2-4 s.
-/// **Coney stand-ins**: the `+0x2d5` match of the stand test, the trains' part of the straight line, the fight stance,
-/// the 2π field of view, fetching pick-ups and the idle actions are not built; "someone's enemy" (`+0x152`,
-/// inferred) is read as any fightable brain holding it among its enemies.
+/// the gang within 20 m or the leader's target, takes the fight stance, and at or beyond the far melee range turns to
+/// it, within it backs off with the band-keeping move to range + 0.5 m to range + 1 m (3 s); it never attacks or
+/// closes in. Out of it, it leaves the stance and, in mode 3, turns to the leader's heading when more than 60° off it
+/// every 2-4 s. **Coney stand-ins**: the `+0x2d5` match of the stand test, the trains' part of the straight line, the
+/// fight stance left on taking up again, the 2π field of view, fetching pick-ups and the idle actions are not built;
+/// "someone's enemy" (`+0x152`, inferred) is read as any fightable brain holding it among its enemies.
 /// @orig 0x002de380 Goal_FollowPlayer (unknown)
 class FollowPlayerGoal final : public Goal {
   public:

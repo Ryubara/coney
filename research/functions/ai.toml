@@ -4572,11 +4572,6 @@ relation = "stand-in"
 issue = 677
 
 [[function.gaps]]
-what = "the fight stance entered in fight mode and left out of it"
-relation = "not-ported"
-issue = 959
-
-[[function.gaps]]
 what = "the turn boost (+0x26) each update and the field of view (2 pi in fight mode, 110 degrees out of it); the target cleared out of fight mode"
 relation = "not-ported"
 issue = 509
