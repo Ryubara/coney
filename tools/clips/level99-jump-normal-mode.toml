@@ -1,0 +1,9 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level99's tutorial yard, Rembrandt runs and
+# jumps, and while he is in the air the developer console's `lua` line calls HuSetNormalMode(player, 1), as a scene
+# bind or a script does (docs/guides/console.md#built). For a change to what the full normal mode ends
+# (docs/research/scenes.md#join-reset): the original puts a human in the air on the ground with no landing.
+description = "level99 tutorial yard: HuSetNormalMode(player, 1) during a jump"
+level = "level99"
+input = "tools/clips/level99-jump-normal-mode.txt"
+start_frame = 150
+seconds = 4

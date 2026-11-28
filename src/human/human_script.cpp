@@ -101,8 +101,9 @@ void Human::setNormalMode(bool full) {
     m_jumping = false;
     // Not ported (#664): the body restored after a climb over (hold flag 0x40, Human_RestoreBodyAfterClimb).
     // An object being picked up (hold flag 0x4000) is let go (Human_SetObjectTarget with none). Coney stand-in: the
-    // pick-up run stands for the hold flag, as the pick-up holds another bit (#664). Not ported (#664): the object's
-    // unpin and its message 0x1c.
+    // pick-up run stands for the hold flag, as the pick-up holds another bit (#664), and the original's test that the
+    // target is a world object (Object_AsWorldObject) is taken as passed, as a Coney pick-up only targets world
+    // objects. Not ported (#664): the object's unpin and its message 0x1c.
     m_pickUp.reset();
 }
 
