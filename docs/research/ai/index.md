@@ -1132,8 +1132,10 @@ the follow tactic (`WarriorFollowTactic`: nine slots on the chief's formation, e
 `GoalFollowPlayer(9 m, chief, 3)`,
 which joins the formation, stands while the chief is within 9 m in a walkable straight line and otherwise pushes
 `FollowFormation` (0.75 m; after a failed walk it waits 31 updates), turns to the chief's heading when more than 60° off
-it every 2-4 s (1-2 s after it takes up again), and in fight mode turns to or moves to (3 s) the nearest attacker of the
-crew within 20 m or the chief's target, never attacking). `FollowFormation` walks to its slot, or with no usable slot
+it every 2-4 s (1-2 s after it takes up again), and in fight mode turns to the nearest attacker of the crew within
+20 m or the chief's target, backing off with the band-keeping move (range + 0.5 m to range + 1 m, 3 s) while he is
+within its range (since 2026-11-28; before, it moved in instead), never attacking). `FollowFormation` walks to its
+slot, or with no usable slot
 behind the human ahead in the queue (2.5 m), by the walk distance (straight, else the planned route's length) at
 `FollowFormation_PickSpeed`'s speed; every formation plan retargets the running moves ([follow
 retarget](../ai-gangs.md#follow-retarget)), and `MoveAction::retarget` keeps a route whose last node sees the new point,
