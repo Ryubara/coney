@@ -212,6 +212,7 @@ GoalStatus FollowPlayerGoal::process(Brain& brain) {
         }
     }
     // 2. It stands while the leader is near and in a straight line; otherwise, unless it is waiting, it follows.
+    // **Coney stand-in**: the stand test leaves out the match of the two brains' `+0x2d5`.
     const bool fighting = fightMode(brain);
     const float reach = fighting ? kCrewFightFollowDistance : m_distance;
     const bool stands = brain.distanceTo(*leader) <= reach && canWalkStraightTo(brain, *leader);
@@ -226,7 +227,8 @@ GoalStatus FollowPlayerGoal::process(Brain& brain) {
         fight(brain, *leader);
         return GoalStatus::Stop;
     }
-    // Mode 3: toward the leader's heading when more than 60° off it, every 2-4 s.
+    // Mode 3: toward the leader's heading when more than 60° off it, every 2-4 s. **Coney stand-in**: the original
+    // turns toward the leader himself (led along his heading while he moves), with the turn boost at -8 (#677).
     if (m_mode == kModeLeaderHeading && brain.nowMs() >= m_nextTurnMs) {
         m_nextTurnMs =
             brain.nowMs() + static_cast<std::uint64_t>(rollRange(brain.random(), kCrewTurnMinMs, kCrewTurnMaxMs));
