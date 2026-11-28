@@ -1,0 +1,39 @@
+version = 1
+id = "r-20261128-player-run-start-gait"
+date = "2026-11-28"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "b9a845aa2de35edf98732425fb45a481de6abffb4f100a48ba74b2dfbcb62623"
+
+[who]
+agent = "a199a3dbefd2039ee"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = ""
+method = "from a stand (teleported, 30 updates at rest), the pad recipe held the left stick fully up for N updates, then read the player's gait word +0x1a8 and speed +0x1ac; N = 1, 2, 3, 4, 5, 6, 8, 10, 14 each from a fresh stand"
+
+[values]
+gait_u2 = 2
+speed_u2 = 2.4864
+gait_u5 = 2
+speed_u5 = 2.8439
+gait_u6 = 3
+speed_u6 = 3.3458
+gait_u10 = 3
+speed_u10 = 5.3993
+gait_u14 = 4
+speed_u14 = 7.2859
+
+[addresses]
+gait_word_offset = 0x000001a8

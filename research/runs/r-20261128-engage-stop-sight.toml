@@ -1,0 +1,36 @@
+version = 1
+id = "r-20261128-engage-stop-sight"
+date = "2026-11-28"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "3661461f23756ea5ab74cd964ef9338ad96c0286e6958a62ba495274759dcc85"
+
+[who]
+agent = "a199a3dbefd2039ee"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2-b"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains", "right-stick", "scripted-pad"]
+
+[run]
+name = ""
+method = "breakpoints at 0x002aff38 and 0x002aff60 in EngageEnemyGoal_Process: Vermin (brain woken with BrDead false) sent by GoalFight at PoizoCiv from 11.7 m; registers and the goal's bytes read at the line-of-sight call, then stepped over it"
+
+[values]
+target_gait = 0
+stop_flag_s0 = 1
+charge_armed = 1
+line_of_sight_v0 = 1
+runin_sq = 2.56
+
+[addresses]
+arm_test = 0x002aff38
+los_call = 0x002aff60
+stop_branch = 0x002aff68

@@ -371,6 +371,15 @@ coney = "src/human/class_flags.cpp:classFlagChanges"
 status = "compared"
 
 [[function]]
+address = 0x00222fa0
+name = "Human_GetStaminaPercent"
+page = "ai-fights.md#engage-enemy"
+role = "stamina points over the maximum, as floats, times 100"
+level = "confirmed-code"
+coney = "src/human/stamina.h:Stamina::percent"
+status = "compared"
+
+[[function]]
 address = 0x00223068
 name = "Human_GetMaxPower"
 page = "characters-classes.md#power-class-bytes"

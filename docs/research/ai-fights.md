@@ -3,14 +3,14 @@ kind: topic
 system: ai
 owns:
   functions: [
-    "0x0016bb58", "0x00221cd8", "0x00222288", "0x002223e8", "0x002225d8", "0x002235f8", "0x00223628", "0x00223800",
-    "0x00224060", "0x0024df40", "0x0028abc0", "0x0028b358", "0x0028bf00", "0x0028cfe0", "0x0028d190", "0x0028d2e8",
-    "0x0028d358", "0x0028d538", "0x0028dc80", "0x0028de48", "0x0028df30", "0x0028e708", "0x0028fa18", "0x00290138",
-    "0x002904e0", "0x002906b8", "0x00290ea8", "0x00291008", "0x002911f8", "0x0029ce98", "0x0029f098", "0x0029f230",
-    "0x0029f3a8", "0x002add08", "0x002ade10", "0x002aebf8", "0x002af5b0", "0x002afa48", "0x002b2b90", "0x002b2c20",
-    "0x002b2cd8", "0x002b2d00", "0x002b2e28", "0x002b2fc8", "0x002b3360", "0x002b3ab0", "0x002b4098", "0x002b4200",
-    "0x002b4330", "0x002b54d8", "0x002b5520", "0x002b5808", "0x002c0430", "0x002c0748", "0x002fa918", "0x002fa9a8",
-    "0x002fad30", "0x002fad70",
+    "0x0016bb58", "0x00221cd8", "0x00222288", "0x002223e8", "0x002225d8", "0x00222fa0", "0x002235f8", "0x00223628",
+    "0x00223800", "0x00224060", "0x0024df40", "0x0028abc0", "0x0028b358", "0x0028bf00", "0x0028cfe0", "0x0028d190",
+    "0x0028d2e8", "0x0028d358", "0x0028d538", "0x0028dc80", "0x0028de48", "0x0028df30", "0x0028e708", "0x0028fa18",
+    "0x00290138", "0x002904e0", "0x002906b8", "0x00290ea8", "0x00291008", "0x002911f8", "0x0029ce98", "0x0029f098",
+    "0x0029f230", "0x0029f3a8", "0x002add08", "0x002ade10", "0x002aebf8", "0x002af5b0", "0x002afa48", "0x002b2b90",
+    "0x002b2c20", "0x002b2cd8", "0x002b2d00", "0x002b2e28", "0x002b2fc8", "0x002b3360", "0x002b3ab0", "0x002b4098",
+    "0x002b4200", "0x002b4330", "0x002b54d8", "0x002b5520", "0x002b5808", "0x002c0430", "0x002c0748", "0x002fa918",
+    "0x002fa9a8", "0x002fad30", "0x002fad70",
   ]
 ---
 # AI fights: the fight goal, closing in and blocking
@@ -626,18 +626,29 @@ actions). It has no time limit. **Process** (`0x002afa48`), each update:
 2. **Stopping** (`+0x39`, set by the stop below): wait until the human's `+0x1a8` is 0, turn to the target
    (`0x00221cd8`, 0.3) and end (2).
 3. Target no longer valid, hidden in shadow, or `0x00290588` refusing → stop.
-4. Every 2 s (not class 13): the nearest enemy replaces the target when it differs, the target is farther than far
-   and the new one is seen (`Human_CanSeeHuman`, near 3 m, in shadow 2 m).
+4. Every 2 s, once the due time `+0x1c` is past (`sltu` at `0x002afb94`; not class 13): the enemy list is sorted by
+   distance (`HandleArray16_SortNearest`, called at `0x002afbd4`) and only its first, the nearest, is looked at. He
+   replaces the target when he differs, is a valid enemy, the target is farther than far and he is seen
+   (`Human_CanSeeHuman` within 9 m, near 3 m, in shadow 2 m); otherwise the target stays, even with a farther enemy in
+   sight. A switch sets the re-plan flag `+0x37` and keeps the new target's gait in `+0x24` (`0x002afcd4`,
+   `0x002afcd8`).
 5. The target brain's `+0x1ec` is cleared (he may be attacked at once).
-6. **Re-plan** when the target's heading turned more than 45°, he is within 1.6 m, he slowed from a run, or 250 ms
-   have passed; a shout every 4-4.5 s (`0x002af928`). Otherwise wait while the move action runs.
+6. **Re-plan** on a new target (step 4), when the target's heading turned more than 45° since the last update (`+0x28`
+   keeps it every update, `0x002afdf0`), he is within 1.6 m, he slowed from a run (his gait `+0x1a8` was above 3 at
+   the last update and is below 3 now; `+0x24` keeps it every update, `0x002afe04`), or the 250 ms due time `+0x14` is
+   past (`0x002afe30`); a shout every 4-4.5 s (`0x002af928`). A re-plan renews the due time (now + 250 ms,
+   `0x002afe4c`-`0x002afe54`), and only a re-plan does. Otherwise wait while the move action runs, or with none
+   queued go on without renewing it.
 7. The last move failed (`+0x284`) → stop.
 8. **Gait 4 (run)**; 5 (sprint) when the target runs (gait > 3) and the fighter's stamina is above 50 %
    (`Human_GetStaminaPercent` `0x00222fa0`, [Sight](#sight)).
 9. **Stop** (when the target is in sight, `0x00222288`) if he cannot be attacked by this human now
    (`Brain_IsAttackableBy`, `0x00290ea8`), at any distance; and, within 0.75 × far (**3.75 m**), if his actions are
    blocked (he is busy, as when another Warrior is hitting him) or the charge is not armed and he walks or stands
-   (when he runs, it arms the charge instead).
+   (gait below 3; at gait 3 and up, a jog or more, it arms the charge instead, `0x002aff38`, busy or not). Both reasons
+   end in one line-of-sight test (`Human_HasLineOfSight` `0x00222288`, called at `0x002aff60`): out of sight the
+   runner runs on. Confirmed (code); the not-attackable reason confirmed (runtime), run r-20261128-engage-stop-sight
+   ([below](#runtime-engage-sight)).
 10. **Give up** (done) when the target is out of sight, at least 10 m away, and either 20 m away or brain `+0x28d`
     set, and his gang's `+0xdc` is 0.
 11. **Charge**: within 1.6 m with the charge armed or the target running, [below](#engage-charge).
@@ -669,8 +680,9 @@ T runs (gait > 2) or the charge is armed (`+0x35`). Confirmed (code).
    arrived. Nothing else in the goal would end a wait there, so a port that waits on this case keeps a lone charger
    standing beside T for good.
 2. **The kind** (once; `+0x20`, 45 = none):
-    - A **cop** (type 1) takes kind 0 (`X1`) with 50 % (80 % against a gang member, class `+0x11b` 10), else 21 (the
-      tackle). It is forced to 0 when T's `+0xe0` has bit `0x40`.
+    - A **cop** (type 1) takes kind 0 (`X1`) when `Random_Int(100)` (0 to 100 inclusive, `0x003353b8`, called at
+      `0x002b0114`) is below 50, or 80 when the runner himself is of class role 10 (his own class's `+0x11b`, read
+      at `0x002b00f0`), else 21 (the tackle). It is forced to 0 when T's `+0xe0` has bit `0x40`.
     - **Anyone else** uses `Brain_PickAttack(B, T, Human_CanUseAttackKind)`. When that is not a charge kind
       (`AttackKind_IsCharge` `0x00229b60`: 0, 19, 20, 21), the engage goal **stops** (step 2 of the goal: halt, turn
       to T, end). Melee then pushes a fight goal.
@@ -1038,13 +1050,14 @@ chance, `+0x37` the pattern-reading threshold ([Power classes](characters-classe
   2 when the straight line does not reach him) and an **EngageEnemy** goal beyond it; **FindEnemy** starts the fight
   again while the target can be fought. EngageEnemy runs at gait 4 (5 after a runner), re-plans every 250 ms, leads a
   target facing away, stops and turns to him within 3.75 m when he is busy or the charge is not armed and he walks or
-  stands, and attacks out of the run within 1.6 m with the charge armed: a cop's X1 (50 %, 80 % at a gang member) or
+  stands, and attacks out of the run within 1.6 m with the charge armed: a cop's X1 (50 %, 80 % for a class-10 cop) or
   tackle, anyone else's pick, which ends the run-in when it is not a charge kind, pressed as one attack action once it
   can start (the X1 along the runner's heading); another human the near one in the sector of the target's record
   the runner comes from disarms the charge. The grab and snap tries, the grab's "behind" and the lead read
   ai-core's [sector records](ai-moving.md#neighbour-sectors). EngageEnemy stops for a target in sight it may
-  not attack (`Brain_IsAttackableBy`), re-targets the nearest enemy it sees within 9 m, and gives up out of sight 20 m
-  away. **Stand-ins**: the gang's wanted timer is not kept (the chase always allowed); Melee's own line-of-sight branch
+  not attack (`Brain_IsAttackableBy`), re-targets the nearest enemy when it sees him within 9 m (re-planning at
+  once), and gives up out of sight 20 m away.
+  **Stand-ins**: the gang's wanted timer is not kept (the chase always allowed); Melee's own line-of-sight branch
   is not built; with no target but a valid enemy Melee spectates (without the shadow and may-spectate tests); a
   human whose last move failed runs straight at the target for 2 s and may approach again (the weapon pick-up, throw and
   positioning moves are not traced); the type-3
@@ -1059,8 +1072,10 @@ chance, `+0x37` the pattern-reading threshold ([Power classes](characters-classe
   round each other puts those two a little behind the first, so his charge has made the player busy when their re-plan tests
   step 9; without it the three ran in abreast and all charged at once (clip 1, up to 9.6 m/s), ending 2.1-2.9 m past
   him. Their run-ins end at 2.5 and 4.0 m from the player; the original's ended at 2.1-2.6 m, and why one of Coney's
-  ends farther is not traced. Two of the run-in's [stand-ins](#q-engage-gaps) wait on #1659: the gait 3 tests (a jogging
-  target arms the charge, takes it and is not "slowed from a run") and the line of sight the close-by stop waits for.
+  ends farther is not traced. The run-in's gait tests are the original's (#1659): a target at gait 3 and up arms the
+  charge close by and is charged, "slowed from a run" is a run last update and below a jog this one, and both of step 9's
+  stop reasons wait for the line of sight; `coney_tests "a jogging target arms*"` and `"the run-in's close-by stop
+  waits*"` check the first and the last.
 - **Sight and targeting** (`repo:src/ai/perception.h`, `repo:src/ai/targeting.h`, [Sight](#sight),
   [the score](#enemy-score)): the line of sight is the two rays (1.7 m, then 1.0 m) through the level's collision mesh,
   passing the six see-through materials; the field of view and `Human_CanSeeHuman` (range, the shadow's rule, then
@@ -1171,11 +1186,6 @@ The side-by-side compare of `EngageEnemyGoal_Process` (`0x002afa48`) left these 
 `repo:src/ai/engage_goals.cpp` as marked stand-ins, each confirmed (code) at the address given and none yet compared
 with the original running:
 
-- the run-in's tests of "he runs" use gait 4 and up; the original's are gait 3 and up for arming the charge (step 9,
-  `0x002aff38`) and for the charge itself (step 11, `0x002b0048`), and below 3 for "slowed from a run" (step 6,
-  `0x002afe04`), so a jogging target differs;
-- the close-by stop of step 9 does not wait for the line of sight, which the original's does (`0x002aff48`-`0x002aff68`:
-  both stop reasons end in one `Human_HasLineOfSight` test);
 - a cop does not take the X1 against an ungrabbable target (`+0xe0` bit `0x40`, `0x002b012c`);
 - the lead of step 12 applies only from the target's sectors 3-5, where the original leads from any sector (fanned only
   in 3-5) unless the runner stands in sector 0 within the target's speed (`0x002b0384`); its fan step is (index - 1) ×
@@ -1186,8 +1196,8 @@ with the original running:
   fight stance (`0x0022fef0`), blocked actions (`0x00228228`, `0x00228428`) and the class-13 exception to the re-target
   are not built, and an invalid target ends the goal at once instead of a stop first.
 
-Which of these a player can see (the jog and the sight test most likely) is the question: each wants a scenario run on
-both games before it is ported.
+Which of these a player can see is the question: each wants a scenario run on both games before it is ported. The
+gait 3 tests and the sight test of step 9 are the original's ([below](#runtime-engage-sight)).
 
 ## How this was checked
 
@@ -1202,6 +1212,31 @@ scenario, 2026-11-23: the state now starts with the three Warriors already in th
 player at the first update, the other two never beyond 5 m in 1,700 updates), so it holds no run-in to break on; the
 state wants making again as [Reaching the fight without a playthrough](#level99-save) says before the case can be
 watched.
+
+### The run-in's gait and sight tests {#runtime-engage-sight}
+
+Ghidra, 2026-11-28 (#1659): step 9 read in the disassembly at `0x002aff38`-`0x002aff68`, confirmed (code). `slti
+v0,s2,0x3` tests the target's gait; when it is 3 or more the delay slot of `beql` stores 1 in `+0x35` (arms the charge),
+else the stop flag `s0` is set; then, with `s0` set by either reason, `Human_HasLineOfSight` (`0x00222288`) is called
+with the runner and the target, and only a clear line branches to the stop (`0x002b00e0`). Step 11's test at
+`0x002b0048` is the same `slti` (gait 3 and up, or armed); step 6's at `0x002afe04` is gait below 3 now with `+0x24`
+not below 4.
+
+PCSX2, 2026-11-28, run r-20261128-engage-stop-sight (copy `pcsx2-b`, state `pedestrian-grab`): Vermin, his brain woken
+with `BrDead(false)`, was sent by `GoalFight` at the scripted civilian PoizoCiv from 11.7 m. The breakpoint at the
+line-of-sight call (`0x002aff60`) was reached with the stop flag 1 (PoizoCiv not attackable by him; too far for the
+close-by test), the target's gait 0 and the charge armed; the call returned 1 and the next instruction (`0x002aff68`)
+took the stop. Confirmed (runtime) for the not-attackable reason; the close-by reason shares the call by the code above,
+and a scene where an attackable target stands within 3.75 m of an unarmed runner was not staged.
+
+The player jogs only on his way to a run: run r-20261128-player-pad-gaits (copy `pcsx2-b`, state `street-end-run`)
+held the left stick up for 30 updates at 55 and 93 % (gait 2, 1.63 m/s) and at 96 and 100 % (gait 4, 7.80 m/s), so
+no steady stick it tried gives gait 3; run r-20261128-player-run-start-gait (copy `pcsx2`, the same state) pushed the stick
+fully from a stand and read gait 2 up to the fifth update (2.49-2.84 m/s), gait 3 from the sixth to at least the tenth
+(3.35-5.40 m/s) and gait 4 by the fourteenth (7.29 m/s): the gait word follows the speed, as Coney's `Human::gait`
+does. So a player who breaks into a run beside an unarmed runner is a jogging target for 5 to 8 updates, about
+0.17-0.27 s. Confirmed (runtime). A steadily jogging target is then an AI one, such as a human fleeing at gait 3 or a Warrior
+keeping up with his leader; inferred, as no run measured an AI's gait.
 
 ### The re-target's timing {#runtime-retarget}
 
