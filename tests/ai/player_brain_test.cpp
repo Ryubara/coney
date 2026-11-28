@@ -178,6 +178,27 @@ TEST_CASE("a war chief's crew range check: within 50 m in range, beyond it out o
     CHECK(scene.services.said[1].second == 92);
 }
 
+TEST_CASE("a war chief's crew range check sorts the gang's members nearest him first", "[ai][player]") {
+    // Expected: ai-brain-types.md#think-player, Gang_FindNearestOtherMember 0x0016c078 sorting the slots in place by
+    // HandleArray16_SortNearest 0x004edd20, confirmed (code); equal distances keep their slot order (the BSD qsort's
+    // insertion sort below 7 entries, combat-targets.md#searches-coney)
+    coney::test::AiScene scene;                               // the player stands at (40, 40)
+    Brain& far = scene.add(Vec3{40.0F, 70.0F, 0.0F}, 0.0F);   // 30 m
+    Brain& gone = scene.add(Vec3{41.0F, 40.0F, 0.0F}, 0.0F);  // leaves, freeing slot 1
+    Brain& near = scene.add(Vec3{50.0F, 40.0F, 0.0F}, 0.0F);  // 10 m
+    Brain& east = scene.add(Vec3{60.0F, 40.0F, 0.0F}, 0.0F);  // 20 m
+    Brain& north = scene.add(Vec3{40.0F, 60.0F, 0.0F}, 0.0F); // 20 m, a slot after east's
+    auto& gangs = scene.brains.gangs();
+    const int warriors = gangs.create(0, "Warriors");
+    for (Brain* member : {&far, &gone, &scene.player(), &near, &east, &north}) {
+        gangs.addMember(warriors, *member);
+    }
+    gangs.removeMember(gone);
+    REQUIRE(coney::ai::checkCrewInRange(scene.player(), true, true) == CrewRange::InRange);
+    const std::vector<Brain*> nearestFirst{&scene.player(), &near, &east, &north, &far};
+    CHECK(gangs.find(warriors)->members() == nearestFirst);
+}
+
 TEST_CASE("a war chief's update refreshes the crew's out-of-range flag every 40 updates, silently", "[ai][player]") {
     // Expected: ai-gangs.md#warrior-range-flag, confirmed (code)
     coney::test::AiScene scene;
