@@ -889,6 +889,7 @@ void Gang::sortMembersNearest(anim::Vec3 point) {
             keyed.emplace_back(anim::dot(offset, offset), slot);
         }
     }
+    // **Coney stand-in** from 7 members: stable, where the original's BSD qsort may put a later equal first (#1597).
     std::ranges::stable_sort(keyed, {}, &std::pair<float, Brain*>::first);
     m_slots.fill(nullptr);
     std::ranges::transform(keyed, m_slots.begin(), &std::pair<float, Brain*>::second);
