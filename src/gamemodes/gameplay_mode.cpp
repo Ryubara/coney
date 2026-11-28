@@ -500,7 +500,6 @@ void GameplayMode::enter() {
     m_uncuff.reset();
     m_uncuffHooked = nullptr;
     m_scripted->humanHost().setArrestHook([this](ai::Brain& brain, bool arrested) { onArrest(brain, arrested); });
-    m_scripted->humanHost().setStats(&m_state.player.stats);
     m_context.flagNet = &m_flagNet;
     m_scripted->setFlagNet(&m_flagNet);
     m_scripted->storyHost().setBoxes(m_context.boxes);
@@ -1349,6 +1348,8 @@ void GameplayMode::wireHub() {
     // The gangs' team-ups draw from the game's random numbers, by the gang kinds' `CfgGang` strategies.
     m_brains->gangs().setGameRandom(&m_state.random);
     m_brains->gangs().setStrategies(ai::gangStrategiesFrom(m_recorded));
+    // An arrest counts its harmony event in the player's statistics (docs/research/crimes.md#arrest).
+    m_scripted->humanHost().setStats(&m_state.player.stats);
 }
 
 // @coney-only Coney's handle lookup (a human, a flag or a spawn record)
