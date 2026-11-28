@@ -6695,11 +6695,6 @@ level = "confirmed-code"
 coney = "src/scripting/arena_bindings.cpp:makeTurnWarriorCommands"
 status = "compared"
 
-[[function.gaps]]
-what = "hands the switch to every player's commands, not to `WCEnableAllCommands` (no human test, no command display switch)"
-relation = "not-ported"
-issue = 1726
-
 [[function]]
 address = 0x0041c2d0
 name = "GameState_IssueWarriorCommand"
