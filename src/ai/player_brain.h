@@ -32,11 +32,6 @@ inline constexpr float kCrewRange = 50.0F;
 inline constexpr int kCrewRangeLine = 18;
 inline constexpr int kCrewRangeDownLine = 92;
 
-/// The player's target dropped when it is no longer up (`Human_IsUp`: present and not dead). **Coney's reading** of
-/// dead, as Gang::standing() reads it: a brain made dead (`BrDead`) or its human's health run out.
-/// @orig 0x003035d8 PlayerBrain_Update (unknown)
-void dropLostTarget(Brain& player);
-
 /// `PlayerBrain_ScanNearEnemies(7.5, player)`: the hostiles near `player` among `humans` become his enemy list (the
 /// counts the original raises on their brains, `+0x152`, are read from the lists in Coney, ai::huntersOf()). Two
 /// passes, each over the nearest kNearEnemyMax humans within kNearEnemyRadius that are alive, not knocked out and a
@@ -49,10 +44,11 @@ void dropLostTarget(Brain& player);
 /// @orig 0x0028af88 PlayerBrain_ScanNearEnemies (unknown)
 int scanNearEnemies(std::span<Brain* const> humans, Brain& player);
 
-/// The steps of `player`'s update at game time `nowMs` that need only the brains: the lost target dropped
-/// (dropLostTarget()), the near-enemy scan once kNearEnemyScanMs have passed since the last (scanNearEnemies()), and
-/// his heading noted (Brain::playerHeading()). Not built: the TauntPlayer ring while a Warrior hits back at him
-/// (brain `+0x2e4`, which nothing in Coney sets yet; #1520).
+/// The steps of `player`'s update at game time `nowMs` that need only the brains: his target dropped when it is no
+/// longer up (`Human_IsUp`: present and not dead; **Coney's reading** of dead, as Gang::standing() reads it, a brain
+/// made dead or its human's health run out), the near-enemy scan once kNearEnemyScanMs have passed since the last
+/// (scanNearEnemies()), and his heading noted (Brain::playerHeading()). Not built: the TauntPlayer ring while a Warrior
+/// hits back at him (brain `+0x2e4`, which nothing in Coney sets yet; #1520).
 /// @orig 0x003035d8 PlayerBrain_Update (unknown)
 void updatePlayerBrain(std::span<Brain* const> humans, Brain& player, std::uint64_t nowMs);
 

@@ -50,15 +50,6 @@ std::vector<Brain*> livingThreatsNear(std::span<Brain* const> humans, const Brai
 
 } // namespace
 
-// The first step of PlayerBrain_Update after the face's mood (which Brain::update() runs).
-// @orig 0x003035d8 PlayerBrain_Update (unknown)
-void dropLostTarget(Brain& player) {
-    const Brain* target = player.target();
-    if (target != nullptr && deadHuman(*target)) {
-        player.setTarget(nullptr);
-    }
-}
-
 int scanNearEnemies(std::span<Brain* const> humans, Brain& player) {
     // The hostile counts on the old list's brains (+0x152) are Coney's to read from the lists (ai::huntersOf()), so
     // Brain_UncountAllEnemies has nothing to undo here.
@@ -115,8 +106,11 @@ int scanNearEnemies(std::span<Brain* const> humans, Brain& player) {
 }
 
 void updatePlayerBrain(std::span<Brain* const> humans, Brain& player, std::uint64_t nowMs) {
-    // A target no longer up dropped. (The hostile count every 300 updates is ScriptedHub::update()'s.)
-    dropLostTarget(player);
+    // A target no longer up dropped (the face's mood before it is Brain::update()'s, the hostile count every 300
+    // updates after it ScriptedHub::update()'s).
+    if (const Brain* target = player.target(); target != nullptr && deadHuman(*target)) {
+        player.setTarget(nullptr);
+    }
     // Every 2 s of game time (+0x160), the near-enemy scan. (The automatic commands and the crew range check every 40
     // updates are GameplayMode::stepCrew()'s, where the game state they read and write is.)
     if (player.nearScanMs() + kNearEnemyScanMs <= nowMs) {
