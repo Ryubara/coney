@@ -626,16 +626,17 @@ actions). It has no time limit. **Process** (`0x002afa48`), each update:
 2. **Stopping** (`+0x39`, set by the stop below): wait until the human's `+0x1a8` is 0, turn to the target
    (`0x00221cd8`, 0.3) and end (2).
 3. Target no longer valid, hidden in shadow, or `0x00290588` refusing → stop.
-4. Every 2 s (not class 13): the enemy list is sorted by distance (`HandleArray16_SortNearest`, called at
-   `0x002afbd4`) and only its first, the nearest, is looked at. He replaces the target when he differs, is a valid
-   enemy, the target is farther than far and he is seen (`Human_CanSeeHuman` within 9 m, near 3 m, in shadow 2 m);
-   otherwise the target stays, even with a farther enemy in sight. A switch sets the re-plan flag `+0x37` and keeps
-   the new target's gait in `+0x24` (`0x002afcd4`, `0x002afcd8`).
+4. Every 2 s, once the due time `+0x1c` is past (`sltu` at `0x002afb94`; not class 13): the enemy list is sorted by
+   distance (`HandleArray16_SortNearest`, called at `0x002afbd4`) and only its first, the nearest, is looked at. He
+   replaces the target when he differs, is a valid enemy, the target is farther than far and he is seen
+   (`Human_CanSeeHuman` within 9 m, near 3 m, in shadow 2 m); otherwise the target stays, even with a farther enemy in
+   sight. A switch sets the re-plan flag `+0x37` and keeps the new target's gait in `+0x24` (`0x002afcd4`,
+   `0x002afcd8`).
 5. The target brain's `+0x1ec` is cleared (he may be attacked at once).
 6. **Re-plan** on a new target (step 4), when the target's heading turned more than 45° since the last update (`+0x28`
    keeps it every update, `0x002afdf0`), he is within 1.6 m, he slowed from a run (his gait `+0x1a8` was above 3 at
-   the last update and is below 3 now; `+0x24` keeps it every update, `0x002afe04`), or 250 ms have passed; a shout
-   every 4-4.5 s (`0x002af928`). Otherwise wait while the move action runs.
+   the last update and is below 3 now; `+0x24` keeps it every update, `0x002afe04`), or the 250 ms due time `+0x14` is
+   past (`0x002afe30`); a shout every 4-4.5 s (`0x002af928`). Otherwise wait while the move action runs.
 7. The last move failed (`+0x284`) → stop.
 8. **Gait 4 (run)**; 5 (sprint) when the target runs (gait > 3) and the fighter's stamina is above 50 %
    (`Human_GetStaminaPercent` `0x00222fa0`, [Sight](#sight)).
@@ -1230,8 +1231,8 @@ held the left stick up for 30 updates at 55 and 93 % (gait 2, 1.63 m/s) and at 9
 no steady stick it tried gives gait 3; run r-20261128-player-run-start-gait (copy `pcsx2`, the same state) pushed the stick
 fully from a stand and read gait 2 up to the fifth update (2.49-2.84 m/s), gait 3 from the sixth to at least the tenth
 (3.35-5.40 m/s) and gait 4 by the fourteenth (7.29 m/s): the gait word follows the speed, as Coney's `Human::gait`
-does. So a player who breaks into a run beside an unarmed runner is a jogging target for about a third of a second.
-Confirmed (runtime). A steadily jogging target is then an AI one, such as a human fleeing at gait 3 or a Warrior
+does. So a player who breaks into a run beside an unarmed runner is a jogging target for 5 to 8 updates, about
+0.17-0.27 s. Confirmed (runtime). A steadily jogging target is then an AI one, such as a human fleeing at gait 3 or a Warrior
 keeping up with his leader; inferred, as no run measured an AI's gait.
 
 ### The re-target's timing {#runtime-retarget}

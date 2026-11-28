@@ -161,15 +161,16 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
     }
     // 4. Every 2 s, the nearest enemy instead of a target beyond the far range: only the nearest of the list is
     // looked at (sorted by distance, 0x002afbd4), and he is taken only when valid and seen within 9 m; otherwise the
-    // target stays. A switch re-plans this update (+0x37, 0x002afcd4). Stand-in: class 13 is not left out, and the
-    // binding's goal never re-targets.
+    // target stays. A switch re-plans this update (+0x37, 0x002afcd4). It runs once its due time is past (0x002afb94).
+    // Stand-in: class 13 is not left out, and the binding's goal never re-targets.
     bool retargeted = false;
-    if (m_services == nullptr && brain.nowMs() >= m_nextRetargetMs) {
+    if (m_services == nullptr && brain.nowMs() > m_nextRetargetMs) {
         m_nextRetargetMs = brain.nowMs() + kEngageRetargetMs;
         const std::vector<Brain*>& enemies = brain.enemies();
         const auto nearest =
             std::ranges::min_element(enemies, {}, [&](const Brain* enemy) { return brain.distanceTo(*enemy); });
         Brain* const pick = nearest == enemies.end() ? nullptr : *nearest;
+        // Stand-in: fightable() and the world check stand for Brain_ValidateEnemy, as for the target above.
         if (pick != nullptr && pick != target && Brain::fightable(*pick) && !pick->human().outOfWorld() &&
             brain.distanceTo(*target) > brain.meleeFar() && brain.canSee(*pick, kEngageSeeRange)) {
             const TargetCauseScope cause(brain, TargetCause::Engage);
@@ -186,15 +187,15 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
     target->setAttackableAtMs(0);
     // 6. A new plan every 250 ms, or at once on a new target (step 4), when he turned more than 45 degrees since the
     // last update (his heading kept every update, +0x28), came close or slowed from a run: a run (gait above 3) at the
-    // last update and below a jog now, his gait kept every update (0x002afe04). Stand-in: the shout every 4-4.5 s
-    // (0x002af928) is not built.
+    // last update and below a jog now, his gait kept every update (0x002afe04). The timed plan, too, waits until its
+    // due time is past (0x002afe30). Stand-in: the shout every 4-4.5 s (0x002af928) is not built.
     const float distance = brain.distanceTo(*target);
     const human::Gait gait = them.gait();
     const bool slowed = m_lastGait > human::Gait::Jog && gait < human::Gait::Jog;
     m_lastGait = gait;
     const bool turned = std::fabs(human::wrapAngle(them.heading() - m_lastHeading)) > kReplanTurn;
     m_lastHeading = them.heading();
-    const bool replan = retargeted || brain.nowMs() >= m_nextPlanMs || distance <= m_runIn || turned || slowed;
+    const bool replan = retargeted || brain.nowMs() > m_nextPlanMs || distance <= m_runIn || turned || slowed;
     if (!replan && brain.actionCount() > 0) {
         return GoalStatus::Stop;
     }
