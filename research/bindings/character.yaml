@@ -3661,7 +3661,7 @@
   args:
     - {name: "on", lua: number, ctype: int, desc: "Non-zero enables all Warrior commands, 0 disables them."}
   description: >-
-    Same as WCEnableAllCommands(on ~= 0).
+    Same as WCEnableAllCommands(on ~= 0), where only the low 16 bits of on count (65536 is off).
   evidence: confirmed-code
   depth: brief
   usage: {chunks: 2, calls: 2, boot: false, mission1: false, result_used: false}

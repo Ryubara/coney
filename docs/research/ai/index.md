@@ -110,7 +110,7 @@ workers) that belong to this page, by address.
 | `0x00419ee0` | `GameState_FindNearestPlayer` | the nearest listed player to a point, the squared distance out; 40 callers in the AI | confirmed (code) |
 | `0x0041b4f0` | `GameState_SetWarriorCommandName` | the name at `+0x2fc` that `GameState_CallWarriorCommandCallback` calls with (human, command) ([Warrior commands](../ai-gangs.md#warrior-commands)) | confirmed (code) |
 | `0x0041b5e0` | `GameState_CallWarriorCommandCallback` | from `WarriorCommand_Dispatch` | confirmed (code) |
-| `0x0041c2b0` / `0x0041c2d0` | `GameState_TurnWarriorCommands` / `GameState_IssueWarriorCommand` | the workers of `TurnWarriorCommands` (all on or off) and `IssueWarriorCommand` (for player 1) | confirmed (code) |
+| `0x0041c2b0` / `0x0041c2d0` | `GameState_TurnWarriorCommands` / `GameState_IssueWarriorCommand` | the workers of `TurnWarriorCommands` (`WCEnableAllCommands` of whether the low 16 bits of `on` are non-zero, [the switches](#warrior-command-switches)) and `IssueWarriorCommand` (for player 1) | confirmed (code) |
 | `0x0041c338` | `WarChief_CheckCrewInRange` | for a war chief: when the nearest crew member is within 50 m clears byte `+0x414 + player` and returns 0; otherwise (unless told to be quiet) says command `0x12`, or `0x5c` when a member is cuffed or out, sets the byte and returns 1; from `WarriorCommand_Dispatch` and `PlayerBrain_Update`; `GameState_CheckGameOver` reads the byte | confirmed (code) |
 | `0x0041c4c8` | `GameState_StoreWarriorCommand` | a player's last command (`+0x41a`) and its argument (`+0x42c`) | confirmed (code) |
 | `0x0041d080` / `0x0041d088` | `GameState_SetDealerCustomer` / `GameState_IsDealerFree` | the handle at `+0x284`, one human at a time: a scout calling his gang (`ScoutTactic_OnEvent`) or a dirty dealer running off after a rip-off (`DealerGoal_OnBuy`); cleared by `CallGangGoal_Destroy`, `DealerGoal_End` and the level reset; the Warrior attack command's second fallback target ([Gang fights](../gang-fights.md#targets) rule 4) / whether it no longer resolves | confirmed (code) |
@@ -831,6 +831,16 @@ dispatcher](../ai-gangs.md#warrior-commands) tests; `InitLevel`'s reset sets the
   checkpoint 2 the chapter's `Setup` turns all off and follow back on before it adds its cast, with player 1's human
   already there: after it player 1 had only follow and player 2 all seven, confirmed (runtime), run
   r-20261127-level80-c2-enabled.
+- **`TurnWarriorCommands(on)`** (`GameState_TurnWarriorCommands`, `0x0041c2b0`): nothing of its own; it calls
+  `GameState_EnableAllWarriorCommands` with whether the low 16 bits of `on` are non-zero (the argument is a short:
+  `sll a0,a0,0x10` then `sltu a0,zero,a0`), so it skips a player with no human and switches the display as
+  `WCEnableAllCommands` does, and 65536 turns everything off. Confirmed (code) at `0x0041c2b0`; its wrapper
+  `lua_TurnWarriorCommands` (`0x00374780`) reads the number through `Float64_ToInt32Saturating`. Confirmed (runtime),
+  run r-20261128-turn-warrior-commands: on level 99's street with no player 2, `TurnWarriorCommands(0)` cleared player
+  1's seven bytes and his display's allowed word and left player 2's seven set, `(2)` set them again and `(65536)`
+  cleared them. Only the Battle royal (`royal.lua`, `StartIt`) and Survival (`survival.lua`) scripts call it, with
+  `0`, after they have already turned every command off and the display's switch with them. Coney:
+  `makeTurnWarriorCommands` in `repo:src/scripting/arena_bindings.cpp`, which reuses `makeWcEnableAllCommands`.
 
 ### Gangs, tactics and formations {#gangs}
 
