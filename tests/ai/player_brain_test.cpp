@@ -56,6 +56,7 @@ int toldOf(const coney::test::AiScene& scene, const Brain& other) {
 // Every brain of `scene`, as the scan takes them.
 std::vector<Brain*> everyone(coney::test::AiScene& scene) {
     std::vector<Brain*> all;
+    all.reserve(scene.brains.size());
     for (std::size_t k = 0; k < scene.brains.size(); ++k) {
         all.push_back(&scene.brains.at(k));
     }
