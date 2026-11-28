@@ -17,7 +17,7 @@
 namespace coney::script {
 
 /// The bindings registered here; installBindings() registers them with addStoryEffectsBindings().
-inline constexpr std::array<std::string_view, 26> kStoryEffectsBindings{"SoundSetSystemMusicState",
+inline constexpr std::array<std::string_view, 28> kStoryEffectsBindings{"SoundSetSystemMusicState",
                                                                         "CamAddPoizoPoint",
                                                                         "CamAddPoizoPointCam",
                                                                         "CamReversePoizo",
@@ -42,10 +42,13 @@ inline constexpr std::array<std::string_view, 26> kStoryEffectsBindings{"SoundSe
                                                                         "SoundSetMusicTrack",
                                                                         "Start3DFog",
                                                                         "StartGarbage",
-                                                                        "StartParticle"};
+                                                                        "StartParticle",
+                                                                        "InitFallingEmbers",
+                                                                        "TermFallingEmbers"};
 
-/// Registers kStoryEffectsBindings in `vm`: the cameras on `context.cameras`, the particles, steam vents, fog and
-/// litter on `context.effects` (and a plain object's record on `context.spawnRecords`), the tag spots on
+/// Registers kStoryEffectsBindings in `vm`: the cameras on `context.cameras`, the particles, steam vents, fog,
+/// litter and falling embers on `context.effects` (and a plain object's record on `context.spawnRecords`; the embers'
+/// object is found through `context.humans` and `context.flags`), the tag spots on
 /// `context.tagSpots`, the radios on `context.radios`, the music and reverb on
 /// `context.state` and `context.sound`. Each does nothing (or answers nil) without what it acts on. `nextHandle` gives
 /// the path camera its handle.

@@ -1,0 +1,9 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level93's checkpoint 2 with the falling embers
+# (docs/research/particles.md#embers) started over player 1 through the developer console's `lua` line, 80 to 110 a
+# second as the chapter's script passes. For a change to the embers' spawns, fall, life or draw.
+description = "level93: the falling embers started over player 1, falling round him"
+level = "level93"
+input = "tools/clips/level93-embers.txt"
+checkpoint = 2
+start_frame = 230
+seconds = 8

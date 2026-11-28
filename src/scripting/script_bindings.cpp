@@ -984,6 +984,8 @@ constexpr auto kBindings = std::to_array<BindingInfo>({
     real("SoundSetSystemMusicState"),
     real("Start3DFog"),
     real("StartGarbage"),
+    real("InitFallingEmbers"),
+    real("TermFallingEmbers"),
     real("StartParticle"),
     // The hub, level95 (hub_bindings.h, hub_world_bindings.h), and its speech line and unlockables list
     // (sound_bindings.h, player_bindings.h).

@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "animation/anim_math.h"
 #include "camera/cameras.h"
 #include "camera/path_camera.h"
 #include "core/name_hash.h"
@@ -21,9 +22,11 @@
 #include "effects/particles.h"
 #include "gamemodes/system_music.h"
 #include "scripting/binding_args.h"
+#include "scripting/level_bindings.h"
 #include "scripting/lua_value.h"
 #include "scripting/sound_bindings.h"
 #include "warriors/game_state.h"
+#include "world_objects/flags.h"
 #include "world_objects/level_objects.h"
 #include "world_objects/radios.h"
 #include "world_objects/spawn_records.h"
@@ -379,6 +382,44 @@ NativeFunction makeGarbage(const BindingContext& context, bool start) {
     };
 }
 
+// `InitFallingEmbers(object, minRate, maxRate)`: the falling embers started round where the object is (a human the
+// scripts made, or a flag), its position taken once; a handle that names neither does nothing. The rates are read as
+// unsigned integers.
+// @orig 0x00179758 Embers_Init (FallingEmbers.cpp)
+NativeFunction makeInitFallingEmbers(const BindingContext& context) {
+    return [context = &context, locate = locatorOf(context)](std::span<const Value> args) {
+        if (context->effects == nullptr) {
+            return binding::none();
+        }
+        const double handle = handleArg(args, 0);
+        std::optional<std::array<float, 3>> at;
+        if (const std::optional<world_objects::Placement> human = locate(handle)) {
+            at = human->position;
+        } else if (const world_objects::WorldFlag* flag =
+                       context->flags != nullptr ? context->flags->find(handle) : nullptr) {
+            at = world_objects::WorldFlags::position(*flag, locate);
+        }
+        if (at) {
+            const auto rate = [&args](std::size_t i) {
+                return static_cast<std::int32_t>(static_cast<std::uint32_t>(wholeArg(args, i)));
+            };
+            context->effects->embers.start(anim::Vec3{(*at)[0], (*at)[1], (*at)[2]}, rate(1), rate(2));
+        }
+        return binding::none();
+    };
+}
+
+// `TermFallingEmbers()`: the falling embers deleted, with every ember in flight.
+// @orig 0x001797e8 Embers_Term (FallingEmbers.cpp)
+NativeFunction makeTermFallingEmbers(const BindingContext& context) {
+    return [context = &context](std::span<const Value> /*args*/) {
+        if (context->effects != nullptr) {
+            context->effects->embers.end();
+        }
+        return binding::none();
+    };
+}
+
 // `CfgSteam(object, colour, interval, puffInterval, size, growth, life, speed, rise, dragH, dragV, still)`: message
 // `0x27` to a steam vent (the colour table is left as it is).
 // @orig 0x0039be28 Steam_Configure (unknown)
@@ -485,6 +526,7 @@ void addStoryEffectsBindings(LuaVm& vm, const BindingContext& context, std::func
     vm.registerFunction("ProcessTag", makeProcessTag(context));
     vm.registerFunction("EndGarbage", makeGarbage(context, false));
     vm.registerFunction("End3DFog", makeEnd3DFog(context));
+    vm.registerFunction("InitFallingEmbers", makeInitFallingEmbers(context));
     vm.registerFunction("MaxFogParticles", makeMaxFogParticles(context));
     vm.registerFunction("Start3DFog", makeStart3DFog(context));
     vm.registerFunction("StartGarbage", makeGarbage(context, true));
@@ -499,6 +541,7 @@ void addStoryEffectsBindings(LuaVm& vm, const BindingContext& context, std::func
     vm.registerFunction("SoundSetSystemMusicState", makeSoundSetSystemMusicState(context));
     vm.registerFunction("SetupRadio", makeSetupRadio(context));
     vm.registerFunction("StartParticle", makeParticleSwitch(context, true));
+    vm.registerFunction("TermFallingEmbers", makeTermFallingEmbers(context));
 }
 
 } // namespace coney::script

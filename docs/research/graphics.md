@@ -1371,8 +1371,8 @@ occluders, colour helpers; inferred from position). Confirmed (code) at each add
 | `0x00179138` | `Embers_Construct` | a free list of 150 embers of 0x30 bytes | confirmed (code) |
 | `0x00179250` | `Embers_Destruct` | frees the list | confirmed (code) |
 | `0x00179310` | `Embers_Setup(emb, pos, minRate, maxRate)` | the centre (the object's position, taken once), the spread vectors (5 m), the per-update counts (rates / 30) ([`InitFallingEmbers`](../references/bindings/effects.md#initfallingembers)) | confirmed (code) |
-| `0x00179378` | `Embers_Update` | spawns a random count per update round the centre with random speed and size, sprite `0x10008` + 0-3 (batch 1 `part_page1`, rectangles 8-11), life 60-90 updates; moves and retires the live ones | confirmed (code) |
-| `0x001795f8` | `Embers_Render` | draws the live embers from the world render (`0x0040f56c`) | confirmed (code) |
+| `0x00179378` | `Embers_Update` | spawns a random count per update in a 10 m square round the centre with a random opacity and share of the gravity, sprite `0x10008` + 0-3 (`part_page1` rectangles 8-11), life 60-90 updates; moves and retires the live ones ([Particles](particles.md#embers)) | confirmed (code) |
+| `0x001795f8` | `Embers_Render` | draws the live embers from the world render (`0x0040f56c`): instance 0, white at each one's opacity, 0.05 m ([Particles](particles.md#embers)) | confirmed (code) |
 | `0x00179758` | `Embers_Init` | `InitFallingEmbers` | confirmed (code) |
 | `0x001797e8` | `Embers_Term` | `TermFallingEmbers` | confirmed (code) |
 | `0x00179808` | `Font_Size(scale)` | [GUI](gui.md#text) | confirmed (code) |

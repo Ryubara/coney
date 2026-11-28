@@ -427,14 +427,16 @@
   description: >-
     Starts (creating it on first use, 0x005971ac) the falling-embers effect of a burning building and centres it on the
     object. Each frame it spawns a random count between `minRate/30` and `maxRate/30` embers at random points of a 10 x
-    10 m horizontal square around the centre; each is a sprite (sheet 1, rectangles 8-10) with a random brightness
-    128-225 that falls under 0.8-1.0 of gravity and lives 2-3 s (60-90 frames).
+    10 m horizontal square around the centre; each is a white sprite 0.05 m across (`part_page1`, rectangles 8-11) with
+    a random opacity 128-225 that falls under 0.8-1.0 of 1.6 g and lives 2-3 s (60-90 frames).
   evidence: confirmed-code
   depth: thorough
   notes: >-
-    Counts and times are per frame (fixed 30 Hz). A second call only moves the centre and changes the rates. The
-    meaning of ember `+0x28` as brightness is inferred; the draw is not traced.
+    Counts and times are per frame (fixed 30 Hz). A second call only moves the centre and changes the rates. Ember
+    `+0x28` is the sprite's alpha (`Embers_Render`, 0x001795f8). The update and draw in full, with the pool's retire:
+    [Particles](../../research/particles.md#embers).
   usage: {chunks: 1, calls: 2, boot: false, mission1: false, result_used: false, levels: [93]}
+  coney: implemented
 
 - name: TermFallingEmbers
   wrapper: 0x00378278
@@ -447,6 +449,7 @@
   evidence: confirmed-code
   depth: thorough
   usage: {chunks: 1, calls: 2, boot: false, mission1: false, result_used: false, levels: [93]}
+  coney: implemented
 
 - name: StartGarbage
   wrapper: 0x00378298

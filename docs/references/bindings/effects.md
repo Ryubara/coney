@@ -336,18 +336,19 @@ InitFallingEmbers(object, minRate, maxRate)
 
 Starts (creating it on first use, 0x005971ac) the falling-embers effect of a burning building and centres it on the
 object. Each frame it spawns a random count between `minRate/30` and `maxRate/30` embers at random points of a 10 x 10 m
-horizontal square around the centre; each is a sprite (sheet 1, rectangles 8-10) with a random brightness 128-225 that
-falls under 0.8-1.0 of gravity and lives 2-3 s (60-90 frames).
+horizontal square around the centre; each is a white sprite 0.05 m across (`part_page1`, rectangles 8-11) with a random
+opacity 128-225 that falls under 0.8-1.0 of 1.6 g and lives 2-3 s (60-90 frames).
 
-**Notes.** Counts and times are per frame (fixed 30 Hz). A second call only moves the centre and changes the rates. The
-meaning of ember `+0x28` as brightness is inferred; the draw is not traced.
+**Notes.** Counts and times are per frame (fixed 30 Hz). A second call only moves the centre and changes the rates.
+Ember `+0x28` is the sprite's alpha (`Embers_Render`, 0x001795f8). The update and draw in full, with the pool's retire:
+[Particles](../../research/particles.md#embers).
 
 - **Evidence:** confirmed (code) at `0x00179758`, `0x00178fd8`, `0x00179310`, `0x00179378`; detail: traced
 - **Wrapper** `0x003781d8` (registered by `RegisterBindings`); **calls** `0x00179758` `Embers_Init`, `0x00178fd8`,
   `0x00179310`, `0x00179378` `Embers_Update`
 - **Used by** 1 of 467 script chunks (2 references); boot to menu: no; mission 1: no; result used: no
 - **Later in the story:** 1 of 28 levels, first [`level93`](story.md#level93) (mission 10)
-- **Coney:** not implemented
+- **Coney:** implemented
 
 ## KillParticle {#killparticle}
 
@@ -1116,7 +1117,7 @@ Does nothing when no embers are running.
 - **Wrapper** `0x00378278` (registered by `RegisterBindings`); **calls** `0x001797e8` `Embers_Term`, `0x001790a8`
 - **Used by** 1 of 467 script chunks (2 references); boot to menu: no; mission 1: no; result used: no
 - **Later in the story:** 1 of 28 levels, first [`level93`](story.md#level93) (mission 10)
-- **Coney:** not implemented
+- **Coney:** implemented
 
 ## WidgetSetColour {#widgetsetcolour}
 

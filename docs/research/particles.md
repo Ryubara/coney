@@ -1,8 +1,8 @@
 # Particles and the script type table
 
 Verified against: `SLUS_212.15` (NTSC-U, SHA1 `e9cb2cc49aa046b9e494313dce2f5038ed17b2f4`), static analysis only
-(Ghidra), and a disc check (2026-10-06) of the sprite sheets named below, reported as counts and sizes. No runtime
-claims.
+(Ghidra), and a disc check (2026-10-06) of the sprite sheets named below, reported as counts and sizes. The runtime
+claims (the falling embers) are PCSX2's, each citing its run.
 
 ## Purpose
 
@@ -376,6 +376,54 @@ at the triglint's position plus fixed offsets (no rotation), with fixed sizes:
 - **On** means colour `+0xb4` = `0xffffff80` (white, alpha 128 on RenderWare's 0-255 scale, so half transparent) and
   size `+0xc0` = the drawn size. **Off** means alpha 0 and size 0.
 
+### Falling embers {#embers}
+
+The embers that rain down round a burning building, started by [`InitFallingEmbers(object, minRate,
+maxRate)`](../references/bindings/effects.md#initfallingembers) and ended by
+[`TermFallingEmbers()`](../references/bindings/effects.md#termfallingembers) (`level93_chapter6.lua`, `SetUpWarrior02`
+and `SetUpWarrior03`, passes a flag with 80 and 110; `BreakBarrier` ends them). They are not particle tasks but one
+object of their own (`FallingEmbers.cpp`, `0x005971ac`), stepped first thing in the characters' step and drawn last of
+the world's effects ([A frame](world.md#a-frame), step 10). Confirmed (code) at each address below.
+
+- **Start** (`Embers_Init`, `0x00179758`): a handle that resolves to nothing does nothing. Otherwise the object is made
+  on first use (`Embers_Create`, `0x00178fd8`: an empty pool, `Embers_Construct`, `0x00179138`) and set up with the
+  object's position at the call (`Embers_Setup`, `0x00179310`): the centre, two spread axes x and y (`0x00511720`,
+  `0x00511730`) each scaled by 5.0, and the counts per update, `minRate / 30` and `maxRate / 30` (signed division, so
+  80 and 110 give 2 and 3). A second call only moves the centre and changes the counts; the embers in flight stay.
+- **The pool** is 150 records of `0x30` bytes and a list of pointers to them, with a count (`+0x4c`) of how many of
+  the list's first entries are live; a spawn takes the entry at the count and raises it.
+- **Each update** (`Embers_Update`, `0x00179378`), from `Humans_Update` (`0x00249108`, lines 6-7 of its study: only
+  while the object exists) on every second tick, so 30 a second, the ambient random stream (`0x006eb8a8`,
+  [Maths](maths.md#random)) draws, in this order: the count (`Random_IntRange(min, max)`); then for each ember while a
+  record is free: x and y (`Random_Signed`, -1 to 1, times the 5 m axes, so a 10 x 10 m square round the centre), the
+  opacity `+0x28` (`Random_IntRange(128, 225)`), the share of the gravity `+0x2c` (`Random_FloatRange2(0.8, 1.0)`),
+  the sprite word `+0x20` (`0x10008 + Random_Int(3)`: rectangles 8-11, `Random_Int` being inclusive) and the life
+  `+0x24` (`Random_IntRange(60, 90)` updates). The velocity `+0x10` starts still (`0x005116c0`). The count is walked
+  down while not 0 and the spawns stop when the pool is full.
+- **Then every live ember**, the new ones included: its z velocity loses its share × 0.5226667 m/s (`0x3f05cd7c`,
+  1.6 × 9.8 m/s² over a 30th of a second), its position gains its velocity × 1/30 (`0x3d088889`), and its life drops
+  by one.
+- **The retire** at a life of 0 lowers the count and writes the retired ember's pointer into the entry at the new
+  count (`0x001795a0`-`0x001795b4`), **without moving the last live pointer into the retired one's entry**. So the
+  retired ember stays in the live list (its life now wraps below 0 and keeps falling), the last live ember leaves the
+  list for good (its record never comes back), and the next spawn takes the retired record from the free entry while it
+  is still live at its old one: that record is then stepped twice an update. The walk goes on with the next entry.
+  Confirmed (code) in the disassembly, and confirmed (runtime), run r-20261128-falling-embers: a few seconds after
+  `InitFallingEmbers(player, 80, 110)` in level93, 149 of the 150 entries were live but named only 137 records (four
+  of them three times, four twice), and 13 records were in no entry at all. What a player sees of it (fewer embers, some
+  falling twice as fast) is inferred.
+- **The draw** (`Embers_Render`, `0x001795f8`), from the world render (`0x0040f56c`) while the object exists: for each
+  live entry, a sprite of resource instance 0 (`part_page1`, as the litter's, [Blowing litter](#garbage); the sprite
+  word's high half is masked off by `Page_Rect`, `0x00181e38`) with its rectangle, white with the ember's opacity as
+  alpha, and the identity matrix scaled by 0.05 (`0x0050cc94`) at the ember's position, turned into RenderWare's y-up
+  frame (`Mat_SwapYZ`, `0x003368d8`). The record's position and size fields are left unwritten, so the instance draws
+  by the matrix: a card 0.05 m across fixed in the world, facing along y (inferred from the matrix; the quad's plane in
+  a matrix batch is not traced). Instance 0 is a matrix batch (format 2) blended by source alpha (5 and 6), and one
+  draw added a sprite for each of the 149 live entries; confirmed (runtime), run r-20261128-falling-embers. Centred 3 m
+  above the player, they show as faint white specks.
+- **The end** (`Embers_Term`, `0x001797e8`, and the level's unload): `Embers_Destroy` (`0x001790a8`) deletes the
+  object with every ember in flight.
+
 ## Coney's implementation {#coneys-implementation}
 
 `effects::ParticleSystems` (`repo:src/effects/particles.h`) is the particle manager: a pool of 1,400 systems spawned
@@ -426,6 +474,14 @@ disc's executable, on the triglints' own index), drawn while on at its offset, i
 `part_page1` rectangle 41. **Coney's stand-ins**: a new glint starts off; the particles' stream starts at index 0 when
 the level starts and only the glints draw from it; the sprites are added to what is behind them, as Coney's other
 flashes are.
+
+**Falling embers** (`repo:src/effects/falling_embers.h`, a member of the level's effects, drawn by `PlayLevelEffects`
+after the fog) follow [Falling embers](#embers) to the draw: the pool of 150 with its list and its retire as the
+original's, the counts, square, opacities, shares, rectangles and lives drawn in the original's order from the game's
+table on the ambient stream, stepped at 30 Hz. **Coney's stand-ins**: only the embers draw from their ambient index,
+which starts at 0 when the level's effects are made; they step with the level's other effects after the characters'
+step rather than at its head; each is drawn as a camera-facing square 0.05 m across, as Coney's renderer draws every
+sprite, where the original draws a card fixed in the world.
 
 **Light types** (`repo:src/effects/light_tasks.h`, lit by `GameplayMode` in the level's [light
 manager](lighting.md#record)) follow [How a light type lights](script-types.md#light-type-lights): a point light with

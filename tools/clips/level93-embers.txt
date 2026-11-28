@@ -1,0 +1,9 @@
+# Level93 for the `level93-embers` clips pair scenario (tools/clips/level93-embers.toml): cross every second to skip
+# any opening scene, then the falling embers started through the developer console's lua command on a flag 3 m above
+# player 1, as the chapter's InitFallingEmbers(fEmber, 80, 110) does at its burning building. Frames are 1/30 s from
+# the level's first frame of play.
+30 tap cross
+60 tap cross
+90 tap cross
+120 tap cross
+240 console lua "local p = GetPosition(HuGetPlayer(0)) InitFallingEmbers(AddFlag('coney_embers', {p.x, p.y, p.z + 3}, 0, 0, 0), 80, 110)"

@@ -166,11 +166,15 @@ PlayLevelMode::PlayLevelMode(RenderEngine& engine, const io::Wad& wad, std::uniq
                                std::make_unique<CharacterMesh>(m_character->assets().model, m_texture, Skinning::Gpu,
                                                                &m_engine.sceneAssets()));
     }
-    // The glints' blink draws from the game's random table when the disc's executable has the NTSC-U one.
+    // The glints' blink and the falling embers draw from the game's random table when the disc's executable has the
+    // NTSC-U one.
     if (auto table = io::readExecutableWords(wad.disc(), GameRandom::kExecutableName, GameRandom::kTableAddress,
                                              GameRandom::kTableSize)) {
         m_glints.setTable(*table);
         m_player->humans().setRandomTable(*table);
+        if (cast != nullptr && cast->effects != nullptr) {
+            cast->effects->embers.setTable(*table);
+        }
     }
     // The brains plan their moves on the level's routes, when it has path data.
     makePlanner();

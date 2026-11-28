@@ -7,6 +7,7 @@
 
 #include "scripting/lua_vm.h"
 #include "scripting/script_bindings.h"
+#include "world_objects/flags.h"
 
 namespace coney::script {
 
@@ -35,5 +36,11 @@ inline constexpr std::array<std::string_view, 12> kLevelBindings{"AddFlag",
 /// Research: docs/research/flags.md, docs/research/scripting.md#errors-in-a-fresh-state,
 /// docs/research/frontend.md#quick-rumble
 void addLevelBindings(LuaVm& vm, const BindingContext& context, std::function<double()> nextHandle);
+
+/// The flags' locator over `context`'s humans: the live objects a flag can follow. Where the AI host has the human (a
+/// level in play), where it stands now; otherwise where the script made it or last teleported it; nothing for the nil
+/// handle or without humans.
+/// @coney-only handle glue over Coney's humans: the original resolves a handle to its object (`Handle_Resolve`)
+[[nodiscard]] world_objects::ObjectLocator locatorOf(const BindingContext& context);
 
 } // namespace coney::script

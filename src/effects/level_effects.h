@@ -16,8 +16,8 @@
 namespace coney::effects {
 
 /// A level's effects that scripts and the engine start: the particle systems, player 1's view's motion blur, screen
-/// tint and blur pulse, ground fog and room smoke, and the litter round the camera. Gameplay owns one for each level,
-/// steps it after the level's step and hands it to the level to draw.
+/// tint and blur pulse, ground fog and room smoke, the litter round the camera and the falling embers. Gameplay owns
+/// one for each level, steps it after the level's step and hands it to the level to draw.
 struct LevelEffects {
     ParticleSystems particles;
     MotionBlur motionBlur;
@@ -57,6 +57,9 @@ struct LevelEffects {
             fog.step(seconds, *viewer);
             litter.step(seconds, viewer->position, litterRay);
         }
+        // The embers step where the litter and the fog do in the original, at the head of the characters' step
+        // (Humans_Update), and need no camera.
+        embers.step(seconds);
         smoke.step(seconds, viewer);
         water.step();
     }
