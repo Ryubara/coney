@@ -66,6 +66,8 @@ float Stamina::percent() const {
     return m_maximum > 0 ? (static_cast<float>(m_value) / static_cast<float>(m_maximum)) * kPercent : 0.0F;
 }
 
+// Sets the points, clamped, the carried fraction dropped.
+// @coney-only a setter for Coney's debug menus
 void Stamina::set(int value) {
     m_value = std::clamp(value, 0, m_maximum);
     m_fraction = 0.0F;
