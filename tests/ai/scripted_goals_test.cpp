@@ -565,6 +565,34 @@ TEST_CASE("a target who stops hard from a run re-plans the run-in at once", "[ai
     CHECK(movePoint(runner) != planned);
 }
 
+TEST_CASE("the run-in's timed plan and re-target wait until their due time is past", "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48): the re-target runs only once its due time is below now (0x002afb94), and
+    // the timed plan likewise (0x002afe30); at the due time itself neither fires.
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    AiScene scene;
+    Brain& runner = scene.add({40.0F, 20.0F, 0.0F}, 0.0F);
+    Brain& near = scene.add({45.0F, 26.0F, 0.0F}, 0.0F);
+    Brain& player = scene.player();
+    runner.addEnemy(player);
+    runner.setThreatResponse(0);
+    runner.setTarget(&player);
+    runner.pushGoal(std::make_unique<coney::ai::EngageEnemyGoal>());
+    // Started and planned at 1000 ms: the next timed plan is due at 1250 ms, the re-target at 3000 ms.
+    runner.update(1000);
+    const coney::anim::Vec3 first = player.human().position();
+    player.human().place(scene.mesh.get(), {42.0F, 40.0F, 0.0F}, 0.0F);
+    runner.update(1250);
+    CHECK(coney::anim::distance(movePoint(runner).value_or(coney::anim::Vec3{}), first) < 0.01F);
+    runner.update(1260);
+    CHECK(coney::anim::distance(movePoint(runner).value_or(coney::anim::Vec3{}), player.human().position()) < 0.01F);
+    // A nearer enemy in sight: not taken at 3000 ms, taken at 3010 ms.
+    runner.addEnemy(near);
+    runner.update(3000);
+    CHECK(runner.target() == &player);
+    runner.update(3010);
+    CHECK(runner.target() == &near);
+}
+
 TEST_CASE("the FindEnemy goal starts the fight again while the target can be fought, and ends without one",
           "[ai][scripted]") {
     AiScene scene;
