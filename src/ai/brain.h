@@ -495,6 +495,20 @@ class Brain {
     [[nodiscard]] const std::vector<Brain*>& enemies() const { return m_enemies; }
     /// Empties the enemy list (event 2, the reset).
     void clearEnemies() { m_enemies.clear(); }
+    /// Makes `enemies` the enemy list as it is, with no event and no test (a player's near-enemy scan copies its list
+    /// in whole, ai::scanNearEnemies()).
+    /// @coney-only setter: the near-enemy scan's copy of its list into `+0x164`, a field the original writes directly
+    void setEnemies(std::vector<Brain*> enemies) { m_enemies = std::move(enemies); }
+    /// When a player's brain last ran its near-enemy scan (`+0x160`), ms of game time; 0 until the first.
+    [[nodiscard]] std::uint64_t nearScanMs() const { return m_nearScanMs; }
+    /// Notes the scan's time.
+    void setNearScanMs(std::uint64_t ms) { m_nearScanMs = ms; }
+    /// A player's heading as his brain's update last noted it (`+0x110`, which an AI's moves write instead), radians,
+    /// in Coney's sign (Human::heading()). The original's `+0x110` holds the same direction in its own sign, 2π less
+    /// Coney's heading, wrapped to [0, 2π): a port that reads the field converts. Nothing in Coney reads it yet.
+    [[nodiscard]] float playerHeading() const { return m_playerHeading; }
+    /// Notes the player's heading.
+    void setPlayerHeading(float heading) { m_playerHeading = heading; }
     /// Takes `target` (null for none) as the target: the old target's attack slot is released and one is claimed on
     /// the new; with `force` a full slot list gives up its farthest holder's slot whatever the distances
     /// (docs/research/ai-fights.md#attack-places).
@@ -805,6 +819,8 @@ class Brain {
     std::size_t m_actionFront = 0;                                     // +0x2f
     Brain* m_target = nullptr;                                         // +0x124
     std::vector<Brain*> m_enemies;                                     // +0x164
+    std::uint64_t m_nearScanMs = 0;                                    // +0x160, a player's
+    float m_playerHeading = 0.0F;                                      // +0x110, a player's
     Sectors m_sectors;                                                 // 0x006e8318 + slot × 0x48
     const std::vector<std::unique_ptr<Brain>>* m_peers = nullptr;
     // The rule of its lists of humans (setEngineLimits()).

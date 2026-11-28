@@ -3,9 +3,10 @@ kind: topic
 system: ai
 owns:
   functions: [
-    "0x0021c0a8", "0x002912b0", "0x00291960", "0x00292d80", "0x00293640", "0x00293768", "0x002b75b8", "0x002fef40",
-    "0x002ffb30", "0x00300678", "0x00302340", "0x00302cd8", "0x00303178", "0x00303260", "0x00303468", "0x003035d8",
-    "0x00303e90", "0x00303f10", "0x00304228", "0x00304608", "0x00304fa8", "0x003052f0", "0x00306040", "0x003063b0",
+    "0x0021c0a8", "0x0028af88", "0x002912b0", "0x00291960", "0x00292d80", "0x00293640", "0x00293768", "0x0029be58",
+    "0x0029c7e8", "0x0029ca28", "0x002b75b8", "0x002fef40", "0x002ffb30", "0x00300678", "0x00302340", "0x00302cd8",
+    "0x00303178", "0x00303260", "0x00303468", "0x003035d8", "0x00303e90", "0x00303f10", "0x00304228", "0x00304608",
+    "0x00304fa8", "0x003052f0", "0x00306040", "0x003063b0",
   ]
 ---
 # AI brain types: think and event handlers
@@ -509,10 +510,27 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
 
 1. `Brain_UpdateAlertness`; a target that is no longer up is dropped.
 2. Every 300 updates, `+0x152` = how many AI humans of all 32 gangs hold him in their enemy lists.
-3. Every 2 s (brain `+0x160`), `PlayerBrain_ScanNearEnemies(7.5 m, target)` (`0x0028af88`).
+3. Every 2 s (brain `+0x160`, the game time of the last scan), `PlayerBrain_ScanNearEnemies(7.5 m, target)`
+   (`0x0028af88`) rebuilds his enemy list `+0x164` from the hostiles near him, in two passes over the humans within
+   7.5 m (`Humans_FindAhead`, the nearest 16 when there are more). Each pass takes only those alive, not knocked out and
+   a threat to him (`Brain_CanSeeLiving`, `0x0029be58`: not state `0x100000000`, not `Human_IsKnockedOut`,
+   `Human_IsThreatTo`). The first (`Humans_ListSeen`, `0x0029ca28`) keeps those within 3 m or in his field of view
+   (`+0x12c`) and in line of sight; the second (`Humans_ListNearVisible`, `0x0029c7e8`) any other in line of sight,
+   into the list's free slots. In both a hostile hidden in shadow (his brain `+0x2d4`) is kept only within 2 m and only
+   while the player stands on shadow ground (`+0x2d5`), the [shadow's rule](stealth.md#seen). Each one the first pass
+   keeps that was not on the old list is sent to the player's human as event `0xb` (`Human_OnEvent`: his script
+   handlers, his gang, then `PlayerBrain_OnEvent`, which drops it), and any list entry that event made is removed
+   again. The list becomes the result; each listed AI human's hostile count `+0x152` goes up by one (the old list's
+   were counted down first, `Brain_UncountAllEnemies`), and the radar marks them (`HUD_RadarMarkEnemies`,
+   `0x001b3610`). Confirmed (code) at the addresses given.
 4. `WarChief_AutoCommand` ([Automatic commands](ai-gangs.md#warrior-auto-commands)) every update; every 40 updates
    `WarChief_CheckCrewInRange`, quiet and forced, so it only refreshes the [out-of-range flag](ai-gangs.md#warrior-range-flag)
-   (call at `0x003037c4`).
+   (call at `0x003037c4`). Its search (`Gang_FindNearestOtherMember` `0x0016c078`) first sorts the gang's 16 member
+   slots in place, nearest the chief first, the members packed at the front and the free slots after them
+   (`HandleArray16_SortNearest` `0x004edd20`, `HandleArray16_SortByDistance` `0x004edba8`: the BSD `qsort` `0x00433fd8`
+   with the comparator `HandleArray16_SortNearest` passes, ascending squared distance, 0 for equal ones), then takes the
+   first member that is not him; so every 40 updates the crew's member order becomes nearest the chief first. Confirmed
+   (code) at those addresses; equal distances follow [Equal distances](combat-targets.md#searches-coney).
 5. Brain `+0x110` = his heading.
 6. While `+0x2e4` is set (a Warrior is hitting back at him, [`WarriorBrain_OnHitByChief`](ai-code.md#brain-types)),
    every 13 updates each AI member of his gang within 15 m who is free, not sparring (`+0x2e5` clear) and has no
@@ -621,6 +639,20 @@ in the free combat mode (**Coney's stand-in** for the blocked and held-flag test
 him over 0.2 s, and the two hands swap at once (a left-hand or hat object stays at its giver's feet); player 1 says
 146 `give_me` when he now holds something and is not hidden. **Coney's stand-ins**: the Warriors are asked before
 the objects' search rather than among them by distance; the two-player swap is not built.
+
+- **The player's update** (`repo:src/ai/player_brain.h`, [The player](#think-player)): every step, after the brains'
+  updates, each player's brain drops a target no longer up, runs the near-enemy scan every 2 s
+  (`ai::scanNearEnemies`) and notes his heading (`Brain::playerHeading`); the scan's list replaces the earlier
+  Coney stand-in that listed every brain targeting him. Every 40 updates the chief's crew range check
+  (`ai::refreshCrewRange`, from `GameplayMode::stepCrew`) sorts the crew's member slots nearest him first
+  (`ai::Gang::sortMembersNearest`) and keeps the [out-of-range flag](ai-gangs.md#warrior-range-flag) in
+  `CharacterRules::crewOutOfRange`, which the Warrior command menu's text reads. The hostile counts are read from the
+  lists (`ai::huntersOf`). **Coney's readings**: dead is a brain made dead or its human's health run out; every player
+  leads his crew. **Coney stand-ins**: distances are in plan (#1594); the radar's enemy marks are not built (#1011); of
+  equal distances in a crew of 7 or more the earlier slot stays first (#1597); only player 1's crew is checked (#548,
+  #565). **Not built** (#1520): the TauntPlayer ring (nothing sets `+0x2e4` yet, and Coney has no TauntPlayer goal),
+  the dispatcher's own range check, and the game-over check's read of the flag. Tests:
+  `repo:tests/ai/player_brain_test.cpp`.
 
 ## Open questions
 

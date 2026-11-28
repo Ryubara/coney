@@ -1192,9 +1192,10 @@ follow [the switches](#warrior-command-switches), allowing the menu through `scr
 `repo:tests/ai/scripted_story_test.cpp`. **Coney's readings**: every human a player controls is a war chief (`+0x3ac` is
 not kept); a command outside 0-6 is refused. **Stand-ins**: the chief is never quiet and says no line, so a repeat does
 nothing; `WarriorFollowTactic_Repeat` (`0x003114e0`) is not built; the defend's and hide's `+0x18` are not set (Coney
-does not build the cases that set them). **Not ported**: the range check (`WarChief_CheckCrewInRange`, `0x0041c338`) and
-its byte, #1520. The command in force is not reset by Coney's `InitLevel` (it starts at 0); the forced follow every new
-player is given stores it.
+does not build the cases that set them). **Not ported**: the dispatcher's range check (`WarChief_CheckCrewInRange`,
+`0x0041c338`, #1520); the chief's own update keeps the byte every 40 updates (`ai::refreshCrewRange`, [The
+player](../ai-brain-types.md#think-player)). The command in force is not reset by Coney's `InitLevel` (it starts at
+0); the forced follow every new player is given stores it.
 
 The menu's "???" (user playtest, `level80` checkpoint 2) is `GSTRING.COMMAND` entry 7, the text the original shows for
 a **disabled** highlighted command ([HUD](../hud.md#warrior-command-menu)). That checkpoint's script switches every command

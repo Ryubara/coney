@@ -8,6 +8,7 @@
 #include <optional>
 #include <span>
 
+#include "ai/player_brain.h"
 #include "combat/meters.h"
 #include "core/log.h"
 
@@ -181,9 +182,15 @@ void Brains::update() {
         }
         brain.update(now);
     }
+    // Each player's own update (PlayerBrain_Update's steps on the brains): after the others', over every human.
+    std::vector<Brain*> humans;
+    humans.reserve(m_brains.size());
     for (const std::unique_ptr<Brain>& brain : m_brains) {
-        if (brain->type() == BrainType::Player) {
-            keepBooks(*brain);
+        humans.push_back(brain.get());
+    }
+    for (const std::unique_ptr<Brain>& brain : m_brains) {
+        if (brain->type() == BrainType::Player && brain->enabled() && !brain->human().outOfWorld() && !brain->dead()) {
+            updatePlayerBrain(humans, *brain, now);
         }
     }
     reportDamage();
@@ -276,14 +283,6 @@ void Brains::reportPutDowns() {
 
 human::Humans::BrainsHook Brains::hook() {
     return [this](std::span<human::Human* const> /*humans*/) { update(); };
-}
-
-void Brains::keepBooks(Brain& player) {
-    for (const std::unique_ptr<Brain>& other : m_brains) {
-        if (other->target() == &player) {
-            player.addEnemy(*other);
-        }
-    }
 }
 
 std::optional<float> Brains::nearestEnemy(const Brain& brain) {

@@ -386,3 +386,19 @@ TEST_CASE("HUDANEnableJoinMsg(player, on) reads a negative player as player 1's 
     CHECK_FALSE(hud.armies().joinMessage(0));
     CHECK(hud.armies().joinMessage(1));
 }
+
+TEST_CASE("the Warrior command menu's out-of-range text reads each player's crew flag, not the commands' lock",
+          "[scripting][hud]") {
+    // Expected: ai-gangs.md#warrior-range-flag, confirmed (code)
+    Harness harness(nullptr);
+    const coney::hud::HudServices services = coney::script::hudServicesOf(harness.context);
+    REQUIRE(services.crewOutOfRange);
+    CHECK_FALSE(services.crewOutOfRange(0));
+    // The commands' lock (+0x411) is not the menu's text: only the dispatcher reads it.
+    harness.state.characters.warriorCommandsLocked = true;
+    CHECK_FALSE(services.crewOutOfRange(0));
+    // Game state +0x414 + player: each player's own byte.
+    harness.state.characters.crewOutOfRange.at(1) = true;
+    CHECK_FALSE(services.crewOutOfRange(0));
+    CHECK(services.crewOutOfRange(1));
+}

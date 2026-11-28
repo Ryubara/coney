@@ -1238,6 +1238,21 @@ coney = "src/ai/brain.h:Brain::stopMove"
 status = "compared"
 
 [[function]]
+address = 0x0028af88
+name = "PlayerBrain_ScanNearEnemies"
+page = "ai-brain-types.md#think-player"
+kind = "type 0 helper"
+role = "the player's enemy list rebuilt from the hostiles within 7.5 m he sees: those in view first (each new one told as event `0xb`), then any other in line of sight"
+level = "confirmed-code"
+coney = "src/ai/player_brain.h:scanNearEnemies"
+status = "compared"
+
+[[function.gaps]]
+what = "the radar's enemy marks (`HUD_RadarMarkEnemies`)"
+relation = "not-ported"
+issue = 1011
+
+[[function]]
 address = 0x0028b358
 name = "Brain_ScanEnemies"
 page = "ai-fights.md#enemy-scan"
@@ -2065,7 +2080,7 @@ page = "ai/index.md#update"
 role = "step 5 of `Humans_Update`"
 level = "confirmed-code"
 coney = "src/ai/brains.h:Brains::update"
-status = "legacy"
+status = "compared"
 
 [[function]]
 address = 0x00293c68
@@ -2366,6 +2381,16 @@ coney = "src/ai/move_action.h:MoveAction::jumpLeg"
 status = "legacy"
 
 [[function]]
+address = 0x0029be58
+name = "Brain_CanSeeLiving"
+page = "ai-brain-types.md#think-player"
+kind = "helper"
+role = "the near-enemy scan's filter: not dead, not knocked out and a threat to the scanner"
+level = "confirmed-code"
+coney = "src/ai/player_brain.cpp:canSeeLiving"
+status = "compared"
+
+[[function]]
 address = 0x0029bf98
 name = "Filter_IsThreatTo"
 page = "ai-code.md#human-filters"
@@ -2388,6 +2413,26 @@ issue = 1011
 what = "a civilian passes only of ped type 3 (+0x26c) with +0x21c set and not grabbed from the rear: Coney refuses every civilian"
 relation = "stand-in"
 issue = 1011
+
+[[function]]
+address = 0x0029c7e8
+name = "Humans_ListNearVisible"
+page = "ai-brain-types.md#think-player"
+kind = "helper"
+role = "the humans within the radius (the nearest 16) that pass a filter and are in line of sight"
+level = "confirmed-code"
+coney = "src/ai/player_brain.cpp:livingThreatsNear"
+status = "compared"
+
+[[function]]
+address = 0x0029ca28
+name = "Humans_ListSeen"
+page = "ai-brain-types.md#think-player"
+kind = "helper"
+role = "the same, those within 3 m or in the scanner's field of view and in line of sight"
+level = "confirmed-code"
+coney = "src/ai/player_brain.cpp:livingThreatsNear"
+status = "compared"
 
 [[function]]
 address = 0x0029ce98
@@ -5637,13 +5682,13 @@ address = 0x003035d8
 name = "PlayerBrain_Update"
 page = "ai-brain-types.md#think-player"
 kind = "type 0 update"
-role = "target upkeep, hostiles counted, the [automatic commands](ai-gangs.md#warrior-auto-commands)"
+role = "target upkeep, hostiles counted, the near-enemy scan, the [automatic commands](ai-gangs.md#warrior-auto-commands) and the crew range check"
 level = "confirmed-code"
-coney = "src/ai/scripted_hub.h:ScriptedHub::update"
+coney = "src/ai/player_brain.h:updatePlayerBrain"
 status = "compared"
 
 [[function.gaps]]
-what = "a lost target dropped, the near-enemy scan every 2 s (`0x0028af88`), `WarChief_CheckCrewInRange` every 40 updates with the heading cached at brain `+0x110`, and the `TauntPlayer` ring while `+0x2e4` is set are not ported"
+what = "the `TauntPlayer` ring while `+0x2e4` is set is not ported"
 relation = "not-ported"
 issue = 1520
 
@@ -6705,6 +6750,15 @@ coney = "src/scripting/story_bindings.cpp:makeIssueWarriorCommand"
 status = "legacy"
 
 [[function]]
+address = 0x0041c338
+name = "WarChief_CheckCrewInRange"
+page = "ai/index.md#warriors-functions"
+role = "whether the war chief's nearest other crew member is within 50 m; the out-of-range byte game state `+0x414` + player, and the chief's `range` or `range2` line unless quiet or forced"
+level = "confirmed-code"
+coney = "src/ai/player_brain.h:checkCrewInRange"
+status = "compared"
+
+[[function]]
 address = 0x0041c4e0
 name = "WarriorCommand_Dispatch"
 page = "ai-gangs.md#warrior-commands"
@@ -6825,3 +6879,12 @@ role = "`WCEnableAutomaticSwitching`: byte `+0x431` (1 at set-up), which turns t
 level = "confirmed-code"
 coney = "src/scripting/arena_bindings.cpp:addStateBindings"
 status = "legacy"
+
+[[function]]
+address = 0x004edba8
+name = "HandleArray16_SortByDistance"
+page = "link-once.md#handles"
+role = "sorts a 16-handle array in place by squared distance to a point (the BSD `qsort` with a given comparator), the live handles packed first and the rest null; the war chief's range check sorts his gang's member slots so, nearest him first"
+level = "confirmed-code"
+coney = "src/ai/gangs.h:sortMembersNearest"
+status = "compared"

@@ -86,10 +86,11 @@ class Brains {
     [[nodiscard]] EngineLimits engineLimits() const { return m_limits; }
 
     /// One step: the game time advances by one step; the formations, then the gangs (their tactics) step; each enabled
-    /// brain whose human is in the world thinks when `index % 5 == step % 5` and updates; then every player brain's
-    /// books (its enemies: the brains that target it); last, each human whose health has just run out tells its gang
-    /// (event 18, the attacker unknown). **Coney choices**: the books are kept every step (the original counts
-    /// attackers every 300 updates); event 18 is sent at the brains' next step after the health runs out (in the
+    /// brain whose human is in the world thinks when `index % 5 == step % 5` and updates; then each such player brain
+    /// not made dead runs its own update's steps on the brains (ai::updatePlayerBrain(): the lost target, the
+    /// near-enemy scan, the heading); last, each human whose health has just run out tells its gang (event 18, the
+    /// attacker unknown). **Coney choices**: the players' updates run after every other brain's (the original runs
+    /// each in its slot's turn); event 18 is sent at the brains' next step after the health runs out (in the
     /// original `Brain_OnKnockedOut`, `0x0028c3b0`, sends it from `Human_KnockOut` with the foe, as destroy() does;
     /// docs/research/characters-ground.md#out-of-world) and gives no attacker.
     /// @orig 0x00293b28 Brains_Update (unknown)
@@ -133,11 +134,6 @@ class Brains {
     // The slot of `human`'s first brain here, by a walk over the slots; nothing for none.
     // @coney-only bookkeeping of Coney's brain table
     [[nodiscard]] std::optional<std::size_t> firstSlotOf(const human::Human& human) const;
-
-    // A player brain's books: its enemies are the brains whose target it is.
-    // @coney-only Coney's choice of keeping them every step; the original recounts them every 300 updates
-    // (docs/research/ai-brain-types.md#think-player)
-    void keepBooks(Brain& player);
 
     // Event 18 for each human whose health has run out since the last step.
     // @coney-only stand-in for the event's sender, Brain_OnKnockedOut from Human_KnockOut (update() says so)

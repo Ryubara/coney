@@ -1,0 +1,10 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level99 checkpoint 2, the Warrior command menu
+# opened with player 1 more than 50 m from the rest of his crew (Ash sent away by the console's `HuTeleportNearHuman`).
+# For a change to the crew range check or the menu's out-of-range look (docs/research/ai-brain-types.md#think-player,
+# docs/research/hud.md#warrior-command-menu).
+description = "level99 checkpoint 2: the Warrior command menu opened with the crew out of range"
+level = "level99"
+input = "tools/clips/level99-crew-range.txt"
+checkpoint = 2
+start_frame = 160
+seconds = 5
