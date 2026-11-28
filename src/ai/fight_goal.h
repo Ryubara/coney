@@ -67,8 +67,7 @@ class FightGoal final : public Goal {
     ///
     /// **Coney stand-ins**: the fight stance is kept on the brain (Brain::fightStance()); the rows of
     /// Brain_CheckAttack about held objects (4, 6, 8) never apply, as an AI holds none; the police row applies when
-    /// the target's own target is a cop; the grab try's step-in (tryGrab()) is a plain move to its outer distance (the
-    /// original's keeps a band too).
+    /// the target's own target is a cop.
     /// @orig 0x002b3ab0 FightGoal_Process (unknown)
     [[nodiscard]] GoalStatus process(Brain& brain) override;
     /// Gives up the active-attacker place (the goal's suspend, docs/research/ai-fights.md#attack-places).
@@ -92,7 +91,8 @@ class FightGoal final : public Goal {
     bool tryTackle(Brain& brain, Brain& target);
     // The grab and snap try (`FightGoal_TryGrab`), once A may attack and is in reach: the snap becomes square with the
     // stick to the side or back; a rear grab when the gang's chance comes up behind T; a man held from behind by a
-    // mate is grabbed in front. True when the goal waits this update (the kind may have changed).
+    // mate is grabbed in front; at the side of a man a mate holds from behind, a grab steps in with the band-keeping
+    // move. True when the goal waits this update (the kind may have changed). Stand-ins in the body.
     // @orig 0x002b3360 FightGoal_TryGrab (unknown)
     bool tryGrab(Brain& brain, Brain& target);
     // Gives up the active-attacker place on the brain's target.

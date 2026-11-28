@@ -72,13 +72,18 @@ inline constexpr int kCrewTurnMinMs = 2000;
 inline constexpr int kCrewTurnMaxMs = 4000;
 /// Its move to the chief's enemy is cut after this long.
 inline constexpr std::uint32_t kCrewMoveMs = 3000;
+/// In fight mode, a target within its range is backed off from to the band range + this near and range + this far
+/// distance, metres (`FollowPlayerGoal_Process` `0x002de7c0`).
+inline constexpr float kCrewBackOffNear = 0.5F;
+inline constexpr float kCrewBackOffFar = 1.0F;
 
 /// `GoalFollowPlayer(distance, leader, mode)` (type `0x32`, vtable `0x00541d70`): keeps to the leader's formation.
 /// After a failed walk it waits kCrewFailWait updates. It stands while the leader is within `distance` (10 m in fight
 /// mode) and it can walk to him in a straight line; otherwise it pushes FollowFormationGoal. Then, in fight mode (a
 /// member of its gang has attackers and it is someone's enemy) it keeps a target, else takes the nearest attacker of
-/// the gang within 20 m or the leader's target, and turns to it within the far melee range or moves to it (3 s); it
-/// never attacks. Out of it, in mode 3, it turns to the leader's heading when more than 60° off it every 2-4 s.
+/// the gang within 20 m or the leader's target; at or beyond the far melee range it turns to it, and within it backs
+/// off with the band-keeping move to range + 0.5 m to range + 1 m (3 s); it never attacks or closes in. Out of it, in
+/// mode 3, it turns to the leader's heading when more than 60° off it every 2-4 s.
 /// **Coney stand-ins**: the `+0x2d5` match of the stand test, the trains' part of the straight line, the fight stance,
 /// the 2π field of view, fetching pick-ups and the idle actions are not built; "someone's enemy" (`+0x152`,
 /// inferred) is read as any fightable brain holding it among its enemies.

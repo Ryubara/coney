@@ -172,7 +172,9 @@ bool FollowPlayerGoal::fightMode(const Brain& brain) const {
 }
 
 void FollowPlayerGoal::fight(Brain& brain, Brain& leader) {
-    // A valid target, else the nearest attacker within 20 m, else the leader's.
+    // A valid target, else the nearest attacker within 20 m, else the leader's. **Coney stand-in**: the original takes
+    // the nearest up man of its own enemy list within 20 m of the leader, then the leader's target even when friendly
+    // (made its own only when not), and with none goes on as out of fight mode (#677).
     Brain* target = brain.target();
     if (target == nullptr || !Brain::fightable(*target)) {
         target = brain.gang() != nullptr ? nearestCrewAttacker(*brain.gang(), brain, kCrewAttackerReach) : nullptr;
@@ -184,12 +186,16 @@ void FollowPlayerGoal::fight(Brain& brain, Brain& leader) {
     if (target == nullptr) {
         return;
     }
-    // Within the far melee range (the near one when the target is busy) it turns to him, else it moves to him.
+    // The range: the far melee range, the near one when the target is busy. **Coney stand-in**: "busy" is not
+    // standing, for his actions blocked or `Human_IsBusy`. Within it, it backs off with the band-keeping move (he is
+    // inside its near edge); at or beyond it, it only turns to him (`0x002deb74`). **Coney stand-in**: the fight
+    // stance it enters first is not built.
     const float range = target->human().state() == human::TargetState::Standing ? brain.meleeFar() : brain.meleeNear();
-    if (brain.distanceTo(*target) <= range) {
-        brain.queueAction(TurnAction::toPoint(target->human().position()));
+    if (brain.distanceTo(*target) < range) {
+        brain.queueAction(
+            std::make_unique<MoveToHumanAction>(kCrewMoveMs, range + kCrewBackOffNear, range + kCrewBackOffFar));
     } else {
-        brain.queueAction(std::make_unique<MoveToHumanAction>(kCrewMoveMs, range));
+        brain.queueAction(TurnAction::toPoint(target->human().position()));
     }
 }
 

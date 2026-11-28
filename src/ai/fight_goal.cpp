@@ -391,7 +391,8 @@ bool FightGoal::tryTackle(Brain& brain, Brain& target) {
 }
 
 bool FightGoal::tryGrab(Brain& brain, Brain& target) {
-    // The snap: square with the stick to the side or back.
+    // The snap: square with the stick to the side or back. **Coney stand-in**: the try ends here, where the original
+    // goes on to the rear-grab change and the heavy object's rules below (#678).
     if (m_kind == kSnapKind) {
         if (const std::optional<float> heading = snapHeading(brain); heading.has_value()) {
             m_kind = kSquareKind;
@@ -399,17 +400,19 @@ bool FightGoal::tryGrab(Brain& brain, Brain& target) {
         }
         return false;
     }
-    // A's sector round T: 2 or 6 is at his side.
+    // A's sector round T: 2 or 6 is at his side. **Coney stand-in**: the sector A stands in, where the original asks
+    // whether A is the near human in T's sector 2 or 6 (`Sectors_IsHeldBy`).
     const int side = sectorOf(target.human(), brain.human().position());
     const bool atSide = side == 2 || side == 6;
     const bool rearGrabbed = grabbedFromRear(target);
     const AttackWeights& weights = brain.attackWeights();
     if (m_kind == kGrabKind) {
-        // At his side: step in while a mate holds him from behind, else an X1.
+        // At his side: step in while a mate holds him from behind (the band from 2 x his radius to the grab's reach,
+        // at least 0.1 m wider), else an X1.
         if (atSide && rearGrabbed) {
-            const float stop =
-                std::max(kindReach(brain, target, kGrabKind), 2.0F * capsuleRadius(target) + kMoveBandSlack);
-            brain.queueAction(std::make_unique<MoveToHumanAction>(kGrabMoveMs, stop));
+            const float inner = 2.0F * capsuleRadius(target);
+            const float stop = std::max(kindReach(brain, target, kGrabKind), inner + kMoveBandSlack);
+            brain.queueAction(std::make_unique<MoveToHumanAction>(kGrabMoveMs, inner, stop));
             return true;
         }
         if (atSide) {
@@ -417,6 +420,8 @@ bool FightGoal::tryGrab(Brain& brain, Brain& target) {
         }
     } else {
         // A rear grab: empty-handed, the near human in his sector 4 (straight behind), when the gang's chance comes up.
+        // **Coney stand-ins**: "empty-handed" is the weapon set 0 (`Human_IsHoldingObject`); the strikes on a downed
+        // man (kinds 12 and 13), whose step in beside a friend holding him down is not built, try it too (#678).
         const int g = brain.gangFight().rearGrab;
         if (brain.human().fighter().animSet() == 0 && g > 0 && weights[static_cast<std::size_t>(kGrabKind)] > 0 &&
             nearestIn(target, brain, {4}) && brain.rand100() < g * kRearGrabPercent &&
@@ -424,12 +429,15 @@ bool FightGoal::tryGrab(Brain& brain, Brain& target) {
             m_kind = kGrabKind;
         }
     }
-    // A man held from behind by a mate is grabbed in front.
+    // A man held from behind by a mate is grabbed in front. **Coney stand-in**: only the grab weight makes the grab
+    // usable here; the original also takes goal `0x88` on the brain or the game word `+0x158` (#678).
     if (rearGrabbed && m_kind != kGrabKind && weights[static_cast<std::size_t>(kGrabKind)] > 0 &&
         canUse(brain, target, kGrabKind)) {
         m_kind = kGrabKind;
         return true;
     }
+    // **Coney stand-in**: the heavy object's rules (the kind given up near a free mate, or a step into the kind's
+    // reach) are not built (#678).
     return false;
 }
 

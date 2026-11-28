@@ -356,6 +356,33 @@ counter, `+0x20` the time limit (made absolute at Start), `+0x24` "no stance" (c
 So a waiting attacker backs off over 10 updates when too close, runs in over 10 when too far, and circles 10 updates
 at a time to a free side, facing his man.
 
+#### The callers' bands {#move-melee-callers}
+
+Every caller passes its own near and far distance and time limit. Confirmed (code) at the cited callers, which are
+all among `MoveToHumanAction_Init`'s 31 callers; `d` is the distance to the human, *near* and *far* the mover's melee
+ranges (brain `+0x13c`, `+0x140`), *r* the human's capsule radius, *reach* the attack kind's reach.
+
+| Caller | Band (near to far) | Limit | In Coney |
+| --- | --- | --- | --- |
+| `FightGoal_TryGrab` `0x002b3360`, the grab's step in beside a man held from behind; and the heavy object's step into the kind's reach | 2*r* to max(*reach*, 2*r* + 0.1 m) | 1500 ms | the step in, since 2026-11-28; the heavy object's rules are not built |
+| `FightGoal_TryGrab`, a strike on a downed man (kinds 12, 13) that a friend holds down | 0.6 × *near* to that + 1 m | 1500 ms | not built |
+| `FollowPlayerGoal_Process` `0x002de7c0`, fight mode, the target within the range | range + 0.5 m to range + 1 m (a back-off) | 3000 ms | since 2026-11-28 ([fight mode](ai-gangs.md#warrior-follow)) |
+| `FollowAndAttackGoal_Process` `0x002bc198`, a target that cannot be chased or after a failed move, out of sight or 30 % of the time | *d* + 5 m to *d* + 6 m (a back-off) | 3000 ms | a plain move to 0.9 × *far*; the other 70 % shuffle (`ShuffleAction`, 2000 ms) is not built |
+| `FollowAndAttackGoal_Process`, armed (a throwable or a kind 4 or 6 object in hand), out of sight, the target not chasable | *d* + 5 to *d* + 6 m when he stands higher, else *near* to *far* | 2000 ms | not built |
+| `BigBrawlerGoal_Process` `0x002e8f78`, engage: the man he was after has his actions blocked | *near* to *near* + 1 m, then sound 15 (`PlaySoundAction`) and a 1000 ms wait | 2000 ms | a plain move to *near*, 1000 ms |
+| `BigBrawlerGoal_Process`, fight: out of the kind's reach | 2*r* to max(*reach*, 2*r* + 0.1 m) | 1000 ms | a plain move to the far end |
+| `BigBrawlerGoal_Process`, fight: the attack check refuses | 2*r* to 0.95 × *near* | 1000 ms | not built |
+| `MeleeGoal_ProcessTarget` `0x002ae2e8`, turf and may approach, beyond 1.1 × *far*, the chase refused | 2 × *far* to that + 1 m, then a 100 ms wait | 4000 ms | not built (Coney always allows the chase) |
+| `MeleeGoal_ProcessTarget`, armed, out of sight, the target not chasable | *d* + 5 to *d* + 6 m when he stands higher, else *near* to *far* | 2000 ms | not built |
+| `Melee_Reposition` `0x002ae028`, mode 1 (out of sight, or by the draw) | as the line above (the higher test only out of sight) | 2000 ms | not built: Coney's Melee runs a plain move to 0.9 × *far* when it may not approach, where the original picks up a weapon, throws, or repositions |
+| `Melee_Reposition`, mode 2 | *d* + goal `+0x14` to that + 1 m, `+0x14` then raised by 10 | 3000 ms | not built |
+
+`ConfrontGoal_Process` (`0x002e4388`, the goal type `0x3c` that `TacticConfront` gives) and `HoldFlagGoal_Process`
+(`0x002b98f0`) are not among the callers: the confront goal walks its leader to the other gang's leader (a move action,
+gait 2) and keeps its members in his formation, and the hold-flag goal pushes a fight goal (1000 ms) on the best enemy
+it can walk to in a straight line, else goes back to the flag. Coney's confront goal and hold-flag goal, which close on
+their target with the plain move, stand in for both.
+
 ### Path planning {#path-planning}
 
 Confirmed (code) at the cited addresses unless a line says otherwise.
@@ -1092,16 +1119,15 @@ humans than points, else `0x00299b50`), then up to 5 passes swap pairs whose pat
   stance's own facing (without it the `level5` bosses kept whatever facing their last attack left and the pad-driven
   boss-fight disc test lost the fight); "in a standing reaction" is a reaction goal on top and "up" is
   `Brain::fightable`; the band and the directions are across the ground; a tie between two free sides goes by the
-  brain's handle; the stance is left when the fight goal ends, where the original's next goal leaves it; the other
-  callers (the fight goal's grab try, the bosses, the crew, the Melee goal and the tactics) still use the plain move to
-  one distance. EngageEnemy's stop turns the human to its target
-  with the 0.3 s body turn (`Human::turnToFace`), not with the move. Only a pad's human faces its target every update.
-  Before (found 2026-10-11) the stance faced the target, so a move that had to turn first asked for speed 0 for good:
-  `level5`'s Vargas, sent to his flag by his BigBrawler with the player beside him, stood at his 67 % cap. Tests:
-  `repo:tests/ai/move_action_test.cpp` ("locked onto a target, ..." and the cases after it).
-  Every search uses the mask `0xff`; a leg of kind 8 or `0x80` is a climb: the human runs at the waypoint (gait 4) and
-  tries the player's climb start toward it each update (`PlayerRecord::climbToward`), giving up after 31 failed updates;
-  a leg whose avoid bit is set is refused, but for a charge. `level99`'s Vermin climbs his fence this way.
+  brain's handle; the stance is left when the fight goal ends, where the original's next goal leaves it; the callers
+  [listed above](#move-melee-callers) that are not yet ported still use the plain move to one distance. EngageEnemy's
+  stop turns the human to its target with the 0.3 s body turn (`Human::turnToFace`), not with the move. Only a pad's
+  human faces its target every update. Before (found 2026-10-11) the stance faced the target, so a move that had to turn
+  first asked for speed 0 for good: `level5`'s Vargas, sent to his flag by his BigBrawler with the player beside him,
+  stood at his 67 % cap. Tests: `repo:tests/ai/move_action_test.cpp` ("locked onto a target, ..." and the cases after
+  it). Every search uses the mask `0xff`; a leg of kind 8 or `0x80` is a climb: the human runs at the waypoint (gait 4)
+  and tries the player's climb start toward it each update (`PlayerRecord::climbToward`), giving up after 31 failed
+  updates; a leg whose avoid bit is set is refused, but for a charge. `level99`'s Vermin climbs his fence this way.
 - **Neighbour sectors** (`Sectors`, `repo:src/ai/sectors.h`, `Brain::sectors`): eight 45° sectors per brain (0 ahead,
   rising anticlockwise in Coney's headings, the mirror of the game's clockwise order: **to fix**; an edge goes
   to the lower index on the left half), rebuilt when the caller's age (1000 or 500
@@ -1113,8 +1139,8 @@ humans than points, else `0x00299b50`), then up to 5 passes swap pairs whose pat
   never fails.
 - **Steering round humans** (`repo:src/ai/steering.h`, [Steering](ai-moving.md#steering)): every move action update,
   after the route's aim and outside climb, jump and charge legs, `steerAroundHumans` finds the blocker (the 0.63 m disc
-  against the relative 0.75 s step) and passes a standing one 1 m beside him, steps 1 m aside from the contact head-on or
-  overtaking (overtaking only with right of way), goes round behind a crossing one, or yields (stop for an update,
+  against the relative 0.75 s step) and passes a standing one 1 m beside him, steps 1 m aside from the contact head-on
+  or overtaking (overtaking only with right of way), goes round behind a crossing one, or yields (stop for an update,
   match his speed, or 0.75 × for a same-way human off to the side); of two humans heading for the same route node the
   one held there follows at 0.75 × the other's speed. A steered aim is reached within 0.3 m; speed changes go through
   the state's override, which the move takes in place of its gait's speed from the next update. The held detour point
@@ -1129,18 +1155,18 @@ humans than points, else `0x00299b50`), then up to 5 passes swap pairs whose pat
   **Stand-in**: with no waypoint claims (`Nav_ClaimWaypoint`), "held at the node" (route state `+0x16`) is read as
   "he is nearer the shared node than I am", the human the claim would keep. **Left out**: the waypoint claims and
   queues.
-- **Giving way** (`repo:src/ai/give_way.h`, [Giving way](ai-moving.md#giving-way); the step in `repo:src/human/step_control.h`,
-  [Characters: Step control](characters-locomotion.md#step-control)): `pushAside` (yes while a GiveWay lives, no inside
-  another push-aside, both brains marked for the call) and `giveWayTo` (an AI's or a "dead" brain, no threat either way,
-  the stander idle under his control); the first free sector gets a `GiveWayAction` on the facing + sector × 45° after
-  0-124 ms, dashing (turn boost + 1) from a player at a jog or faster, else the human nearest in each sector is asked
-  in turn. `TakeStepAction` stops the move and enters the human's step control, which waits while he is busy, then
-  plays one clip (the fight stance's shuffle while locked on, the step, or the dash with a boost) holding `0x80000`
-  and turns him to its end facing over half of it; the action ends with the clip. The script's `ActGiveWay` asks a
-  human with fewer than 8 actions to give way to the other along his facing. Callers so far: `ActGiveWay` only.
-  **Coney's readings**: the side clip is the one toward the heading (so a step to the left plays the left clip); the
-  step's heading goes to the step control directly, not through the brain's heading; grabbed, grabbing or in a hold
-  stand for the step's refusing state bits `0x180f3ff0`. **Coney choice**: every abort is the polite one. A
+- **Giving way** (`repo:src/ai/give_way.h`, [Giving way](ai-moving.md#giving-way); the step in
+  `repo:src/human/step_control.h`, [Characters: Step control](characters-locomotion.md#step-control)): `pushAside` (yes
+  while a GiveWay lives, no inside another push-aside, both brains marked for the call) and `giveWayTo` (an AI's or a
+  "dead" brain, no threat either way, the stander idle under his control); the first free sector gets a `GiveWayAction`
+  on the facing + sector × 45° after 0-124 ms, dashing (turn boost + 1) from a player at a jog or faster, else the human
+  nearest in each sector is asked in turn. `TakeStepAction` stops the move and enters the human's step control, which
+  waits while he is busy, then plays one clip (the fight stance's shuffle while locked on, the step, or the dash with a
+  boost) holding `0x80000` and turns him to its end facing over half of it; the action ends with the clip. The script's
+  `ActGiveWay` asks a human with fewer than 8 actions to give way to the other along his facing. Callers so far:
+  `ActGiveWay` only. **Coney's readings**: the side clip is the one toward the heading (so a step to the left plays the
+  left clip); the step's heading goes to the step control directly, not through the brain's heading; grabbed, grabbing
+  or in a hold stand for the step's refusing state bits `0x180f3ff0`. **Coney choice**: every abort is the polite one. A
   finished action is aborted before it is freed (`Action_AbortAndDestroy`), so the boost goes back in Abort alone.
   **Stand-ins**: the 2 s look at the mover (no head look-ats); the push sphere stays on during the step; a Warrior's
   `+0x2e5` mode in the threat test; brain flag
