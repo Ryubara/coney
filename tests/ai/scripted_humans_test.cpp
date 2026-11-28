@@ -11,6 +11,7 @@
 #include <format>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -46,6 +47,7 @@
 #include "support/ai_fixtures.h"
 #include "warriors/created_humans.h"
 #include "warriors/game_state.h"
+#include "warriors/player_stats.h"
 #include "world_objects/flags.h"
 
 using coney::ai::Brain;
@@ -203,6 +205,67 @@ TEST_CASE("HuSetNormalMode on an AI human ends the players' rage and leaves his 
     level.call("HuSetNormalMode", {Value(2.0), Value(0.0)});
     CHECK_FALSE(level.scene.player().human().fighter().combat().rage().raging());
     CHECK(thug.human().fighter().combat().rage().raging());
+}
+
+TEST_CASE("HuSetNormalMode in full puts a human in the air on the ground; without full he stays in the air",
+          "[ai][scripted]") {
+    // Expected: scenes.md#join-reset, confirmed (code): step 4, run only with `full`, clears the airborne bits
+    // 0x3c00000000, marking the human grounded first (Object_SetGrounded with no landing message) when any of
+    // 0x1c00000000 is set.
+    Level level;
+    Brain& thug = level.add({44.0F, 40.0F, 0.0F});
+    REQUIRE(thug.human().launchJump({0.0F, 0.0F, 5.5F}));
+    REQUIRE(thug.human().airborne());
+    level.call("HuSetNormalMode", {Value(2.0), Value(0.0)});
+    CHECK(thug.human().airborne());
+    level.call("HuSetNormalMode", {Value(2.0), Value(1.0)});
+    CHECK_FALSE(thug.human().airborne());
+}
+
+TEST_CASE("HuSetNormalMode in full lets go of the object a human was picking up; without full the pick-up goes on",
+          "[ai][scripted]") {
+    // Expected: scenes.md#join-reset, confirmed (code): step 4, run only with `full`, lets go of the object of a
+    // human with hold flag 0x4000 (Human_SetObjectTarget with none), so HuPlaceItemInHand no longer refuses him
+    // (objects.md#held).
+    Level level;
+    Brain& thug = level.add({44.0F, 40.0F, 0.0F});
+    REQUIRE(thug.human().startPickUp(7.0, {44.0F, 40.8F, 0.0F}, 428));
+    level.call("HuSetNormalMode", {Value(2.0), Value(0.0)});
+    CHECK(thug.human().pickingUp());
+    level.call("HuSetNormalMode", {Value(2.0), Value(1.0)});
+    CHECK_FALSE(thug.human().pickingUp());
+    CHECK(level.call("HuPlaceItemInHand", {Value(2.0), Value("dyn_bat")}).number() != 0.0);
+}
+
+TEST_CASE("HuSetArrested on a Warrior counts a harmony event 0 for the player of his gang, and on no one else",
+          "[ai][scripted]") {
+    // Expected: crimes.md#arrest, confirmed (code): step 7, for a type-3 brain the player whose gang (+0x20c) is his
+    // gets Stats_AddHarmony(player, 0, 1); any other brain type, or a Warrior of another gang, counts nothing.
+    constexpr std::size_t kHarmony = static_cast<std::size_t>(coney::StatCategory::Harmony);
+    Level level;
+    level.scripted->humanHost().setStats(&level.state.player.stats);
+    level.scripted->humanHost().setPlayerHuman(
+        [](int slot) { return slot == 0 ? std::optional<double>(1.0) : std::nullopt; });
+    coney::ai::Gangs& gangs = level.scene.brains.gangs();
+    const int warriors = gangs.create(0, "Warriors");
+    const int thugs = gangs.create(19, "Thugs");
+    gangs.addMember(warriors, level.scene.player());
+    Brain& ally = level.add({44.0F, 40.0F, 0.0F});
+    ally.setType(coney::ai::BrainType::Warrior);
+    gangs.addMember(warriors, ally);
+    Brain& thug = level.add({46.0F, 40.0F, 0.0F});
+    gangs.addMember(warriors, thug);
+    Brain& stranger = level.add({48.0F, 40.0F, 0.0F});
+    stranger.setType(coney::ai::BrainType::Warrior);
+    gangs.addMember(thugs, stranger);
+    level.call("HuSetArrested", {Value(3.0), Value(1.0)});
+    level.call("HuSetArrested", {Value(4.0), Value(1.0)});
+    CHECK(level.state.player.stats.count(0, kHarmony, 0) == 0);
+    level.call("HuSetArrested", {Value(2.0), Value(1.0)});
+    CHECK(level.state.player.stats.count(0, kHarmony, 0) == 1);
+    // Already cuffed: nothing.
+    level.call("HuSetArrested", {Value(2.0), Value(1.0)});
+    CHECK(level.state.player.stats.count(0, kHarmony, 0) == 1);
 }
 
 TEST_CASE("a call on a human the level has not made yet waits for it", "[ai][scripted]") {

@@ -14,6 +14,7 @@
 #include "ai/spawners.h"
 #include "scripting/human_bindings.h"
 #include "warriors/character_rules.h"
+#include "warriors/player_stats.h"
 
 // The level scripts' hold on the humans, their brains and their gangs for the character bindings
 // (scripting/human_bindings.h): the humans the scripts name by handle (ai::ScriptedBrains) get their flags, health,
@@ -77,6 +78,13 @@ class ScriptedHumans final : public script::HumanBindingHost {
     using ArrestHook = std::function<void(Brain& brain, bool arrested)>;
     /// Sets the arrest hook; an empty one does nothing.
     void setArrestHook(ArrestHook hook) { m_arrestHook = std::move(hook); }
+    /// Sets the statistics an arrest counts in (the arrest's harmony tally); null counts nothing.
+    void setStats(PlayerStats* stats) { m_stats = stats; }
+    /// The handle of player `slot`'s human (0 for player 1, 1 for player 2); nothing when that player has none. The
+    /// players' list the arrest's harmony tally walks.
+    using PlayerHuman = std::function<std::optional<double>(int slot)>;
+    /// Sets the players' list; an empty one has no players, so an arrest counts nothing.
+    void setPlayerHuman(PlayerHuman query) { m_playerHuman = std::move(query); }
     void setPushable(double human, bool pushable) override;
     void setMoney(double human, int dollars) override;
     /// Kept with a 100 % chance (`+0x278` = 100).
@@ -223,6 +231,8 @@ class ScriptedHumans final : public script::HumanBindingHost {
     std::uint64_t m_gangChangeMs = 0;
     TaggingQuery m_tagging;
     ArrestHook m_arrestHook;
+    PlayerStats* m_stats = nullptr; // setStats()
+    PlayerHuman m_playerHuman;      // setPlayerHuman()
     TagStart m_tagStart;
     TagBlank m_tagBlank;
     HeldKind m_heldKind; // setHeldKind()
