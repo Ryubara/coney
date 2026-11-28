@@ -626,12 +626,16 @@ actions). It has no time limit. **Process** (`0x002afa48`), each update:
 2. **Stopping** (`+0x39`, set by the stop below): wait until the human's `+0x1a8` is 0, turn to the target
    (`0x00221cd8`, 0.3) and end (2).
 3. Target no longer valid, hidden in shadow, or `0x00290588` refusing → stop.
-4. Every 2 s (not class 13): the nearest enemy replaces the target when it differs, the target is farther than far
-   and the new one is seen (`Human_CanSeeHuman`, near 3 m, in shadow 2 m).
+4. Every 2 s (not class 13): the enemy list is sorted by distance (`HandleArray16_SortNearest`, called at
+   `0x002afbd4`) and only its first, the nearest, is looked at. He replaces the target when he differs, is a valid
+   enemy, the target is farther than far and he is seen (`Human_CanSeeHuman` within 9 m, near 3 m, in shadow 2 m);
+   otherwise the target stays, even with a farther enemy in sight. A switch sets the re-plan flag `+0x37` and keeps
+   the new target's gait in `+0x24` (`0x002afcd4`, `0x002afcd8`).
 5. The target brain's `+0x1ec` is cleared (he may be attacked at once).
-6. **Re-plan** when the target's heading turned more than 45°, he is within 1.6 m, he slowed from a run (his gait
-   `+0x1a8` was above 3 at the last update and is below 3 now; `+0x24` keeps it every update, `0x002afe04`), or 250 ms
-   have passed; a shout every 4-4.5 s (`0x002af928`). Otherwise wait while the move action runs.
+6. **Re-plan** on a new target (step 4), when the target's heading turned more than 45° since the last update (`+0x28`
+   keeps it every update, `0x002afdf0`), he is within 1.6 m, he slowed from a run (his gait `+0x1a8` was above 3 at
+   the last update and is below 3 now; `+0x24` keeps it every update, `0x002afe04`), or 250 ms have passed; a shout
+   every 4-4.5 s (`0x002af928`). Otherwise wait while the move action runs.
 7. The last move failed (`+0x284`) → stop.
 8. **Gait 4 (run)**; 5 (sprint) when the target runs (gait > 3) and the fighter's stamina is above 50 %
    (`Human_GetStaminaPercent` `0x00222fa0`, [Sight](#sight)).
@@ -1047,8 +1051,9 @@ chance, `+0x37` the pattern-reading threshold ([Power classes](characters-classe
   can start (the X1 along the runner's heading); another human the near one in the sector of the target's record
   the runner comes from disarms the charge. The grab and snap tries, the grab's "behind" and the lead read
   ai-core's [sector records](ai-moving.md#neighbour-sectors). EngageEnemy stops for a target in sight it may
-  not attack (`Brain_IsAttackableBy`), re-targets the nearest enemy it sees within 9 m, and gives up out of sight 20 m
-  away. **Stand-ins**: the gang's wanted timer is not kept (the chase always allowed); Melee's own line-of-sight branch
+  not attack (`Brain_IsAttackableBy`), re-targets the nearest enemy when it sees him within 9 m (re-planning at
+  once), and gives up out of sight 20 m away.
+  **Stand-ins**: the gang's wanted timer is not kept (the chase always allowed); Melee's own line-of-sight branch
   is not built; with no target but a valid enemy Melee spectates (without the shadow and may-spectate tests); a
   human whose last move failed runs straight at the target for 2 s and may approach again (the weapon pick-up, throw and
   positioning moves are not traced); the type-3
@@ -1177,9 +1182,6 @@ The side-by-side compare of `EngageEnemyGoal_Process` (`0x002afa48`) left these 
 `repo:src/ai/engage_goals.cpp` as marked stand-ins, each confirmed (code) at the address given and none yet compared
 with the original running:
 
-- the target's heading that step 6's 45° turn is measured from is kept at each plan, where the original keeps it every
-  update (`+0x28`, `0x002afdf0`), so Coney re-plans on a turn made since the last plan and the original only on one
-  made within an update;
 - a cop does not take the X1 against an ungrabbable target (`+0xe0` bit `0x40`, `0x002b012c`);
 - the lead of step 12 applies only from the target's sectors 3-5, where the original leads from any sector (fanned only
   in 3-5) unless the runner stands in sector 0 within the target's speed (`0x002b0384`); its fan step is (index - 1) ×
@@ -1224,13 +1226,13 @@ took the stop. Confirmed (runtime) for the not-attackable reason; the close-by r
 and a scene where an attackable target stands within 3.75 m of an unarmed runner was not staged.
 
 The player jogs only on his way to a run: run r-20261128-player-pad-gaits (copy `pcsx2-b`, state `street-end-run`)
-held the left stick up for 30 updates at 55, 80, 90 and 93 % (gait 2, 1.63 m/s) and at 96 and 100 % (gait 4, 7.80 m/s),
-so no steady stick gives gait 3; run r-20261128-player-run-start-gait (copy `pcsx2`, the same state) pushed the stick
+held the left stick up for 30 updates at 55 and 93 % (gait 2, 1.63 m/s) and at 96 and 100 % (gait 4, 7.80 m/s), so
+no steady stick it tried gives gait 3; run r-20261128-player-run-start-gait (copy `pcsx2`, the same state) pushed the stick
 fully from a stand and read gait 2 up to the fifth update (2.49-2.84 m/s), gait 3 from the sixth to at least the tenth
 (3.35-5.40 m/s) and gait 4 by the fourteenth (7.29 m/s): the gait word follows the speed, as Coney's `Human::gait`
-does. So a player who breaks into a run beside an unarmed runner is a jogging target for about a third of a second, and
-a steadily jogging target is an AI one (a fleeing human at gait 3, a Warrior keeping up with his leader). Confirmed
-(runtime).
+does. So a player who breaks into a run beside an unarmed runner is a jogging target for about a third of a second.
+Confirmed (runtime). A steadily jogging target is then an AI one, such as a human fleeing at gait 3 or a Warrior
+keeping up with his leader; inferred, as no run measured an AI's gait.
 
 ### The re-target's timing {#runtime-retarget}
 

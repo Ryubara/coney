@@ -500,7 +500,7 @@ TEST_CASE("the run-in's re-target to a new target re-plans the run at once", "[a
 TEST_CASE("the run-in's re-target looks only at the nearest enemy and keeps the target when it cannot see him",
           "[ai][scripted]") {
     // EngageEnemyGoal_Process (0x002afa48) step 4: the enemies are sorted by distance and only the first is looked at
-    // (0x002afc30); unseen, he is not taken and the target stays, even with a farther enemy in sight.
+    // (0x002afbd4); unseen, he is not taken and the target stays, even with a farther enemy in sight.
     // Expected: ai-fights.md#engage-enemy, confirmed (code)
     AiScene scene;
     Brain& runner = scene.add({40.0F, 20.0F, 0.0F}, 0.0F);

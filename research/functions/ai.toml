@@ -2882,11 +2882,6 @@ coney = "src/ai/engage_goals.cpp:EngageEnemyGoal::process"
 status = "compared"
 
 [[function.gaps]]
-what = "the turn that re-plans is measured from the heading kept at the last plan, not the last update's"
-relation = "stand-in"
-question = "ai-fights.md#q-engage-gaps"
-
-[[function.gaps]]
 what = "a cop's X1 is not forced against an ungrabbable target"
 relation = "stand-in"
 question = "ai-fights.md#q-engage-gaps"

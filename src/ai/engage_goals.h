@@ -76,13 +76,14 @@ class MoveToHumanGoal final : public Goal {
 /// once the kind can start, as one attack action (the X1 along the runner's heading); another human the near one in the
 /// sector of the target's record the runner comes from disarms the charge (the runner himself there charges). It gives
 /// up only far off and out of sight, and has no time limit. It clears the target's `+0x1ec`, so the fight may attack
-/// him at once. The re-target takes the nearest enemy it can see within 9 m; out of sight is the line of sight
-/// (ai::lineOfSight()); it sprints only with more than half its stamina. **Coney stand-ins**: the target is busy while
-/// not standing or while his record holds an attack's flags (kAttackWaitFlags); the lead applies while the runner
-/// stands in his sectors 3-5, fanned 9° per attack slot index; "actions blocked" ends nothing (a human down waits); the
-/// shouts, the taunt and brain `+0x0b` are not built. The binding's goal (`GoalEngageEnemy`, by handle) takes the enemy
-/// as its enemy and target, and where the fight's goal would end it pushes a fight goal and goes on (the wrapper
-/// `0x002af528` is not traced; its page says the human fights the enemy until he is out of range or gone).
+/// him at once. The re-target looks at the nearest enemy only and takes him, re-planning at once, if it can see him
+/// within 9 m; out of sight is the line of sight (ai::lineOfSight()); it sprints only with more than half its stamina.
+/// **Coney stand-ins**: the target is busy while not standing or while his record holds an attack's flags
+/// (kAttackWaitFlags); the lead applies while the runner stands in his sectors 3-5, fanned 9° per attack slot index;
+/// "actions blocked" ends nothing (a human down waits); the shouts, the taunt and brain `+0x0b` are not built. The
+/// binding's goal (`GoalEngageEnemy`, by handle) takes the enemy as its enemy and target, and where the fight's goal
+/// would end it pushes a fight goal and goes on (the wrapper `0x002af528` is not traced; its page says the human fights
+/// the enemy until he is out of range or gone).
 /// @orig 0x002af5b0 EngageEnemyGoal_Init (unknown)
 class EngageEnemyGoal final : public Goal {
   public:
@@ -129,7 +130,7 @@ class EngageEnemyGoal final : public Goal {
     bool m_moved = false;             // a move has been queued
     std::uint64_t m_nextPlanMs = 0;
     std::uint64_t m_nextRetargetMs = 0; // +0x1c
-    float m_planHeading = 0.0F;         // the target's heading at the last plan
+    float m_lastHeading = 0.0F;         // +0x28, the target's heading at the last update
     // +0x24, the target's gait at the last update (0 from Init).
     human::Gait m_lastGait = human::Gait::Standing;
 };
