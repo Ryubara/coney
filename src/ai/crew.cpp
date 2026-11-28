@@ -184,12 +184,14 @@ void FollowPlayerGoal::fight(Brain& brain, Brain& leader) {
         brain.setTarget(target);
     }
     if (target == nullptr) {
+        brain.setFightStance(false);
         return;
     }
-    // The range: the far melee range, the near one when the target is busy. **Coney stand-in**: "busy" is not
-    // standing, for his actions blocked or `Human_IsBusy`. Within it, it backs off with the band-keeping move (he is
-    // inside its near edge); at or beyond it, it only turns to him (`0x002deb74`). **Coney stand-in**: the fight
-    // stance it enters first is not built.
+    // In the fight stance (Brain::setFightStance()), so the band move's walk strafes while he faces the target. The
+    // range: the far melee range, the near one when the target is busy. **Coney stand-in**: "busy" is not standing,
+    // for his actions blocked or `Human_IsBusy`. Within it, it backs off with the band-keeping move (he is inside its
+    // near edge); at or beyond it, it only turns to him (`0x002deb74`).
+    brain.setFightStance(true);
     const float range = target->human().state() == human::TargetState::Standing ? brain.meleeFar() : brain.meleeNear();
     if (brain.distanceTo(*target) < range) {
         brain.queueAction(
@@ -227,6 +229,8 @@ GoalStatus FollowPlayerGoal::process(Brain& brain) {
         fight(brain, *leader);
         return GoalStatus::Stop;
     }
+    // Out of fight mode the fight stance is left.
+    brain.setFightStance(false);
     // Mode 3: toward the leader's heading when more than 60° off it, every 2-4 s. **Coney stand-in**: the original
     // turns toward the leader himself (led along his heading while he moves), with the turn boost at -8 (#677).
     if (m_mode == kModeLeaderHeading && brain.nowMs() >= m_nextTurnMs) {
