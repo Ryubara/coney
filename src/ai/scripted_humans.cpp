@@ -260,6 +260,9 @@ void ScriptedHumans::setArrested(double human, bool arrested) {
                 brain.popGoal();
             }
         }
+        // Event 17 ends Brain_OnArrested. Coney stand-in (#644): its other human is none, as Coney keeps no grab
+        // partner on the record. Not ported (#644): the goals popped down to and with the FindEnemy goal, or none
+        // popped without one, where Coney keeps that goal or clears them all (above).
         static_cast<void>(deliverEvent(brain, BrainEvent{.id = kArrestEvent, .other = nullptr, .value = 1}));
         // Not ported (#1718): brain +0x288 zeroed, the claim of a cop guarding a prisoner, which Coney does not have.
         if (m_arrestHook) {
