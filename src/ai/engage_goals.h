@@ -5,6 +5,7 @@
 
 #include "ai/attack_choice.h"
 #include "ai/goal.h"
+#include "human/locomotion.h"
 
 // Two goals that take one human to another: the move-to-human goal (`GoalMoveToHuman`), which runs to a human and stops
 // near him, and the engage-enemy goal, the run-in of a fight, which the Melee goal pushes at a distant target and the
@@ -67,9 +68,10 @@ class MoveToHumanGoal final : public Goal {
 
 /// The engage-enemy goal (type 11): the run-in (docs/research/ai-fights.md#engage-enemy). The Melee goal pushes it at a
 /// target beyond the fight goal's range; it runs at him (gait 4, 5 when he runs), re-planning every 250 ms, and ends,
-/// handing back to the Melee goal, by stopping and turning to him: within 0.75 × the far melee range when he is busy,
-/// or when the charge is not armed and he walks or stands; or after a failed move. Armed (he was at least the far range
-/// away at its start, or he runs), it attacks out of the run within 1.6 m: a cop's X1 (50 %, 80 % at a gang member) or
+/// handing back to the Melee goal, by stopping and turning to him in sight: when he may not be attacked, within 0.75 ×
+/// the far melee range when he is busy, or when the charge is not armed and he walks or stands (below gait 3); or after
+/// a failed move. Armed (he was at least the far range away at its start, or he jogs or runs close by), or with him at
+/// gait 3 and up, it attacks out of the run within 1.6 m: a cop's X1 (50 %, 80 % at a gang member) or
 /// tackle, anyone else's pick (ai::pickAttackFor()), which ends the run-in when it is not a charge kind; it presses
 /// once the kind can start, as one attack action (the X1 along the runner's heading); another human the near one in the
 /// sector of the target's record the runner comes from disarms the charge (the runner himself there charges). It gives
@@ -128,7 +130,8 @@ class EngageEnemyGoal final : public Goal {
     std::uint64_t m_nextPlanMs = 0;
     std::uint64_t m_nextRetargetMs = 0; // +0x1c
     float m_planHeading = 0.0F;         // the target's heading at the last plan
-    bool m_planRunning = false;         // whether the target ran at the last plan
+    // +0x24, the target's gait at the last update (0 from Init).
+    human::Gait m_lastGait = human::Gait::Standing;
 };
 
 } // namespace coney::ai

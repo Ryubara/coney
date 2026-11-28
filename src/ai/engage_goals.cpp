@@ -177,6 +177,8 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
                 const TargetCauseScope cause(brain, TargetCause::Engage);
                 brain.setTarget(nearest);
                 target = nearest;
+                // The new target's gait is kept as his last (+0x24), so he has not slowed at once.
+                m_lastGait = nearest->human().gait();
             }
         }
     }
@@ -184,18 +186,22 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
     // 5. He may be attacked at once. Stand-in: the wanted, spotter and last-seen notes (0x0028ff78, 0x0028c0c8,
     // 0x0028c140) are not kept here.
     target->setAttackableAtMs(0);
-    // 6. A new plan every 250 ms, or at once when he turned, came close or slowed from a run. Stand-in: the shout every
-    // 4-4.5 s (0x002af928) is not built, and a jog counts as slowed (the original's is below a jog; issue #1659).
+    // 6. A new plan every 250 ms, or at once when he turned, came close or slowed from a run: a run (gait above 3) at
+    // the last update and below a jog now, his gait kept every update (0x002afe04). Stand-in: the shout every 4-4.5 s
+    // (0x002af928) is not built, and the turn is measured from his heading at the last plan, where the original keeps
+    // it every update (+0x28).
     const float distance = brain.distanceTo(*target);
-    const bool running = them.gait() > human::Gait::Jog;
+    const human::Gait gait = them.gait();
+    const bool slowed = m_lastGait > human::Gait::Jog && gait < human::Gait::Jog;
+    m_lastGait = gait;
     const bool turned = std::fabs(human::wrapAngle(them.heading() - m_planHeading)) > kReplanTurn;
-    const bool replan = brain.nowMs() >= m_nextPlanMs || distance <= m_runIn || turned || (m_planRunning && !running);
+    const bool replan = brain.nowMs() >= m_nextPlanMs || distance <= m_runIn || turned || slowed;
     if (!replan && brain.actionCount() > 0) {
         return GoalStatus::Stop;
     }
     m_nextPlanMs = brain.nowMs() + kEngageReplanMs;
+    // Stand-in: kept at each plan (above), not every update.
     m_planHeading = them.heading();
-    m_planRunning = running;
     // 7. A failed move ends the run.
     if (brain.moveFailure() != MoveFailure::None) {
         return beginStop(brain);
@@ -203,31 +209,33 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
     // 8. Run; sprint after a runner while the stamina is above half (`Human_GetStaminaPercent`).
     const human::Stamina& stamina = human.stamina();
     const bool fresh = stamina.maximum() > 0 && stamina.value() * 100 / stamina.maximum() > kEngageSprintStamina;
-    const int gait = running && fresh ? kSprintGait : kRunGait;
-    // 9. In sight, stop for a target this human may not attack now, at any distance; close by, stop for a busy target,
-    // or for one who walks or stands when the charge is not armed. Stand-in: the close-by stop does not wait for the
-    // line of sight as the original's does (0x002aff48), and a jogging target stops the run-in where the original
-    // arms the charge (gait 3 and up); both are issue #1659.
+    const int moveGait = gait > human::Gait::Jog && fresh ? kSprintGait : kRunGait;
+    // 9. Stop for a target this human may not attack now, at any distance; close by, for a busy target, or for one who
+    // walks or stands (below gait 3) when the charge is not armed, where a jog or more arms it, busy or not
+    // (0x002aff38). Either reason stops only in sight: both end in one line-of-sight test (0x002aff60).
+    const bool jogs = gait >= human::Gait::Jog;
     const bool inSight = brain.hasLineOfSight(*target);
-    if (inSight && !attackableBy(*target, &brain)) {
-        return beginStop(brain);
-    }
+    bool stop = !attackableBy(*target, &brain);
     if (distance <= kEngageStopShare * brain.meleeFar()) {
+        // Stand-in: busy is not standing or an attack's flags, for HumanRecord_AreActionsBlocked (0x00228228).
         const bool busy =
             them.state() != human::TargetState::Standing || (them.animator().flags() & kAttackWaitFlags) != 0;
-        if (busy || (!m_charge && !running)) {
-            return beginStop(brain);
+        stop = stop || busy;
+        if (!m_charge) {
+            m_charge = jogs;
+            stop = stop || !jogs;
         }
-        m_charge = m_charge || running;
+    }
+    if (stop && inSight) {
+        return beginStop(brain);
     }
     // 10. Give up when he is out of sight and far off (**Coney's choice**: brain `+0x28d` and the gang's `+0xdc` are
     // taken as clear, so 20 m).
     if (!inSight && distance >= kEngageGiveUpRange) {
         return GoalStatus::Done;
     }
-    // 11. The charge: an attack out of the run. Stand-in: "he runs" is gait 4 and up; the original's is 3 and up
-    // (issue #1659).
-    if (distance <= m_runIn && (m_charge || running)) {
+    // 11. The charge: an attack out of the run, when armed or he jogs or runs (gait 3 and up, 0x002b0048).
+    if (distance <= m_runIn && (m_charge || jogs)) {
         // 11.1 Another man the near one in the sector A comes from disarms the charge (A only moves); with nobody
         // there, or A himself (the lone charger once the record holds him), A goes on to the kind: the branch at
         // 0x002b0090 falls through to 0x002b009c (docs/research/ai-fights.md#engage-charge).
@@ -289,7 +297,7 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
     brain.clearActions();
     brain.queueAction(std::make_unique<MoveAction>(MoveRequest{.point = aim,
                                                                .radius = kEngageMoveRadius,
-                                                               .gait = gait,
+                                                               .gait = moveGait,
                                                                .delayMs = slowStart ? kRandomDelay : std::int16_t{0}}));
     m_moved = true;
     return GoalStatus::Stop;

@@ -2882,15 +2882,8 @@ coney = "src/ai/engage_goals.cpp:EngageEnemyGoal::process"
 status = "compared"
 
 [[function.gaps]]
-what = "the run-in's gait tests read a jog as walking (the original's arming and charge take gait 3 and up)"
+what = "the turn that re-plans is measured from the heading kept at the last plan, not the last update's"
 relation = "stand-in"
-issue = 1659
-question = "ai-fights.md#q-engage-gaps"
-
-[[function.gaps]]
-what = "the close-by stop does not wait for the line of sight"
-relation = "stand-in"
-issue = 1659
 question = "ai-fights.md#q-engage-gaps"
 
 [[function.gaps]]
