@@ -556,9 +556,8 @@ hud::HudServices hudServicesOf(const BindingContext& context) {
         }
         return state->characters.warriorCommands.at(player).at(static_cast<std::size_t>(command));
     };
-    services.crewOutOfRange = [state = context.state](std::size_t player) {
-        return state != nullptr && player < state->characters.crewOutOfRange.size() &&
-               state->characters.crewOutOfRange.at(player);
+    services.crewOutOfRange = [state = context.state](std::size_t /*player*/) {
+        return state != nullptr && state->characters.warriorCommandsLocked;
     };
     services.hudColour = [recorded = context.recorded](int slot) { return recordedHudColour(recorded, slot); };
     services.sound.cueName = [recorded = context.recorded](int cue) { return recordedInterfaceSound(recorded, cue); };

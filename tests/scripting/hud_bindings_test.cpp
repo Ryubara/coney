@@ -387,7 +387,7 @@ TEST_CASE("HUDANEnableJoinMsg(player, on) reads a negative player as player 1's 
     CHECK(hud.armies().joinMessage(1));
 }
 
-TEST_CASE("the Warrior command menu's out-of-range text follows each player's crew flag, not the commands' lock",
+TEST_CASE("the Warrior command menu's out-of-range text reads each player's crew flag, not the commands' lock",
           "[scripting][hud]") {
     // Expected: ai-gangs.md#warrior-range-flag, confirmed (code)
     Harness harness(nullptr);
