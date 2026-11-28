@@ -313,6 +313,11 @@ class HumanBindingHost {
     virtual void setDefaultFollowSlots(int /*set*/, std::span<const std::pair<float, float>> /*slots*/) {}
 };
 
+/// `WCEnableAllCommands(on)`: all seven Warrior commands, and whether the command display may open, of each player
+/// whose human is there. `TurnWarriorCommands` (scripting/arena_bindings.h) hands its switch to it, as the original
+/// does. Research: docs/research/ai/index.md#warrior-command-switches
+NativeFunction makeWcEnableAllCommands(const BindingContext& context);
+
 /// Registers kHumanBindings in `vm`: the humans', brains' and gangs' bindings act through `context.ai`'s
 /// AiBindingHost::humans() (none without it; the getters then answer as for a missing human), the configuration on
 /// `context.state`'s rules. `nextHandle` gives the handles of the objects `HuPlaceItemInHand` makes.

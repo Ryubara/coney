@@ -502,6 +502,8 @@ NativeFunction makeChangePlayerGang(const BindingContext& context) {
     };
 }
 
+} // namespace
+
 // `WCEnableAllCommands(on)`: all seven Warrior commands, and whether the command display may open, of each player
 // whose human is there; a player with none keeps his. **Coney's choice** for the war-chief test (human `+0x3ac`,
 // not kept): every player's human leads his crew.
@@ -519,6 +521,8 @@ NativeFunction makeWcEnableAllCommands(const BindingContext& context) {
         }
     });
 }
+
+namespace {
 
 // ---- The brains.
 
