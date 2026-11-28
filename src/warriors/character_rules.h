@@ -67,8 +67,9 @@ struct CharacterRules {
     std::array<int, kWarriorPlayers> currentWarriorCommand{0, 0};
     bool warriorCommandsLocked = false;
     /// Whether each player's crew was out of range at its last check (game state `+0x414` + player,
-    /// ai::checkCrewInRange()): the Warrior command menu then names the out-of-range text in place of the command, and
-    /// the mission fails at once instead of waiting for help (docs/research/ai-gangs.md#warrior-range-flag).
+    /// ai::checkCrewInRange()): the Warrior command menu then names the out-of-range text in place of the command. The
+    /// original's game-over check also reads it (the mission fails at once instead of waiting for help); Coney's does
+    /// not yet (#1520; docs/research/ai-gangs.md#warrior-range-flag).
     std::array<bool, kWarriorPlayers> crewOutOfRange{};
     /// The animation files the level asked the resource manager for (`SetDynamicAnimation`), at most
     /// kDynamicAnimations.

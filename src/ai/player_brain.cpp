@@ -135,24 +135,17 @@ CrewRange checkCrewInRange(Brain& chief, bool quiet, bool forced) {
     if (chief.type() != BrainType::Player || crew == nullptr) {
         return CrewRange::Unchecked;
     }
-    // Gang_FindNearestOtherMember: the member nearest him that is not him; none, and the flag is left alone.
-    const Brain* nearest = nullptr;
-    float nearestSq = 0.0F;
-    for (const Brain* member : crew->members()) {
-        if (member == &chief) {
-            continue;
-        }
-        const anim::Vec3 offset = anim::subtract(member->human().position(), chief.human().position());
-        const float distanceSq = anim::dot(offset, offset);
-        if (nearest == nullptr || distanceSq < nearestSq) {
-            nearest = member;
-            nearestSq = distanceSq;
-        }
-    }
+    // Gang_FindNearestOtherMember: the member slots sorted in place nearest him first, then the first that is not him;
+    // none, and the flag is left alone.
+    crew->sortMembersNearest(chief.human().position());
+    const auto other =
+        std::ranges::find_if(crew->members(), [&chief](const Brain* member) { return member != &chief; });
+    const Brain* nearest = other == crew->members().end() ? nullptr : *other;
     if (nearest == nullptr) {
         return CrewRange::Unchecked;
     }
-    if (nearestSq <= kCrewRange * kCrewRange) {
+    const anim::Vec3 offset = anim::subtract(nearest->human().position(), chief.human().position());
+    if (anim::dot(offset, offset) <= kCrewRange * kCrewRange) {
         return CrewRange::InRange;
     }
     // Out of range: his line unless quiet or forced, `range2` when any member (him included) is cuffed or knocked

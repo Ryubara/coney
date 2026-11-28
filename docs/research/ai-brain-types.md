@@ -525,7 +525,12 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
    `0x001b3610`). Confirmed (code) at the addresses given.
 4. `WarChief_AutoCommand` ([Automatic commands](ai-gangs.md#warrior-auto-commands)) every update; every 40 updates
    `WarChief_CheckCrewInRange`, quiet and forced, so it only refreshes the [out-of-range flag](ai-gangs.md#warrior-range-flag)
-   (call at `0x003037c4`).
+   (call at `0x003037c4`). Its search (`Gang_FindNearestOtherMember` `0x0016c078`) first sorts the gang's 16 member
+   slots in place, nearest the chief first, the members packed at the front and the free slots after them
+   (`HandleArray16_SortNearest` `0x004edd20`, `HandleArray16_SortByDistance` `0x004edba8`: the BSD `qsort`
+   `0x00433fd8` with the comparator `0x0028a328`, ascending squared distance, 0 for equal ones), then takes the first
+   member that is not him; so every 40 updates the crew's member order becomes nearest the chief first. Confirmed (code)
+   at those addresses; equal distances follow [Equal distances](combat-targets.md#searches-coney).
 5. Brain `+0x110` = his heading.
 6. While `+0x2e4` is set (a Warrior is hitting back at him, [`WarriorBrain_OnHitByChief`](ai-code.md#brain-types)),
    every 13 updates each AI member of his gang within 15 m who is free, not sparring (`+0x2e5` clear) and has no
@@ -639,11 +644,13 @@ the objects' search rather than among them by distance; the two-player swap is n
   updates, each player's brain drops a target no longer up, runs the near-enemy scan every 2 s
   (`ai::scanNearEnemies`) and notes his heading (`Brain::playerHeading`); the scan's list replaces the earlier
   Coney stand-in that listed every brain targeting him. Every 40 updates the chief's crew range check
-  (`ai::refreshCrewRange`, from `GameplayMode::stepCrew`) keeps the [out-of-range flag](ai-gangs.md#warrior-range-flag)
-  in `CharacterRules::crewOutOfRange`, which the Warrior command menu's text reads. The hostile counts are read from
-  the lists (`ai::huntersOf`). **Coney's readings**: dead is a brain made dead or its human's health run out; every
-  player leads his crew. **Coney stand-ins**: distances are in plan (#1594); the radar's enemy marks are not built
-  (#1011). **Not built** (#1520): the TauntPlayer ring (nothing sets `+0x2e4` yet, and Coney has no TauntPlayer goal),
+  (`ai::refreshCrewRange`, from `GameplayMode::stepCrew`) sorts the crew's member slots nearest him first
+  (`ai::Gang::sortMembersNearest`) and keeps the [out-of-range flag](ai-gangs.md#warrior-range-flag) in
+  `CharacterRules::crewOutOfRange`, which the Warrior command menu's text reads. The hostile counts are read from the
+  lists (`ai::huntersOf`). **Coney's readings**: dead is a brain made dead or its human's health run out; every player
+  leads his crew. **Coney stand-ins**: distances are in plan (#1594); the radar's enemy marks are not built (#1011); of
+  equal distances in a crew of 7 or more the earlier slot stays first (#1597); only player 1's crew is checked (#548,
+  #565). **Not built** (#1520): the TauntPlayer ring (nothing sets `+0x2e4` yet, and Coney has no TauntPlayer goal),
   the dispatcher's own range check, and the game-over check's read of the flag. Tests:
   `repo:tests/ai/player_brain_test.cpp`.
 

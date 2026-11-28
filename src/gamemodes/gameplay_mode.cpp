@@ -1651,6 +1651,10 @@ void GameplayMode::stepCrew(std::uint64_t nowMs) {
     // out-of-range flag (game state `+0x414` + player); then the automatic commands, his menu unlocked every 10
     // updates, while they are on (game state `+0x431`, `WCEnableAutomaticSwitching`; the Rumble arenas turn them off).
     // The steps on the brains alone are ai::updatePlayerBrain()'s.
+    // **Coney stand-in**: only player 1's crew is checked, where the original's update checks each player's into his
+    // own slot of the flag; Coney makes no second player yet (#548, and #565 for the rule with several players). The
+    // check runs here each frame, keyed on his brain's update count, not inside his brain's update: in a frame whose
+    // brain update is skipped (out of the world, which ends the mission first) it would repeat on the same count.
     ai::refreshCrewRange(*chief, m_state.characters.crewOutOfRange.at(0));
     if (!m_state.autoSwitch) {
         return;

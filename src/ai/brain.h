@@ -503,7 +503,9 @@ class Brain {
     [[nodiscard]] std::uint64_t nearScanMs() const { return m_nearScanMs; }
     /// Notes the scan's time.
     void setNearScanMs(std::uint64_t ms) { m_nearScanMs = ms; }
-    /// A player's heading as his brain's update last noted it (`+0x110`, which an AI's moves write instead), radians.
+    /// A player's heading as his brain's update last noted it (`+0x110`, which an AI's moves write instead), radians,
+    /// in Coney's sign (Human::heading()). The original's `+0x110` holds the same direction in its own sign, 2π less
+    /// Coney's heading, wrapped to [0, 2π): a port that reads the field converts. Nothing in Coney reads it yet.
     [[nodiscard]] float playerHeading() const { return m_playerHeading; }
     /// Notes the player's heading.
     void setPlayerHeading(float heading) { m_playerHeading = heading; }
