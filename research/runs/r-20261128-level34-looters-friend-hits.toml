@@ -1,0 +1,40 @@
+version = 1
+id = "r-20261128-level34-looters-friend-hits"
+date = "2026-11-28"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "6a505e68e7bf765bb10918c70dc2d813b2190458b732c0ad50d558443cdc2f6e"
+
+[who]
+agent = "af5cde670c4a7a732"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2-b"
+
+[start]
+state = "street-end-run"
+patches = ["call-brains", "right-stick", "scripted-pad"]
+
+[run]
+name = ""
+method = "Made on copy pcsx2 (same build; it crashed and was taken over, so recorded from pcsx2-b): level34 checkpoint 1 by load-checkpoint, intro skipped with cross, player 1 dropped into vStartIntroLooters; then 40 s of breaks at Human_DealDamage and VandalizeTactic_OnEvent logging victim, attacker, damage, the hurt argument, the object's flags and event 1's +0x11 byte. 4 runs, 2 with a looter's object hitting a fellow IntroLooter via ThrownObject_HitHuman: a held dyn_pipe_a swing (flags held) and a thrown object (flags airborne)."
+
+[values]
+runs = 4
+runs_with_friend_hit = 2
+pipe_damage = -97
+pipe_hurt_flag = 0
+pipe_type_damage = 150
+thrown_damage = -80
+thrown_hurt_flag = 0
+thrown_event1_flag = 0
+
+[addresses]
+ThrownObject_HitHuman = 0x00392b88
+Human_DealDamage = 0x0021d680
+VandalizeTactic_OnEvent = 0x0031eaf0
+DealDamage_return = 0x00393158
