@@ -300,8 +300,9 @@ TEST_CASE("King of the hill's crown, reticules and split mode", "[scripting][rum
 
 TEST_CASE("Battle royal's knock-out and Warrior commands switch", "[scripting][rumble]") {
     // Expected: characters-script.md#set-conscious, confirmed (code): HuSetConscious knocks out through
-    // Human_KnockOut's Brain_OnKnockedOut and wakes through Human_WakeUp; GameState_TurnWarriorCommands (0x0041c2b0)
-    // sets every Warrior command
+    // Human_KnockOut's Brain_OnKnockedOut and wakes through Human_WakeUp. GameState_TurnWarriorCommands (0x0041c2b0),
+    // confirmed (code): GameState_EnableAllWarriorCommands(low 16 bits of `on` != 0), which switches the seven commands
+    // and the command display only of a player whose human is there (ai/index.md#warrior-command-switches)
     Level level;
     Brain& thug = level.add({44.0F, 40.0F, 0.0F});
     level.call("HuSetConscious", {Value(thug.handle()), Value(0.0)});
@@ -316,10 +317,27 @@ TEST_CASE("Battle royal's knock-out and Warrior commands switch", "[scripting][r
     CHECK(thug.human().alive());
     CHECK_FALSE(thug.knockedOut());
 
+    // Player 1 has a human, player 2 none: player 2's commands and display stay as they were.
+    REQUIRE(level.humans.add(coney::HumanCreation{.name = "Cleon",
+                                                  .type = 1,
+                                                  .position = std::array<float, 3>{44.0F, 40.0F, 0.0F},
+                                                  .headingDegrees = 0.0F,
+                                                  .playerIndex = 1,
+                                                  .handle = 10.0}));
     level.call("TurnWarriorCommands", {Value(0.0)});
-    CHECK_FALSE(level.state.characters.warriorCommands[0][1]);
+    for (std::size_t command = 0; command < 7; ++command) {
+        CHECK_FALSE(level.state.characters.warriorCommands[0][command]);
+        CHECK(level.state.characters.warriorCommands[1][command]);
+    }
+    CHECK_FALSE(level.state.story.commandDisplay[0]);
+    CHECK(level.state.story.commandDisplay[1]);
     level.call("TurnWarriorCommands", {Value(2.0)});
-    CHECK(level.state.characters.warriorCommands[1][3]);
+    CHECK(level.state.characters.warriorCommands[0][3]);
+    CHECK(level.state.story.commandDisplay[0]);
+    // Only the low 16 bits count (the short argument): 65536 turns them off.
+    level.call("TurnWarriorCommands", {Value(65536.0)});
+    CHECK_FALSE(level.state.characters.warriorCommands[0][3]);
+    CHECK_FALSE(level.state.story.commandDisplay[0]);
 }
 
 TEST_CASE("Survival's police: brain type, attack weight, class, position and the goals at the player",

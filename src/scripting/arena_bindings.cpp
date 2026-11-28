@@ -271,23 +271,14 @@ NativeFunction makeGangSetDamageResponse(const BindingContext& context) {
     });
 }
 
-// `TurnWarriorCommands(on)`: every Warrior command of every player on (non-zero) or off. Not ported yet (#1726): the
-// original hands it to `WCEnableAllCommands`, which skips a player whose human is not there and also sets whether the
-// command display may open.
+// `TurnWarriorCommands(on)`: `WCEnableAllCommands` with whether the low 16 bits of `on` (the original's short) are
+// non-zero, so only a player whose human is there changes his commands, and his command display with them.
 // @orig 0x0041c2b0 GameState_TurnWarriorCommands (unknown)
 NativeFunction makeTurnWarriorCommands(const BindingContext& context) {
-    return [context = &context](std::span<const Value> args) {
-        if (context->state == nullptr) {
-            return binding::none();
-        }
-        const bool on = intArg(args, 0) != 0;
-        for (auto& player : context->state->characters.warriorCommands) {
-            player.fill(on);
-        }
-        if (HumanBindingHost* host = humansOf(*context); host != nullptr) {
-            host->applyRules(context->state->characters);
-        }
-        return binding::none();
+    return [enableAll = makeWcEnableAllCommands(context)](std::span<const Value> args) {
+        const bool on = static_cast<std::int16_t>(intArg(args, 0)) != 0;
+        const std::array<Value, 1> enableArgs{Value(on ? 1.0 : 0.0)};
+        return enableAll(enableArgs);
     };
 }
 

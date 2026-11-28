@@ -6690,21 +6690,16 @@ issue = 992
 address = 0x0041c2b0
 name = "GameState_TurnWarriorCommands"
 page = "ai/index.md#warriors-functions"
-role = "the workers of `TurnWarriorCommands` (all on or off) and `IssueWarriorCommand` (for player 1)"
+role = "the workers of `TurnWarriorCommands` (`WCEnableAllCommands` of whether the low 16 bits of `on` are non-zero) and `IssueWarriorCommand` (for player 1)"
 level = "confirmed-code"
 coney = "src/scripting/arena_bindings.cpp:makeTurnWarriorCommands"
 status = "compared"
-
-[[function.gaps]]
-what = "hands the switch to every player's commands, not to `WCEnableAllCommands` (no human test, no command display switch)"
-relation = "not-ported"
-issue = 1726
 
 [[function]]
 address = 0x0041c2d0
 name = "GameState_IssueWarriorCommand"
 page = "ai/index.md#warriors-functions"
-role = "the workers of `TurnWarriorCommands` (all on or off) and `IssueWarriorCommand` (for player 1)"
+role = "the workers of `TurnWarriorCommands` (`WCEnableAllCommands` of whether the low 16 bits of `on` are non-zero) and `IssueWarriorCommand` (for player 1)"
 level = "confirmed-code"
 coney = "src/scripting/story_bindings.cpp:makeIssueWarriorCommand"
 status = "legacy"

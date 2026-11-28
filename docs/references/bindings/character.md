@@ -5160,7 +5160,7 @@ TurnWarriorCommands(on)
 
 **Returns** nothing.
 
-Same as WCEnableAllCommands(on ~= 0).
+Same as WCEnableAllCommands(on ~= 0), where only the low 16 bits of on count (65536 is off).
 
 - **Evidence:** confirmed (code) at `0x0041c2b0`; detail: brief
 - **Wrapper** `0x00374780` (registered by `RegisterBindings`); **calls** `0x0041c2b0` `GameState_TurnWarriorCommands`

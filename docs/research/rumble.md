@@ -679,7 +679,8 @@ beaten the player, and Wheelchair when the CPU racer finishes. Tag battle and Me
   Coney's move action does not take), so only the player scores.
 - **Battle royal**: the scripts' own ring-out rules run on `TacticDomination`, `HuSetSlowMo` (the characters' step,
   `repo:src/camera/slow_motion.h`), `HuSetConscious` (a knocked-out mark that stops the human and its brain) and
-  `TurnWarriorCommands`.
+  `TurnWarriorCommands` (`WCEnableAllCommands`, so only a player whose human is there, with his command display:
+  [the switches](ai/index.md#warrior-command-switches)).
 - **Survival**: the gangs' spawners spawn ([AI: spawners](ai-gangs.md#spawners), `repo:src/ai/spawners.h`): the arena's
   two, in state 8, make their humans on a route node out of the camera's sight beyond 15 m, and
   `CreateENEMY` sends each at him with `GoalEngageEnemy` and `GoalMoveToHuman` (`repo:src/ai/engage_goals.h`) after
