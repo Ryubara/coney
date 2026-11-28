@@ -39,6 +39,7 @@ struct LevelEffects {
 
     /// One fixed step of `seconds`, seen from `viewer` (none before the level has a camera: the steam vents and the
     /// fog and the litter wait).
+    /// @coney-only the level's effects stepped together; each effect's own step carries its @orig
     void step(float seconds, const std::optional<EffectsViewer>& viewer = std::nullopt) {
         particles.setViewer(viewer ? std::optional<anim::Vec3>(viewer->position) : std::nullopt);
         // The fly piles' view test: the view's frustum widened by the margin (no window: every point is in view).

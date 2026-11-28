@@ -65,6 +65,8 @@ class FallingEmbers {
     static constexpr float kSize = 0.05F;
     static constexpr ParticleSheet kSheet = ParticleSheet::PartPage1;
 
+    /// An empty pool, not running.
+    /// @coney-only the pool is made with the level's effects; the original allocates it on first use (start())
     FallingEmbers();
 
     /// Draws from the game's random table (GameRandom::kTableSize numbers) from now on.
@@ -101,9 +103,11 @@ class FallingEmbers {
     [[nodiscard]] const Ember& live(std::size_t i) const { return m_records.at(m_list.at(i)); }
     /// The record live entry `i` names (its place in the pool).
     [[nodiscard]] std::size_t recordOf(std::size_t i) const { return m_list.at(i); }
-    /// The centre and the fewest and most spawns an update.
+    /// The centre the embers spawn round.
     [[nodiscard]] anim::Vec3 centre() const { return m_centre; }
+    /// The fewest spawns an update.
     [[nodiscard]] std::int32_t minSpawns() const { return m_minSpawns; }
+    /// The most spawns an update.
     [[nodiscard]] std::int32_t maxSpawns() const { return m_maxSpawns; }
 
   private:
@@ -114,8 +118,10 @@ class FallingEmbers {
     // @orig 0x00179310 Embers_Setup (FallingEmbers.cpp)
     void setup(anim::Vec3 centre, std::int32_t minRate, std::int32_t maxRate);
     // `Random_Signed`: a number in [-1, 1) from the ambient stream.
+    // @orig 0x00335540 Random_Signed (unknown)
     float drawSigned();
     // `Random_FloatRange2(low, high)`: a number in [low, high) from the ambient stream.
+    // @orig 0x00335420 Random_FloatRange2 (unknown)
     float drawBetween(float low, float high);
 
     std::array<Ember, kCapacity> m_records{};

@@ -54,6 +54,7 @@ float afterOneUpdate(float z, float fall) {
 
 TEST_CASE("falling embers spawn minRate/30 to maxRate/30 embers an update in the 10 m square round the centre",
           "[effects][embers]") {
+    // Expected: particles.md#embers, confirmed (code)
     // 60 and 90 a second: 2 to 3 an update. Draw 1 is the count (2 + 1 mod 2 = 3); then six draws an ember: x, y,
     // opacity (128-225), share of the gravity (0.8-1.0), rectangle (8 + 0-3) and life (60-90).
     Table table;
@@ -92,6 +93,7 @@ TEST_CASE("falling embers spawn minRate/30 to maxRate/30 embers an update in the
 
 TEST_CASE("an ember falls faster each update and is retired when its life of 60 updates runs out",
           "[effects][embers]") {
+    // Expected: particles.md#embers, confirmed (code)
     // 30 a second is one an update; then the rates go to 0 (a second InitFallingEmbers keeps it).
     Table table;
     FallingEmbers embers = started(table, Vec3{0.0F, 0.0F, 10.0F}, 30, 30);
@@ -116,6 +118,7 @@ TEST_CASE("an ember falls faster each update and is retired when its life of 60 
 
 TEST_CASE("a retired ember's record is copied over the last live entry, which leaves the list, and a spawn takes it",
           "[effects][embers]") {
+    // Expected: particles.md#embers, confirmed (code)
     // 90 a second: three an update. Their lives 62, 60 and 65: the middle one runs out first, at update 60.
     Table table;
     table.at(7, 2U).at(13, 0U).at(19, 5U);
@@ -142,6 +145,7 @@ TEST_CASE("a retired ember's record is copied over the last live entry, which le
 
 TEST_CASE("the embers draw white 0.05 m sprites of part_page1 at their opacity, and nothing once ended",
           "[effects][embers]") {
+    // Expected: particles.md#embers, confirmed (code)
     Table table;
     table.at(1, 1U).at(4, 50U).at(6, 2U);
     FallingEmbers embers = started(table, Vec3{1.0F, 2.0F, 3.0F}, 30, 60);
@@ -164,6 +168,7 @@ TEST_CASE("the embers draw white 0.05 m sprites of part_page1 at their opacity, 
 
 TEST_CASE("the embers update 30 times a second while they run, and a second start keeps those in flight",
           "[effects][embers]") {
+    // Expected: particles.md#embers, confirmed (code)
     Table table;
     FallingEmbers idle;
     idle.setTable(table.words);

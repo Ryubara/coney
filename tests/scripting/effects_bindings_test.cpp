@@ -191,6 +191,7 @@ TEST_CASE("Start3DFog, MaxFogParticles, End3DFog, StartGarbage and EndGarbage re
 
 TEST_CASE("InitFallingEmbers starts the embers at the object's position and TermFallingEmbers ends them",
           "[effects_bindings]") {
+    // Expected: particles.md#embers, confirmed (code)
     // Embers_Init (0x00179758): a bad handle does nothing; the flag's position is the centre, the rates over 30 the
     // spawns an update (level93_chapter6.lua passes 80 and 110). Embers_Term (0x001797e8) deletes them.
     Harness h;

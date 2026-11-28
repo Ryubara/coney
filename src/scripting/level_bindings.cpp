@@ -48,6 +48,7 @@ world_objects::ObjectLocator locatorOf(const BindingContext& context) {
 namespace {
 
 // Argument `i` truncated to a whole number, as tolua reads an integer.
+// @coney-only argument glue: the original reads its arguments through tolua
 int intArg(std::span<const Value> args, std::size_t i) {
     return static_cast<int>(std::trunc(binding::number(args, i)));
 }

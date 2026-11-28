@@ -517,4 +517,9 @@ are dropped at once rather than at their next update, and their draws come from 
 - What `+0xc8`-`+0xd0` (1.0, 5.0, 0.3) scale in the particle draw, and what the negated sprite width does (the
   facing, blending and Z of a format-0 batch are in [Drifting fog](#fog)).
 - `glasstest`'s sprite and fall, and which types the objects' dust (`0x003c57d8`) and bursts (`0x003c6038`) make.
+- **The plane of an ember's card**{#q-embers-card}: how a matrix batch (format 2) lays its quad out, so which way the
+  embers' cards face (inferred along y from `Embers_Render`'s identity matrix); Coney draws them facing the camera.
+- **The embers' shared random stream**{#q-embers-stream}: the ambient stream (`0x006eb8a8`) is shared with the lights,
+  the fog and smoke, the cars and some gameplay, so the embers' draws depend on theirs; Coney gives the embers an index
+  of their own, starting at 0 with the level's effects.
 - Which combat hits spawn which spark types (the blood is on [Combat: hit blood](combat-reactions.md#hit-blood)).
