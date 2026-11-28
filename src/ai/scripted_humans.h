@@ -65,12 +65,12 @@ class ScriptedHumans final : public script::HumanBindingHost {
     void setTaggingQuery(TaggingQuery query) { m_tagging = std::move(query); }
     /// `HuSetArrested` (docs/research/crimes.md#arrest). Arrest (`Human_Arrest`): the human is cuffed
     /// (Human::setArrested()), its brain reset (`Brain_OnArrested`: the actions cleared, the target dropped, the goals
-    /// popped down to a FindEnemy goal or all of them), event 17 with value 1 delivered, then the arrest hook, then a
-    /// Warrior's harmony tally: event 0 for the player of his gang, in the statistics setStats() gave. **Not ported**
-    /// (#1718): brain `+0x288` zeroed, the claim of a cop guard Coney does not have. Release
-    /// (`Human_Unarrest`): the hook first, then the human freed and event 17 with value 0. Nothing for a human already
-    /// in that state. **Coney's readings**: event 17's other human is none (Coney keeps no grab partner on the
-    /// record); the leaderless gang's follow after a release is not built.
+    /// popped down to and with the topmost FindEnemy goal, none without one), event 17 with value 1 delivered, then the
+    /// arrest hook, then a Warrior's harmony tally: event 0 for the first player (setPlayerHuman()) of his gang, in
+    /// that player's statistics (setStats()). **Not ported** (#1718): brain `+0x288` zeroed, the claim of a cop guard
+    /// Coney does not have. Release (`Human_Unarrest`): the hook first, then the human freed and event 17 with value 0;
+    /// **not ported** (#677): a Warrior of a leaderless gang following his leader again. Nothing for a human already in
+    /// that state. **Coney's stand-in** (#644): event 17's other human (the grab partner) is none.
     /// @orig 0x0022ec18 Human_Arrest (unknown)
     /// @orig 0x0022ef58 Human_Unarrest (unknown)
     /// @orig 0x0028c5d8 Brain_OnArrested (unknown)
@@ -218,6 +218,8 @@ class ScriptedHumans final : public script::HumanBindingHost {
     // Runs `body` on the brain named by `handle` now, or when the level makes it while calls are held; nothing when
     // no brain has the handle.
     void onBrain(double handle, const std::function<void(Brain&)>& body);
+    // The arrest's harmony tally for a cuffed `brain` (Human_Arrest's last step).
+    void countArrestHarmony(const Brain& brain) const;
     // The rage meter as runRageHandlers() last saw it on one human.
     struct RageSeen {
         bool full = false;

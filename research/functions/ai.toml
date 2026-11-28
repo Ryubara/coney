@@ -1326,12 +1326,7 @@ coney = "src/ai/scripted_humans.h:ScriptedHumans::setArrested"
 status = "compared"
 
 [[function.gaps]]
-what = "the goals are popped down to and with goal 0x41, and left alone without one; Coney keeps that goal or clears them all"
-relation = "not-ported"
-issue = 644
-
-[[function.gaps]]
-what = "event 17's other human (the grab partner) is none, as Coney keeps no grab partner on the record (a stand-in)"
+what = "event 17's other human (the grab partner) is none: the held side keeps no record of its grabber (a stand-in)"
 relation = "stand-in"
 issue = 644
 
