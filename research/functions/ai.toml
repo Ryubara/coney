@@ -6884,3 +6884,12 @@ role = "`WCEnableAutomaticSwitching`: byte `+0x431` (1 at set-up), which turns t
 level = "confirmed-code"
 coney = "src/scripting/arena_bindings.cpp:addStateBindings"
 status = "legacy"
+
+[[function]]
+address = 0x004edba8
+name = "HandleArray16_SortByDistance"
+page = "link-once.md#handles"
+role = "sorts a 16-handle array in place by squared distance to a point (the BSD `qsort` with a given comparator), the live handles packed first and the rest null; the war chief's range check sorts his gang's member slots so, nearest him first"
+level = "confirmed-code"
+coney = "src/ai/gangs.h:sortMembersNearest"
+status = "compared"
