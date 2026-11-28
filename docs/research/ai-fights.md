@@ -636,7 +636,9 @@ actions). It has no time limit. **Process** (`0x002afa48`), each update:
 6. **Re-plan** on a new target (step 4), when the target's heading turned more than 45° since the last update (`+0x28`
    keeps it every update, `0x002afdf0`), he is within 1.6 m, he slowed from a run (his gait `+0x1a8` was above 3 at
    the last update and is below 3 now; `+0x24` keeps it every update, `0x002afe04`), or the 250 ms due time `+0x14` is
-   past (`0x002afe30`); a shout every 4-4.5 s (`0x002af928`). Otherwise wait while the move action runs.
+   past (`0x002afe30`); a shout every 4-4.5 s (`0x002af928`). A re-plan renews the due time (now + 250 ms,
+   `0x002afe4c`-`0x002afe54`), and only a re-plan does. Otherwise wait while the move action runs, or with none
+   queued go on without renewing it.
 7. The last move failed (`+0x284`) → stop.
 8. **Gait 4 (run)**; 5 (sprint) when the target runs (gait > 3) and the fighter's stamina is above 50 %
    (`Human_GetStaminaPercent` `0x00222fa0`, [Sight](#sight)).

@@ -196,10 +196,12 @@ GoalStatus EngageEnemyGoal::process(Brain& brain) {
     const bool turned = std::fabs(human::wrapAngle(them.heading() - m_lastHeading)) > kReplanTurn;
     m_lastHeading = them.heading();
     const bool replan = retargeted || brain.nowMs() > m_nextPlanMs || distance <= m_runIn || turned || slowed;
-    if (!replan && brain.actionCount() > 0) {
+    // The due time is renewed only on a re-plan (0x002afe4c); with no action queued the run goes on without one.
+    if (replan) {
+        m_nextPlanMs = brain.nowMs() + kEngageReplanMs;
+    } else if (brain.actionCount() > 0) {
         return GoalStatus::Stop;
     }
-    m_nextPlanMs = brain.nowMs() + kEngageReplanMs;
     // 7. A failed move ends the run.
     if (brain.moveFailure() != MoveFailure::None) {
         return beginStop(brain);
