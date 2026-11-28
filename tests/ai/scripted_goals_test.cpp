@@ -594,6 +594,29 @@ TEST_CASE("the run-in's timed plan and re-target wait until their due time is pa
     CHECK(runner.target() == &near);
 }
 
+TEST_CASE("the run-in renews its plan's due time only when it re-plans", "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48) step 6: the 250 ms due time +0x14 is set only on a re-plan
+    // (0x002afe4c-0x002afe54). With no action queued the run plans a move without re-planning, and the due time stays.
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    AiScene scene;
+    Brain& runner = scene.add({40.0F, 20.0F, 0.0F}, 0.0F);
+    Brain& player = scene.player();
+    runner.addEnemy(player);
+    runner.setThreatResponse(0);
+    runner.setTarget(&player);
+    runner.pushGoal(std::make_unique<coney::ai::EngageEnemyGoal>());
+    // Planned at 1000 ms: the next timed plan is due at 1250 ms.
+    runner.update(1000);
+    // At 1100 ms the queue is empty and nothing forces a re-plan: a move is queued, the due time kept.
+    runner.clearActions();
+    runner.update(1100);
+    REQUIRE(movePoint(runner).has_value());
+    // He moves; at 1260 ms the timed plan from 1000 ms heads for where he is now.
+    player.human().place(scene.mesh.get(), {42.0F, 40.0F, 0.0F}, 0.0F);
+    runner.update(1260);
+    CHECK(coney::anim::distance(movePoint(runner).value_or(coney::anim::Vec3{}), player.human().position()) < 0.01F);
+}
+
 TEST_CASE("the FindEnemy goal starts the fight again while the target can be fought, and ends without one",
           "[ai][scripted]") {
     AiScene scene;
