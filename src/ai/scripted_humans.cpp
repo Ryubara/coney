@@ -279,7 +279,8 @@ void ScriptedHumans::setArrested(double human, bool arrested) {
 
 void ScriptedHumans::countArrestHarmony(const Brain& brain) const {
     // Stats_AddHarmony(player, 0, 1) for a Warrior (brain type 3): the walk of the players' list credits the first
-    // player whose brain's gang (+0x20c) is his, in that player's statistics, and stops.
+    // player whose brain's gang (+0x20c) is his, in that player's statistics, and stops. Coney stand-in: the players'
+    // count (game state +0x224) is the slots the play mode names a human for (setPlayerHuman()).
     constexpr std::size_t kHarmony = static_cast<std::size_t>(StatCategory::Harmony);
     constexpr std::size_t kArrestedEvent = 0;
     if (m_stats == nullptr || !m_playerHuman || brain.type() != BrainType::Warrior) {
