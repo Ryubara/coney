@@ -5,6 +5,7 @@
 
 #include "effects/blur_pulse.h"
 #include "effects/camera_litter.h"
+#include "effects/falling_embers.h"
 #include "effects/ground_fog.h"
 #include "effects/motion_blur.h"
 #include "effects/particles.h"
@@ -28,6 +29,8 @@ struct LevelEffects {
     BlurPulse blurPulse;
     GroundFog fog;
     CameraLitter litter;
+    /// The falling embers of a burning building (InitFallingEmbers).
+    FallingEmbers embers;
     RoomSmoke smoke;
     /// The level's water surface (`SetPositionOfWater`); not placed in most levels.
     Water water;

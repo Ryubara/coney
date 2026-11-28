@@ -68,6 +68,7 @@ add_executable(coney_tests
     core/window_display_test.cpp
     core/worker_pool_test.cpp
     effects/effect_culling_test.cpp
+    effects/falling_embers_test.cpp
     effects/glints_test.cpp
     effects/ground_fog_test.cpp
     effects/light_tasks_test.cpp
