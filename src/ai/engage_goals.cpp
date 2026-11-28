@@ -46,11 +46,11 @@ constexpr float kDegrees = std::numbers::pi_v<float> / 180.0F;
 // The run's gaits.
 constexpr int kRunGait = 4;
 constexpr int kSprintGait = 5;
-// The charge's kinds for a cop: X1 50 % of the time (80 % against a gang member, class 10), else the tackle.
+// The charge's kinds for a cop: X1 50 % of the time (80 % when he is himself of class role 10), else the tackle.
 constexpr int kChargeX1 = 0;
 constexpr int kChargeTackle = 21;
 constexpr int kCopX1Percent = 50;
-constexpr int kCopX1GangPercent = 80;
+constexpr int kCopX1ToughPercent = 80;
 constexpr int kToughCopRole = 10; // the class role of the tougher cops
 constexpr int kPercentDraw = 100; // Random_Int(100)'s top
 
@@ -129,7 +129,7 @@ GoalStatus EngageEnemyGoal::arrive(Brain& brain, const Brain& target) {
 }
 
 int copX1Percent(std::optional<int> runnerRole) {
-    return runnerRole == kToughCopRole ? kCopX1GangPercent : kCopX1Percent;
+    return runnerRole == kToughCopRole ? kCopX1ToughPercent : kCopX1Percent;
 }
 
 int copChargeDraw(Brain& brain) { return rollRange(brain.random(), 0, kPercentDraw); }

@@ -21,11 +21,11 @@ class ScriptServices;
 
 /// The cop's chance of the X1 over the tackle in the run-in's charge, percent: 80 when the runner himself is of
 /// class role 10 (`CharClass` `+0x11b`, ai::classRole(); read at `0x002b00f0`), else 50.
-/// @coney-only a step of EngageEnemyGoal_Process (0x002afa48), split out so a test can read it
+/// @orig 0x002afa48 EngageEnemyGoal_Process (unknown)
 [[nodiscard]] int copX1Percent(std::optional<int> runnerRole);
 /// The cop's draw for the charge kind (`Random_Int(100)`, called at `0x002b0114`): 0 to 100 inclusive, from
 /// `brain`'s random.
-/// @coney-only the run-in's Random_Int(100) draw (0x003353b8), split out so a test can read it
+/// @orig 0x002afa48 EngageEnemyGoal_Process (unknown)
 [[nodiscard]] int copChargeDraw(Brain& brain);
 
 /// How often the move-to-human goal drops its move and heads for where its target is now, ms.
