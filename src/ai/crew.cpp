@@ -174,7 +174,7 @@ bool FollowPlayerGoal::fightMode(const Brain& brain) const {
 void FollowPlayerGoal::fight(Brain& brain, Brain& leader) {
     // A valid target, else the nearest attacker within 20 m, else the leader's. **Coney stand-in**: the original takes
     // the nearest up man of its own enemy list within 20 m of the leader, then the leader's target even when friendly
-    // (made its own only when not), and with none goes on as out of fight mode (#677).
+    // (made its own only when not), and with none goes on as out of fight mode (#509).
     Brain* target = brain.target();
     if (target == nullptr || !Brain::fightable(*target)) {
         target = brain.gang() != nullptr ? nearestCrewAttacker(*brain.gang(), brain, kCrewAttackerReach) : nullptr;

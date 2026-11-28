@@ -4564,7 +4564,7 @@ issue = 677
 [[function.gaps]]
 what = "the fight-mode target: the nearest crew attacker within 20 m of the follower, not the nearest up man of its own enemy list within 20 m of the leader; the leader's target always made its own; none ends the update"
 relation = "stand-in"
-issue = 677
+issue = 509
 
 [[function.gaps]]
 what = "the busy target (the near range) is one not standing, not one whose actions are blocked or Human_IsBusy"
@@ -4579,7 +4579,7 @@ issue = 959
 [[function.gaps]]
 what = "the turn boost (+0x26) each update and the field of view (2 pi in fight mode, 110 degrees out of it); the target cleared out of fight mode"
 relation = "not-ported"
-issue = 677
+issue = 509
 
 [[function.gaps]]
 what = "mode 3 turns to the leader's heading, not toward the leader (led along his heading while he moves) with the turn boost -8"
