@@ -1238,6 +1238,21 @@ coney = "src/ai/brain.h:Brain::stopMove"
 status = "compared"
 
 [[function]]
+address = 0x0028af88
+name = "PlayerBrain_ScanNearEnemies"
+page = "ai-brain-types.md#think-player"
+kind = "type 0 helper"
+role = "the player's enemy list rebuilt from the hostiles within 7.5 m he sees: those in view first (each new one told as event `0xb`), then any other in line of sight"
+level = "confirmed-code"
+coney = "src/ai/player_brain.h:scanNearEnemies"
+status = "compared"
+
+[[function.gaps]]
+what = "the radar's enemy marks (`HUD_RadarMarkEnemies`)"
+relation = "not-ported"
+issue = 1011
+
+[[function]]
 address = 0x0028b358
 name = "Brain_ScanEnemies"
 page = "ai-fights.md#enemy-scan"
@@ -5637,13 +5652,13 @@ address = 0x003035d8
 name = "PlayerBrain_Update"
 page = "ai-brain-types.md#think-player"
 kind = "type 0 update"
-role = "target upkeep, hostiles counted, the [automatic commands](ai-gangs.md#warrior-auto-commands)"
+role = "target upkeep, hostiles counted, the near-enemy scan, the [automatic commands](ai-gangs.md#warrior-auto-commands) and the crew range check"
 level = "confirmed-code"
-coney = "src/ai/scripted_hub.h:ScriptedHub::update"
+coney = "src/ai/player_brain.h:updatePlayerBrain"
 status = "compared"
 
 [[function.gaps]]
-what = "a lost target dropped, the near-enemy scan every 2 s (`0x0028af88`), `WarChief_CheckCrewInRange` every 40 updates with the heading cached at brain `+0x110`, and the `TauntPlayer` ring while `+0x2e4` is set are not ported"
+what = "the `TauntPlayer` ring while `+0x2e4` is set is not ported"
 relation = "not-ported"
 issue = 1520
 
@@ -6708,6 +6723,15 @@ role = "the workers of `TurnWarriorCommands` (all on or off) and `IssueWarriorCo
 level = "confirmed-code"
 coney = "src/scripting/story_bindings.cpp:makeIssueWarriorCommand"
 status = "legacy"
+
+[[function]]
+address = 0x0041c338
+name = "WarChief_CheckCrewInRange"
+page = "ai-gangs.md#warrior-range-flag"
+role = "whether the war chief's nearest other crew member is within 50 m; the out-of-range byte game state `+0x414` + player, and the chief's `range` or `range2` line unless quiet or forced"
+level = "confirmed-code"
+coney = "src/ai/player_brain.h:checkCrewInRange"
+status = "compared"
 
 [[function]]
 address = 0x0041c4e0

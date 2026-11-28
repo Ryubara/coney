@@ -18,6 +18,7 @@
 #include "ai/brain.h"
 #include "ai/brains.h"
 #include "ai/gangs.h"
+#include "ai/player_brain.h"
 #include "ai/route_planner.h"
 #include "ai/scripted_brains.h"
 #include "ai/scripted_hub.h"
@@ -1646,10 +1647,11 @@ void GameplayMode::stepCrew(std::uint64_t nowMs) {
             }
         }
     }
-    // PlayerBrain_Update's crew steps: the automatic commands, his menu unlocked every 10 updates, while they are on
-    // (game state `+0x431`, `WCEnableAutomaticSwitching`; the Rumble arenas turn them off). Not built yet (#1520): a
-    // target no longer up dropped, the near-enemy scan every 2 s, the crew range check every 40 updates (with his
-    // heading cached) and the TauntPlayer ring while a Warrior hits back at him.
+    // PlayerBrain_Update's crew steps: every 40 updates the crew range check, quiet and forced, which keeps his
+    // out-of-range flag (game state `+0x414` + player); then the automatic commands, his menu unlocked every 10
+    // updates, while they are on (game state `+0x431`, `WCEnableAutomaticSwitching`; the Rumble arenas turn them off).
+    // The steps on the brains alone are ai::updatePlayerBrain()'s.
+    ai::refreshCrewRange(*chief, m_state.characters.crewOutOfRange.at(0));
     if (!m_state.autoSwitch) {
         return;
     }
