@@ -460,6 +460,111 @@ TEST_CASE("the run-in's close-by stop waits for the line of sight to the target"
     CHECK(brain.nextAttackMs() == 0);
 }
 
+// The point of the brain's queued move, or nullopt when its front action is no move.
+std::optional<coney::anim::Vec3> movePoint(const Brain& brain) {
+    const auto* move = dynamic_cast<const coney::ai::MoveAction*>(brain.frontAction());
+    if (move == nullptr) {
+        return std::nullopt;
+    }
+    return move->request().point;
+}
+
+TEST_CASE("the run-in's re-target to a new target re-plans the run at once", "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48) step 4: a switch to the nearest enemy sets the re-plan flag +0x37
+    // (0x002afcd4), so the move heads for the new target that update, not up to 250 ms later.
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    AiScene scene;
+    Brain& runner = scene.add({40.0F, 20.0F, 0.0F}, 0.0F);
+    Brain& near = scene.add({45.0F, 26.0F, 0.0F}, 0.0F);
+    runner.addEnemy(scene.player());
+    runner.setThreatResponse(0);
+    runner.setTarget(&scene.player());
+    runner.pushGoal(std::make_unique<coney::ai::EngageEnemyGoal>());
+    // The goal starts at 1000 ms (its re-target first due at 3000 ms) and plans at once; a plan at 2990 ms puts the
+    // next timed one at 3240 ms. Both head for the player, 20 m off.
+    runner.update(1000);
+    runner.update(2990);
+    const std::optional<coney::anim::Vec3> before = movePoint(runner);
+    REQUIRE(before.has_value());
+    CHECK(coney::anim::distance(before.value_or(coney::anim::Vec3{}), scene.player().human().position()) < 0.01F);
+    // A nearer enemy in sight at the re-target (due at 3000 ms, taken once past it): he becomes the target, and the
+    // move heads for him now.
+    runner.addEnemy(near);
+    runner.update(3010);
+    REQUIRE(runner.target() == &near);
+    const std::optional<coney::anim::Vec3> after = movePoint(runner);
+    REQUIRE(after.has_value());
+    CHECK(coney::anim::distance(after.value_or(coney::anim::Vec3{}), near.human().position()) < 0.01F);
+}
+
+TEST_CASE("the run-in's re-target looks only at the nearest enemy and keeps the target when it cannot see him",
+          "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48) step 4: the enemies are sorted by distance and only the first is looked at
+    // (0x002afc30); unseen, he is not taken and the target stays, even with a farther enemy in sight.
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    AiScene scene;
+    Brain& runner = scene.add({40.0F, 20.0F, 0.0F}, 0.0F);
+    Brain& behind = scene.add({40.0F, 17.0F, 0.0F}, 0.0F); // 3 m off, behind a wall
+    Brain& seen = scene.add({42.0F, 26.0F, 0.0F}, 0.0F);   // 6.3 m off, in sight
+    const auto walled =
+        coney::test::makeMesh(coney::test::join(coney::test::floorAt(0.0F, 0.0F, 80.0F, 0.0F, 80.0F),
+                                                coney::test::wallFacingPlusY(18.5F, 30.0F, 50.0F, 0.0F, 4.0F)));
+    runner.setCollision(walled.get());
+    REQUIRE_FALSE(runner.canSee(behind, coney::ai::kEngageSeeRange));
+    REQUIRE(runner.canSee(seen, coney::ai::kEngageSeeRange));
+    runner.addEnemy(scene.player());
+    runner.addEnemy(behind);
+    runner.addEnemy(seen);
+    runner.setThreatResponse(0);
+    runner.setTarget(&scene.player());
+    runner.pushGoal(std::make_unique<coney::ai::EngageEnemyGoal>());
+    runner.update(1000);
+    // The re-target at 3000 ms: the nearest enemy is the unseen one, so the player, 20 m off, stays the target.
+    runner.update(3100);
+    CHECK(runner.target() == &scene.player());
+}
+
+TEST_CASE("a target who stops hard from a run re-plans the run-in at once", "[ai][scripted]") {
+    // EngageEnemyGoal_Process (0x002afa48) step 6: "slowed from a run" is a gait above 3 at the last update and below 3
+    // at this one (+0x24 kept every update, 0x002afe04), and re-plans that update, before the 250 ms plan. The player
+    // asked for a walk from a run skids and walks on: from gait 4 to 2 in one update.
+    // Expected: ai-fights.md#engage-enemy, confirmed (code)
+    AiScene scene;
+    Brain& player = scene.player();
+    player.human().place(scene.mesh.get(), {40.0F, 15.0F, 0.0F}, 0.0F);
+    player.setMoveHeading(0.0F, player.human().speeds().run);
+    scene.run(40);
+    REQUIRE(player.human().gait() == coney::human::Gait::Run);
+    const coney::anim::Vec3 at = player.human().position();
+    Brain& runner = scene.add({at.x, at.y - 10.0F, 0.0F}, 0.0F);
+    runner.addEnemy(player);
+    runner.setThreatResponse(0);
+    runner.setTarget(&player);
+    runner.pushGoal(std::make_unique<coney::ai::EngageEnemyGoal>());
+    scene.run(1);
+    // Wait for a timed plan: a move to where he is now (a new move can reuse the old one's memory, so its point tells
+    // the plans apart, not its address).
+    std::optional<coney::anim::Vec3> planned = movePoint(runner);
+    REQUIRE(planned.has_value());
+    for (int k = 0; k < 20 && movePoint(runner) == planned; ++k) {
+        scene.run(1);
+    }
+    REQUIRE(movePoint(runner) != planned);
+    planned = movePoint(runner);
+    const std::uint64_t plannedMs = runner.nowMs();
+    // Two updates on, still running, nothing new; then he stops hard, and the run heads for him at once.
+    scene.run(2);
+    REQUIRE(player.human().gait() == coney::human::Gait::Run);
+    CHECK(movePoint(runner) == planned);
+    // The brains think before the humans move, so the runner reads the walk on the update after the one it began.
+    player.setMoveHeading(0.0F, player.human().speeds().walk);
+    scene.run(1);
+    REQUIRE(player.human().gait() < coney::human::Gait::Jog);
+    scene.run(1);
+    REQUIRE(runner.nowMs() - plannedMs < coney::ai::kEngageReplanMs);
+    CHECK(movePoint(runner) != planned);
+}
+
 TEST_CASE("the FindEnemy goal starts the fight again while the target can be fought, and ends without one",
           "[ai][scripted]") {
     AiScene scene;
