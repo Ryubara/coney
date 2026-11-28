@@ -372,8 +372,9 @@ TEST_CASE("a target easing from a run through a jog does not re-plan the run-in 
     REQUIRE(planned() != last);
     last = planned();
     const std::uint64_t plannedMs = runner.nowMs();
-    // He eases to a walk, through a jog, within the next 200 ms: no plan comes before the timed one.
-    speed = target.human().speeds().walk;
+    // He eases to a walk, through a jog, within the next 200 ms: no plan comes before the timed one. The mover reads
+    // the speed through its pointer, which the analyzer does not follow.
+    speed = target.human().speeds().walk; // NOLINT(clang-analyzer-deadcode.DeadStores)
     bool jogged = false;
     for (int k = 0; k < 6; ++k) {
         scene.run(1);
