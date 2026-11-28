@@ -127,6 +127,8 @@ std::vector<Particle> FallingEmbers::sprites() const {
     for (std::size_t i = 0; i < m_live; ++i) {
         const Ember& ember = live(i);
         Particle sprite;
+        // **Coney's stand-in**: a camera-facing square kSize across at the ember, where the original hands its batch
+        // the identity matrix scaled by kSize, a card fixed in the world (docs/research/particles.md#embers).
         sprite.position = ember.position;
         sprite.size = kSize;
         sprite.colour = 0xFFFFFF00U | ember.alpha;
