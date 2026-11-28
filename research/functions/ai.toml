@@ -2381,6 +2381,16 @@ coney = "src/ai/move_action.h:MoveAction::jumpLeg"
 status = "legacy"
 
 [[function]]
+address = 0x0029be58
+name = "Brain_CanSeeLiving"
+page = "ai-brain-types.md#think-player"
+kind = "helper"
+role = "the near-enemy scan's filter: not dead, not knocked out and a threat to the scanner"
+level = "confirmed-code"
+coney = "src/ai/player_brain.cpp:canSeeLiving"
+status = "compared"
+
+[[function]]
 address = 0x0029bf98
 name = "Filter_IsThreatTo"
 page = "ai-code.md#human-filters"
@@ -2403,6 +2413,26 @@ issue = 1011
 what = "a civilian passes only of ped type 3 (+0x26c) with +0x21c set and not grabbed from the rear: Coney refuses every civilian"
 relation = "stand-in"
 issue = 1011
+
+[[function]]
+address = 0x0029c7e8
+name = "Humans_ListNearVisible"
+page = "ai-brain-types.md#think-player"
+kind = "helper"
+role = "the humans within the radius (the nearest 16) that pass a filter and are in line of sight"
+level = "confirmed-code"
+coney = "src/ai/player_brain.cpp:livingThreatsNear"
+status = "compared"
+
+[[function]]
+address = 0x0029ca28
+name = "Humans_ListSeen"
+page = "ai-brain-types.md#think-player"
+kind = "helper"
+role = "the same, those within 3 m or in the scanner's field of view and in line of sight"
+level = "confirmed-code"
+coney = "src/ai/player_brain.cpp:livingThreatsNear"
+status = "compared"
 
 [[function]]
 address = 0x0029ce98
@@ -6727,7 +6757,7 @@ status = "legacy"
 [[function]]
 address = 0x0041c338
 name = "WarChief_CheckCrewInRange"
-page = "ai-gangs.md#warrior-range-flag"
+page = "ai/index.md#warriors-functions"
 role = "whether the war chief's nearest other crew member is within 50 m; the out-of-range byte game state `+0x414` + player, and the chief's `range` or `range2` line unless quiet or forced"
 level = "confirmed-code"
 coney = "src/ai/player_brain.h:checkCrewInRange"
