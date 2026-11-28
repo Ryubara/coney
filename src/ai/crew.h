@@ -116,7 +116,8 @@ class FollowPlayerGoal final : public Goal {
   private:
     // Whether it fights for the leader this update (`0x002de650`).
     [[nodiscard]] bool fightMode(const Brain& brain) const;
-    // The fight mode's update: a target, then the turn or the move to it.
+    // The fight mode's update: a target, the fight stance, then the turn to it or the back-off from it.
+    // @orig 0x002de7c0 FollowPlayerGoal_Process (unknown)
     void fight(Brain& brain, Brain& leader);
 
     ScriptServices* m_services;

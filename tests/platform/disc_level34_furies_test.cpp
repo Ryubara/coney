@@ -159,6 +159,7 @@ bool aWarriorFights(const coney::platform::PlayLevelMode& play, const std::vecto
 
 TEST_CASE("the disc's level34 checkpoint 5: the Furies hit no Warrior until the park script turns them",
           "[disc][story][level34]") {
+    // Expected: scripting.md#level34-fixes, confirmed (runtime) (item 14)
     std::optional<coney::io::Wad> wad = coney::test::openDisc();
     if (!wad) {
         SKIP("CONEY_DISC is not set: no disc to check");

@@ -364,9 +364,9 @@ ranges (brain `+0x13c`, `+0x140`), *r* the human's capsule radius, *reach* the a
 
 | Caller | Band (near to far) | Limit | In Coney |
 | --- | --- | --- | --- |
-| `FightGoal_TryGrab` `0x002b3360`, the grab's step in beside a man held from behind; and the heavy object's step into the kind's reach | 2*r* to max(*reach*, 2*r* + 0.1 m) | 1500 ms | the step in, since 2026-11-28; the heavy object's rules are not built |
+| `FightGoal_TryGrab` `0x002b3360`, the grab's step in beside a man held from behind; and the heavy object's step into the kind's reach | 2*r* to max(*reach*, 2*r* + 0.1 m) | 1500 ms | the step in is ported; the heavy object's rules are not built |
 | `FightGoal_TryGrab`, a strike on a downed man (kinds 12, 13) that a friend holds down | 0.6 × *near* to that + 1 m | 1500 ms | not built |
-| `FollowPlayerGoal_Process` `0x002de7c0`, fight mode, the target within the range | range + 0.5 m to range + 1 m (a back-off) | 3000 ms | since 2026-11-28 ([fight mode](ai-gangs.md#warrior-follow)) |
+| `FollowPlayerGoal_Process` `0x002de7c0`, fight mode, the target within the range | range + 0.5 m to range + 1 m (a back-off) | 3000 ms | ported ([fight mode](ai-gangs.md#warrior-follow)) |
 | `FollowAndAttackGoal_Process` `0x002bc198`, a target that cannot be chased or after a failed move, out of sight or 30 % of the time | *d* + 5 m to *d* + 6 m (a back-off) | 3000 ms | a plain move to 0.9 × *far*; the other 70 % shuffle (`ShuffleAction`, 2000 ms) is not built |
 | `FollowAndAttackGoal_Process`, armed (a throwable or a kind 4 or 6 object in hand), out of sight, the target not chasable | *d* + 5 to *d* + 6 m when he stands higher, else *near* to *far* | 2000 ms | not built |
 | `BigBrawlerGoal_Process` `0x002e8f78`, engage: the man he was after has his actions blocked | *near* to *near* + 1 m, then sound 15 (`PlaySoundAction`) and a 1000 ms wait | 2000 ms | a plain move to *near*, 1000 ms |
@@ -1120,7 +1120,7 @@ humans than points, else `0x00299b50`), then up to 5 passes swap pairs whose pat
   boss-fight disc test lost the fight); "in a standing reaction" is a reaction goal on top and "up" is
   `Brain::fightable`; the band and the directions are across the ground; a tie between two free sides goes by the
   brain's handle; the stance is left when the fight goal ends, where the original's next goal leaves it; the callers
-  [listed above](#move-melee-callers) that are not yet ported still use the plain move to one distance. EngageEnemy's
+  [listed above](#move-melee-callers) whose band is not ported use the plain move to one distance. EngageEnemy's
   stop turns the human to its target with the 0.3 s body turn (`Human::turnToFace`), not with the move. Only a pad's
   human faces its target every update. Before (found 2026-10-11) the stance faced the target, so a move that had to turn
   first asked for speed 0 for good: `level5`'s Vargas, sent to his flag by his BigBrawler with the player beside him,
