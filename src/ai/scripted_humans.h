@@ -219,7 +219,7 @@ class ScriptedHumans final : public script::HumanBindingHost {
     // no brain has the handle.
     void onBrain(double handle, const std::function<void(Brain&)>& body);
     // The arrest's harmony tally for a cuffed `brain` (Human_Arrest's last step).
-    // @coney-only setArrested()'s last step split out; its @orig 0x0022ec18 is at setArrested()
+    // @coney-only setArrested()'s last step split out (Human_Arrest); its tag is at setArrested()
     void countArrestHarmony(const Brain& brain) const;
     // The rage meter as runRageHandlers() last saw it on one human.
     struct RageSeen {
