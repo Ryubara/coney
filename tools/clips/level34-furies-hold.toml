@@ -1,0 +1,11 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level34 checkpoint 5, the park. The input
+# script skips the park scene and then leaves the pad alone, so the player stands while the Furies turn on the crew
+# (`P3.FuryTimeout`) and come at him. For a change to how the AI Warriors under the follow command meet them: the
+# follow goal's fight mode turns to a Fury beyond the melee range and backs off from one within it
+# (docs/research/scripting.md#level34-fixes item 16, docs/research/ai-gangs.md#warrior-follow).
+description = "level34 checkpoint 5: the AI Warriors under follow meet the Furies coming at the standing player"
+level = "level34"
+input = "tools/clips/level34-furies-hold.txt"
+checkpoint = 5
+start_frame = 330
+seconds = 10
