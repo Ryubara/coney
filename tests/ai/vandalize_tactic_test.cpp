@@ -15,6 +15,8 @@
 #include "ai/gangs.h"
 #include "ai/goal.h"
 #include "ai/smash_goals.h"
+#include "human/human.h"
+#include "human/victim.h"
 #include "scripting/story_bindings.h"
 #include "support/ai_fixtures.h"
 #include "support/fake_items.h"
@@ -213,4 +215,48 @@ TEST_CASE("a looter fetches a carried object of the zone, and leaves one beyond 
     REQUIRE(destroy != nullptr);
     CHECK_FALSE(destroy->target().has_value());
     CHECK(alone.findGoal(GoalType::DestroyItem) == nullptr);
+}
+
+TEST_CASE("a looter hit by a fellow looter's object answers 5 but does not fight him", "[ai][vandalize][object-hit]") {
+    // Expected: ai-code.md#t2-vandalize, confirmed (code), and run r-20261128-level34-looters-friend-hits: a looter's
+    // object on a fellow looter is dealt negated with event 1's flag +0x11 at 0 (ThrownObject_HitHuman 0x00392b88);
+    // VandalizeTactic_OnEvent (0x0031eaf0) still fires 5, but VandalizeTactic_OnDamage (0x0031e620) does nothing for
+    // a hit whose flag is 0, so P1.DoneLooting sends the gang away with no fight.
+    AiScene scene;
+    Brain& looter = scene.add(Vec3{20.0F, 20.0F, 0.0F}, 0.0F);
+    Brain& fellow = scene.add(Vec3{22.0F, 20.0F, 0.0F}, 0.0F);
+    FakeItems items;
+    items.add(600, Vec3{20.0F, 30.0F, 0.0F});
+    static_cast<void>(startLooters(scene, items, {&looter, &fellow}));
+    scene.run(2);
+    const int healthBefore = looter.human().fighter().health().value();
+
+    // The hit as the play mode reports it: the thrower named, the damage negated and the flag off.
+    scene.brains.objectHit(looter.human(), &fellow.human(), -80, false);
+    scene.run(1);
+    CHECK(codes(scene) == std::vector<int>{coney::ai::kTacDamage});
+    CHECK(looter.findGoal(GoalType::Fight) == nullptr);
+    CHECK_FALSE(std::ranges::contains(looter.enemies(), &fellow));
+    CHECK(looter.human().fighter().health().value() == healthBefore);
+}
+
+TEST_CASE("a looter's object hit by a stranger names the thrower and is answered once", "[ai][vandalize][object-hit]") {
+    // Expected: ai-code.md#t2-vandalize, confirmed (code): event 1 with the flag set from the thrower; the health the
+    // hit takes is not reported a second time. A stranger stands nearer than the thrower, so a fall reported without
+    // the thrower would name him instead.
+    AiScene scene;
+    Brain& looter = scene.add(Vec3{20.0F, 20.0F, 0.0F}, 0.0F);
+    Brain& bystander = scene.add(Vec3{22.0F, 20.0F, 0.0F}, 0.0F);
+    FakeItems items;
+    items.add(600, Vec3{20.0F, 30.0F, 0.0F});
+    static_cast<void>(startLooters(scene, items, {&looter}));
+    scene.run(2);
+
+    scene.brains.objectHit(looter.human(), &scene.player().human(), 80, true);
+    looter.human().takeHit(coney::human::IncomingHit{.damage = 80, .attacker = scene.player().human().position()});
+    scene.run(2);
+    const std::vector<int> after = codes(scene);
+    CHECK(std::ranges::count(after, coney::ai::kTacDamage) == 1);
+    CHECK(std::ranges::contains(looter.enemies(), &scene.player()));
+    CHECK_FALSE(std::ranges::contains(looter.enemies(), &bystander));
 }

@@ -202,6 +202,10 @@ void Brains::noteDamage() {
     }
 }
 
+// Stub for the test commit: an object's hit is not reported yet.
+void Brains::objectHit(const human::Human& /*victim*/, const human::Human* /*attacker*/, int /*damage*/,
+                       bool /*hurt*/) {}
+
 void Brains::reportDamage() {
     for (const std::unique_ptr<Brain>& brain : m_brains) {
         const int health = healthSeen(brain->human());

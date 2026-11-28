@@ -94,6 +94,13 @@ class Brains {
     /// docs/research/characters-ground.md#out-of-world) and gives no attacker.
     /// @orig 0x00293b28 Brains_Update (unknown)
     void update();
+    /// An object's hit on `victim` (a thrown object, docs/research/combat-throws.md#object-hits) from `attacker`, its
+    /// thrower or holder (null for none), with the `damage` and `hurt` flag combat::objectHitDamage() decided: at the
+    /// brains' next report event 1 about the attacker goes to the victim, its value the damage and its flag `+0x11`
+    /// `hurt`, whatever health the hit takes (a friend's negated hit takes none). The health a hurting hit takes is
+    /// then not reported again as a fall (reportDamage()). Nothing for a victim with no brain here.
+    /// @coney-only stand-in for Human_DealDamage's event 1, which the original sends at the hit itself
+    void objectHit(const human::Human& victim, const human::Human* attacker, int damage, bool hurt);
     /// What human::Humans runs at the brains' place: update().
     /// @coney-only glue between Coney's humans' step and the brains
     [[nodiscard]] human::Humans::BrainsHook hook();
@@ -171,6 +178,21 @@ class Brains {
     // The humans with a brain here whose slot (human::Human::brainSlot()) another table holds; empty unless a human has
     // brains in two tables at once. Every other human with a brain here holds the slot of his first one.
     std::vector<const human::Human*> m_unlinked;
+    // An object's hit waiting for the next report (objectHit()), and the health such hits have accounted for that a
+    // fall has not used up yet, by brain.
+    struct ObjectHitReport {
+        Brain* victim = nullptr;
+        Brain* attacker = nullptr;
+        int damage = 0;
+        bool hurt = true;
+    };
+    struct ObjectHitHealth {
+        const Brain* victim = nullptr;
+        int health = 0;
+        int reportsLeft = 0;
+    };
+    std::vector<ObjectHitReport> m_objectHits;
+    std::vector<ObjectHitHealth> m_objectHitHealth;
     std::uint64_t m_steps = 0;
     std::uint32_t m_variation = 0;
     RoutePlanner* m_planner = nullptr;

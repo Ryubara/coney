@@ -81,11 +81,24 @@ struct RayContact {
     anim::Vec3 normal{0.0F, 0.0F, 1.0F};
     bool body = false;
     std::uint8_t material = 0;
+    double human = 0; ///< The human whose body it was, by script handle; 0 for none.
 };
 
 /// The test a loose object's move asks for: the first surface along the ray from `origin` in the unit direction
 /// `direction`, at most `length` away; nothing for none.
 using RayTest = std::function<std::optional<RayContact>(anim::Vec3 origin, anim::Vec3 direction, float length)>;
+
+/// The test of a loose object's move against the humans' bodies: the first one along the ray as for a RayTest, its
+/// handle in RayContact::human, skipping the human `passes` (0 for none) whom the object flies through.
+using HumanTest =
+    std::function<std::optional<RayContact>(anim::Vec3 origin, anim::Vec3 direction, float length, double passes)>;
+
+/// The ray from `origin` along the unit `direction`, at most `length` long, against an upright capsule standing on
+/// `feet` of `radius` and whole `height` (its caps inside it): where it first meets its surface from outside, with the
+/// surface's normal there; nothing when it misses, or starts inside (an object already in that body).
+/// @coney-only stand-in for a human's body in a loose object's sweep (docs/research/objects.md#throws)
+[[nodiscard]] std::optional<RayContact> rayUprightCapsule(anim::Vec3 origin, anim::Vec3 direction, float length,
+                                                          anim::Vec3 feet, float radius, float height);
 
 /// One loose object's motion state, as the world object keeps it (`+0x54` flags among it).
 struct LooseObject {
@@ -115,7 +128,11 @@ struct LooseObject {
     anim::Vec3 contactVector;
     /// `+0x13c`, the level impacts so far (**Coney's stand-in**: counted per flight, not per object).
     int impacts = 0;
-    double thrower = 0;                ///< `+0x11c`, the last holder: who threw it; 0 for none.
+    double thrower = 0; ///< `+0x11c`, the last holder: who threw it; 0 for none.
+    /// The human whose body its moves pass through: its thrower as it leaves his hand, then the last human it met
+    /// (**Coney stand-in**: the original's shared body group and the body call after a human's contact are not
+    /// traced); 0 for none.
+    double passesHuman = 0;
     std::uint8_t counter = 0xff;       ///< `+0x10d`, its hits left (`0xff` never wears).
     std::uint8_t secondCounter = 0xff; ///< `+0x10e`, the hits a flying or held object spends first.
     /// Set by the contact that wore a counter to 0: the object broke there, at `breakPoint` on a surface of
@@ -135,6 +152,14 @@ struct LooseImpact {
     RayContact contact;
     float speed = 0.0F; ///< The object's speed as it met the surface, m/s.
     int index = 0;      ///< `n`: the level impacts before this one.
+};
+
+/// A flight's contact with a human's body (`WorldObject_OnContact` hands it to `ThrownObject_HitHuman`): whom, where,
+/// and how fast the object was moving. It is reported before the break test of the same contact.
+struct LooseHumanHit {
+    double human = 0;
+    anim::Vec3 point;
+    float speed = 0.0F; ///< m/s.
 };
 
 /// The loose objects in flight, by handle. Stepped once per fixed 1/30 s step; an object that comes to rest leaves.
@@ -199,10 +224,16 @@ class LooseObjects {
     /// rest are reported to `rested` (may be empty) with their final state and leave; objects a contact broke
     /// (LooseObject::broken) are reported to `broke` (may be empty) and leave too: their class's break is the
     /// caller's. Each level contact that did not break its object is reported to `impacted` (may be empty) for its
-    /// sound.
+    /// sound. Each move also meets the humans' bodies through `humans` (may be empty), the nearer of a body and the
+    /// level taken; a human's contact wears the object as any other, is reported to `humanHit` (may be empty) with the
+    /// counters it left (the hit is the caller's: combat::objectHitDamage()), then breaks the object when it wore out
+    /// and otherwise bounces it off him.
+    /// @coney-only Coney's stepping of the objects in flight, which the original's task wheel and physics step do
     void step(const RayTest& ray, const std::function<void(double, const LooseObject&)>& rested = {},
               const std::function<void(double, const LooseObject&)>& broke = {},
-              const std::function<void(double, const LooseObject&, const LooseImpact&)>& impacted = {});
+              const std::function<void(double, const LooseObject&, const LooseImpact&)>& impacted = {},
+              const HumanTest& humans = {},
+              const std::function<void(double, const LooseObject&, const LooseHumanHit&)>& humanHit = {});
 
     /// The object `handle` in flight; null when it is not.
     [[nodiscard]] const LooseObject* find(double handle) const;

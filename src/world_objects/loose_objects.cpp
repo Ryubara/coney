@@ -91,6 +91,12 @@ bool SettleTurn::tick() {
 
 anim::Quat SettleTurn::rotation() const { return anim::slerp(start, end, t); }
 
+// Stub for the test commit: no body is met yet.
+std::optional<RayContact> rayUprightCapsule(anim::Vec3 /*origin*/, anim::Vec3 /*direction*/, float /*length*/,
+                                            anim::Vec3 /*feet*/, float /*radius*/, float /*height*/) {
+    return std::nullopt;
+}
+
 LooseShape LooseShape::of(const ObjectType& type) {
     LooseShape shape;
     shape.centre = anim::Vec3{type.bodyCentre[0], type.bodyCentre[1], type.bodyCentre[2]};
@@ -153,7 +159,9 @@ void LooseObjects::start(double handle, anim::Vec3 position, anim::Quat rotation
 
 void LooseObjects::step(const RayTest& ray, const std::function<void(double, const LooseObject&)>& rested,
                         const std::function<void(double, const LooseObject&)>& broke,
-                        const std::function<void(double, const LooseObject&, const LooseImpact&)>& impacted) {
+                        const std::function<void(double, const LooseObject&, const LooseImpact&)>& impacted,
+                        const HumanTest& /*humans*/,
+                        const std::function<void(double, const LooseObject&, const LooseHumanHit&)>& /*humanHit*/) {
     // The objects' updates first (the wheel), then the physics step's settle ticks, as one 1/30 s step holds them.
     for (auto& [handle, object] : m_objects) {
         if (object.airborne) {

@@ -216,6 +216,7 @@ add_executable(coney_tests
     platform/disc_level5_fights_test.cpp
     platform/disc_level34_furies_test.cpp
     platform/disc_level34_looters_test.cpp
+    platform/disc_level34_object_hit_test.cpp
     platform/disc_level34_molotov_test.cpp
     platform/disc_level99_audio_test.cpp
     platform/disc_level99_heap_test.cpp
@@ -511,6 +512,7 @@ target_sources(coney_tests PRIVATE
     combat/tackled_test.cpp
     combat/lock_on_test.cpp
     combat/meters_test.cpp
+    combat/object_hits_test.cpp
     combat/player_combat_test.cpp
     combat/rage_awards_test.cpp
     combat/rage_enter_test.cpp

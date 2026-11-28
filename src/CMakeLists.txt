@@ -506,6 +506,7 @@ target_sources(coney_core PRIVATE
     combat/tackled.cpp
     combat/lock_on.cpp
     combat/meters.cpp
+    combat/object_hits.cpp
     combat/player_combat.cpp
     combat/rage_awards.cpp
     combat/revive.cpp

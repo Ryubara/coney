@@ -154,13 +154,16 @@ inline constexpr int kEventDown = 18;
 inline constexpr int kEventPutDown = 0x15;
 
 /// One event to a human: its id, the other human it is about (null for none) and a value; for violence (`0x14`, a
-/// help call among them) the victim who called (`+0x24`) and the new-enemy flag (`+0x0c`).
+/// help call among them) the victim who called (`+0x24`) and the new-enemy flag (`+0x0c`); for a hit (event 1) whether
+/// it hurts (`+0x11`, `Human_DealDamage`'s fifth argument: false for an object's hit on a friend of its thrower or
+/// holder, docs/research/combat-throws.md#object-hits).
 struct BrainEvent {
     int id = 0;
     Brain* other = nullptr;
     int value = 0;
     Brain* victim = nullptr;
     bool newEnemy = false;
+    bool hurt = true;
 };
 
 /// The default hearing ranges, metres: noises (`+0x134`) and allies calling for help (`+0x138`)
