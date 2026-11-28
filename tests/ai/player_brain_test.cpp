@@ -87,6 +87,8 @@ TEST_CASE("a player's near-enemy scan lists the hostiles within 7.5 m he can see
     Brain& down = scene.add(Vec3{41.0F, 43.0F, 0.0F}, 180.0F);   // knocked out
     Brain& friendly = scene.add(Vec3{39.0F, 44.0F, 0.0F}, 0.0F); // no enemy gang
     makeSides(scene, {&ahead, &behind, &far, &down});
+    // His brain's services are the scene's, as a level's scripted brains give them, so his handlers are seen.
+    scene.player().setServices(&scene.services);
     down.human().fighter().health().set(0);
     friendly.setThreatResponse(0);
 
@@ -153,6 +155,7 @@ TEST_CASE("a war chief's crew range check: within 50 m in range, beyond it out o
     gangs.addMember(warriors, scene.player());
     CHECK(coney::ai::checkCrewInRange(scene.player(), false, false) == CrewRange::Unchecked);
     gangs.addMember(warriors, member);
+    scene.player().setServices(&scene.services); // his lines go through his brain's services
     CHECK(coney::ai::checkCrewInRange(scene.player(), false, false) == CrewRange::InRange);
     CHECK(scene.services.said.empty());
     // Not a war chief: an AI member's check does nothing.
@@ -182,6 +185,7 @@ TEST_CASE("a war chief's update refreshes the crew's out-of-range flag every 40 
     const int warriors = gangs.create(0, "Warriors");
     gangs.addMember(warriors, scene.player());
     gangs.addMember(warriors, member);
+    scene.player().setServices(&scene.services);
     bool outOfRange = false;
     // Checked only on an update whose count is a multiple of 40.
     while (scene.player().updates() % coney::ai::kCrewRangeUpdates != coney::ai::kCrewRangeUpdates - 1) {
