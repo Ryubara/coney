@@ -30,8 +30,8 @@ relation = "not-ported"
 issue = 664
 
 [[function.gaps]]
-what = "fire, mini-games, special states, workouts, muggings, tags and tackle holds are not modelled to end (stand-ins)"
-relation = "stand-in"
+what = "the ends of a mini-game, a special state, a workout, a mugging, a tag and a tackle hold are not ported (fire is not modelled to put out)"
+relation = "not-ported"
 issue = 1718
 
 [[function.gaps]]

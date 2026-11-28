@@ -71,11 +71,11 @@ void Human::setNormalMode(bool full) {
     if (m_fighter.player()) {
         setRageMode(false);
     }
-    // Coney stand-in: no fire or mini-game is modelled, so there is none to end. A throw's aim is cancelled.
+    // Coney stand-in: no fire is modelled to put out. Not ported (#1718): a mini-game ended. The throw aim ends.
     setThrowAiming(false);
     // Not ported (#1718): the glow colour (+0x644) zeroed, as no Coney human has one.
-    // The pair and down states: a pair is broken only in full; a wound ends. Coney stand-in: no mini-game, special
-    // state, workout, mugging, tag or tackle hold is modelled here to end.
+    // The pair and down states: a pair is broken only in full; a wound ends. Not ported (#1718): the ends of a
+    // mini-game, a special state, a workout, a mugging, a tag and a tackle hold (some are modelled outside the human).
     if (full) {
         breakPair();
     }
