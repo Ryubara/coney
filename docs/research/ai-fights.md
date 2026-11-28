@@ -1223,10 +1223,14 @@ close-by test), the target's gait 0 and the charge armed; the call returned 1 an
 took the stop. Confirmed (runtime) for the not-attackable reason; the close-by reason shares the call by the code above,
 and a scene where an attackable target stands within 3.75 m of an unarmed runner was not staged.
 
-The player's own gait never reads 3 from the pad: run r-20261128-player-pad-gaits (copy `pcsx2-b`, state
-`street-end-run`) held the left stick up for 30 updates at 55, 80, 90 and 93 % (gait 2, 1.63 m/s) and at 96 and 100 %
-(gait 4, 7.80 m/s). So a jogging target is an AI one (a gang fight between AIs, a Warrior's target), and the player sees
-the gait 3 case in fights between AIs, not when he is the target. Confirmed (runtime).
+The player jogs only on his way to a run: run r-20261128-player-pad-gaits (copy `pcsx2-b`, state `street-end-run`)
+held the left stick up for 30 updates at 55, 80, 90 and 93 % (gait 2, 1.63 m/s) and at 96 and 100 % (gait 4, 7.80 m/s),
+so no steady stick gives gait 3; run r-20261128-player-run-start-gait (copy `pcsx2`, the same state) pushed the stick
+fully from a stand and read gait 2 up to the fifth update (2.49-2.84 m/s), gait 3 from the sixth to at least the tenth
+(3.35-5.40 m/s) and gait 4 by the fourteenth (7.29 m/s): the gait word follows the speed, as Coney's `Human::gait`
+does. So a player who breaks into a run beside an unarmed runner is a jogging target for about a third of a second, and
+a steadily jogging target is an AI one (a fleeing human at gait 3, a Warrior keeping up with his leader). Confirmed
+(runtime).
 
 ### The re-target's timing {#runtime-retarget}
 
