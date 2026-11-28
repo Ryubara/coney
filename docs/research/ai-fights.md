@@ -1191,7 +1191,7 @@ with the original running:
   are not built, and an invalid target ends the goal at once instead of a stop first.
 
 Which of these a player can see is the question: each wants a scenario run on both games before it is ported. The
-gait 3 tests and the sight test of step 9 were ported by #1659 ([below](#runtime-engage-sight)).
+gait 3 tests and the sight test of step 9 are the original's ([below](#runtime-engage-sight)).
 
 ## How this was checked
 
