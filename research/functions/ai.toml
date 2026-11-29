@@ -5814,6 +5814,21 @@ coney = "src/ai/crew.h:CrewOrders::chiefTargetInRange"
 status = "legacy"
 
 [[function]]
+address = 0x00303e90
+name = "PlayerBrain_OnEvent"
+page = "ai-brain-types.md#think-player"
+kind = "type 0 event"
+role = "the player's events: 0 the prompt; 0xb, 0xc and 0x14 taken with no other work; the others to the shared handler"
+level = "confirmed-code"
+coney = "src/ai/brain_events.cpp:playerEvent"
+status = "compared"
+
+[[function.gaps]]
+what = "event 0, the prompt (PlayerBrain_OnPrompt, the two-player swap), is not built"
+relation = "not-ported"
+issue = 550
+
+[[function]]
 address = 0x00304608
 name = "GangBrain_Think"
 page = "ai-brain-types.md#think-gang"
