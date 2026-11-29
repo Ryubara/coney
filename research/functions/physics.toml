@@ -183,9 +183,9 @@ coney = "src/human/human.h:Human::meetHumans"
 status = "compared"
 
 [[function.gaps]]
-what = "the box query's bodies are taken in slot order (the step's contact list), not the query's x order, so the first of equal fractions can differ"
+what = "the humans are taken in the query's order (human::sortAsBoxQuery), but humans whose boxes begin at the same x keep the slots' order, where the original's list keeps the order they were last placed in"
 relation = "stand-in"
-issue = 1607
+question = "physics.md#q-equal-min-x"
 
 [[function.gaps]]
 what = "the query's mask also takes the world objects' bodies (shape flag 2, a sprint's gait, the player's number); Coney's walker meets only the humans' capsules here and the objects push after the walls, not sorted with the humans' and the walls' contacts in one pass"

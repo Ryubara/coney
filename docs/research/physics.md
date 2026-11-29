@@ -942,10 +942,10 @@ What differs, each marked in the code:
   both kinds of contact of a pass by fraction together; a capsule already within reach is met at fraction 0 by a move
   that goes further in, which matches the original's start case across the ground ([Unit
   11](physics-bodies.md#u11-start-case)).
-- **Coney's stand-in**: bodies whose boxes begin at the same x keep the slots' order in the list (reversed
-  going back), and one beginning where the walker's does counts as after him, where the original's list keeps the
-  order its bodies were last placed in ([`BodyList_Insert`](physics-bodies.md#u7-insert)), which depends on which
-  moved last; only the humans are in Coney's list, where the original's also holds the objects and cars.
+- **Coney's stand-in** (an open question, below): bodies whose boxes begin at the same x keep the slots' order
+  in the list (reversed going back), and one beginning where the walker's does counts as after him, where the original's
+  list keeps the order its bodies were last placed in ([`BodyList_Insert`](physics-bodies.md#u7-insert)), which depends
+  on which moved last; only the humans are in Coney's list, where the original's also holds the objects and cars.
 - **Coney's choice** (#667): the reach that leaves a human out rests on Coney's slide, where each pass goes only the
   part of the move that is left; the original sweeps the whole slid `V × dt` again on every pass ([Sweeping a
   body](#sweep), confirmed (code)), so its passes can go further than one move, and porting that widens the reach.
@@ -954,6 +954,11 @@ What differs, each marked in the code:
 
 ## Open questions
 
+- **Where humans whose boxes begin at the same x stand in the body list**{#q-equal-min-x}: the list keeps the order
+  its bodies were last placed in (`BodyList_Insert`, `0x003404a8`, after its equals going forward, before them going
+  back), which depends on who moved last and on the objects and cars in it; Coney stands in for it with the slot order
+  ([Coney's implementation](#coneys-implementation)). To test: two humans placed at the same x in PCSX2, the body list
+  walked from `0x00597198` before and after each moves.
 - **Whether the late and missed corner contacts happen in play** ([the units](#units)): looked for at a post, a
   planter, a kerb and a ledge and not seen ([Seen at runtime](physics-kernels.md#u1-runtime)).
 - **Bits and flags the units read but cannot name:** triangle flag bit 3 (`0x8`), which a sphere sweep skips for a
