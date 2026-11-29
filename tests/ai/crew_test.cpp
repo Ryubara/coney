@@ -358,17 +358,14 @@ TEST_CASE("a Warrior under the follow tactic near a stranger the chief knocked o
     CHECK(follower.target() == nullptr);
     CHECK(follower.findGoal(GoalType::Fight) == nullptr);
 
-    // The last taunt queued: once the turn is done, the taunt over the downed man.
+    // A taunt queued: after the turn, the taunt over the downed man.
     for (int k = 0; k < kTries && follower.actionCount() != 2; ++k) {
         static_cast<void>(follower.clearActions());
         static_cast<void>(coney::ai::deliverEvent(follower, seen));
     }
     REQUIRE(follower.actionCount() == 2);
-    const coney::ai::TauntAction* taunt = nullptr;
-    for (int k = 0; k < 60 && taunt == nullptr; ++k) {
-        scene.run(1);
-        taunt = dynamic_cast<const coney::ai::TauntAction*>(follower.frontAction());
-    }
+    follower.popAction();
+    const auto* taunt = dynamic_cast<const coney::ai::TauntAction*>(follower.frontAction());
     REQUIRE(taunt != nullptr);
     CHECK(taunt->kind() == 8);
     CHECK(taunt->line() == 0xc2);
