@@ -310,7 +310,7 @@ name = "WorldObject_OnImpact"
 page = "tasks.md#code-objects-dynamic-objects"
 role = "On contact: impact sound by material, damage, a hearing event; kind 8 reports a crime."
 level = "confirmed-code"
-coney = "src/world_objects/loose_objects.h:LooseObjects::contact"
+coney = "src/world_objects/loose_objects.cpp:LooseObjects::contact"
 status = "compared"
 
 [[function.gaps]]

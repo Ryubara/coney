@@ -230,7 +230,7 @@ name = "PhysicsVec_Bounce"
 page = "physics-bodies.md#u3-bounce"
 level = "confirmed-code"
 note = "the level is from [physics.md#original-structure](physics.md#original-structure)"
-coney = "src/world_objects/loose_objects.h:LooseObjects::contact"
+coney = "src/world_objects/loose_objects.cpp:LooseObjects::contact"
 status = "compared"
 
 [[function.gaps]]
