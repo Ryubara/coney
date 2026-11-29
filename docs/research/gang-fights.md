@@ -73,8 +73,11 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
    terms) and drops a winner more than **60 m from the chief** (`FollowAndAttackGoal_Process` `0x002bc198`: squared
    distance chief to enemy over 3600 clears the target). Its fight goals last 4000 ms.
 4. **The shared target** (gang `+0x10`) has one writer besides the reset: the Warrior-command dispatcher
-   (`WarriorCommand_Dispatch` `0x0041c4e0`). Every command first clears it (`0x0041c758`). Only an **attack command
-   whose forced argument is still 0** goes on (`0x0041c8d8`): an unforced one (the player's menu, or a script's
+   (`WarriorCommand_Dispatch` `0x0041c4e0`). Every command that gets past the refusals and is no repeat of the command
+   in force clears it first (`0x0041c758`); a refused one or a repeat returns before that and leaves it as it was
+   ([Warrior commands](ai-gangs.md#warrior-commands) steps 1 and 2; confirmed (code): step 1's tests and the range check
+   at `0x0041c608` and `0x0041c740` branch to the exit `0x0041cbe0`, the repeat ends at `0x0041c71c`). Only an **attack
+   command whose forced argument is still 0** goes on (`0x0041c8d8`): an unforced one (the player's menu, or a script's
    unforced call) while the chief is not quiet ([Warrior commands](ai-gangs.md#warrior-commands) step 2). Then,
    confirmed (code) at `0x0041c8e0`-`0x0041c9a4`:
    - **The chief is locked on** (`Human_IsLocked` `0x00227c88`, state flags `0x8` and `0x4`, called at `0x0041c8e0`):
@@ -378,7 +381,7 @@ Coney's state from reading `repo:src/ai/` (2026-10-12); each item names the rule
    (`+0x284`), which `WarriorCommand_Dispatch` takes only when the chief is not locked on (`Human_IsLocked` != 1 at
    `0x0041c8e0`, confirmed (code)); a chief locked onto no target, a friendly one or one who is not an AI sets no
    shared target there ([targets](#targets) rule 4). Coney also reads the chief's lock-on movement target
-   (`Fighter::lockTarget`) where the original reads `Human_IsLocked` and the human's target (`+0xc8`).
+   (`Fighter::lockTarget`) where the original reads `Human_IsLocked` and the human's target (`+0xc8`) (#1754).
 6. **The re-target forces the slot** and does not require the enemy list or validity (Coney's `retargetFromSectors`
    checks both, and its threat test is a stand-in).
 7. **Waiting attackers circle and taunt**: the taunt every 1-2 s is built (2026-10-20: `FightGoal`'s timer, the

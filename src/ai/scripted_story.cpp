@@ -75,9 +75,11 @@ bool isAi(const Brain& brain) { return brain.type() != BrainType::Player; }
 
 // The attack command's shared target (`WarriorCommand_Dispatch`, docs/research/gang-fights.md#targets rule 4): the AI
 // human the chief is locked onto, when not of a friendly gang; null otherwise. The original sets none either when the
-// chief is locked onto no one, a friend or a non-AI. **Coney stand-in**: only when the chief is not locked on does the
-// original fall back to the humans in game state `+0x280` (crime reporter) and `+0x284` (gang caller), not tested for
-// being AI, which Coney does not fill.
+// chief is locked onto no one, a friend or a non-AI. **Coney stand-ins**: Coney reads the chief's lock-on walk target
+// (Fighter::lockTarget()) where the original tests the lock (`Human_IsLocked` `0x00227c88`, called at `0x0041c8e0`)
+// and takes his kept target (`Human_GetTarget` `0x00226e60`, `+0xc8`) (#1754); and only when the chief is not locked
+// on does the original fall back to the humans in game state `+0x280` (crime reporter) and `+0x284` (gang caller), not
+// tested for being AI, which Coney does not fill.
 Brain* chiefsTarget(const Brain& chief) {
     const human::Combatant* locked = chief.human().fighter().lockTarget();
     if (locked == nullptr || chief.peers() == nullptr) {
