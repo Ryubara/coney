@@ -819,7 +819,8 @@ hit](combat-throws.md#bat-knockdown)), and each such contact wears it. In order,
    message `0x1c` to the object, whose `MeleeWeapon_Detach` `0x003fe6b8` clears the holder `+0x18`), then sends the
    object **message 1** with the contact's normal and point, kind −1 and strength 100.
 3. **A melee weapon's message 1** (`MeleeWeapon_Break` `0x003fd600`, from `MeleeWeapon_OnMessage` `0x003fead0`, its
-   only caller): the object flag `0x100000` cleared and `0x200000` set, `+0xd4` = 0.1; two dust clouds at its pose
+   only caller; confirmed (code)): the object flag `0x100000` cleared and `0x200000` set, `+0xd4` = 0.1; two dust
+   clouds at its pose
    (radius 1.75 and 0.75, colours `0x8b7d6964` and `0x8b7d6994`); then pieces by model: `dyn_pan`, `dyn_pot` and
    `dyn_wok` twelve sub-debris pieces at the hit point (sizes 0.15-0.2, life 120, two colours); `dyn_salami` two
    rubble bits; wood splinters for `dyn_bat`, both `dyn_lt_bat_blk`, `dyn_crutch`, `dyn_woodboard`, `dyn_table_kc`,
