@@ -266,13 +266,9 @@ std::vector<bool> nearestSeen(std::span<const SightCandidate> candidates, std::s
 }
 
 int scanEnemies(const Gangs& gangs, Brain& scanner) {
-    // Down or out: the list goes. **Coney stand-in** (#1743): forget() also clears the target, attack slot, sectors
-    // and detour on each, where the original only empties the list.
+    // Down or out: the list goes, and only the list: his target and the rest stay.
     if (down(scanner)) {
-        const std::vector<Brain*> old = scanner.enemies();
-        for (const Brain* enemy : old) {
-            scanner.forget(*enemy);
-        }
+        scanner.clearEnemies();
         return 0;
     }
     const Gang* own = scanner.gang();
@@ -322,11 +318,13 @@ int scanEnemies(const Gangs& gangs, Brain& scanner) {
     if (shared != nullptr && shared != &scanner && validEnemy(scanner, *shared) && !holds(listed, *shared)) {
         later.push_back(KeyedItem<Brain*>{.item = shared, .key = 0.0F});
     }
-    // 3. Old entries not listed: kept while in range, valid, and near or in sight, with their key; the rest dropped.
+    // 3. Old entries not listed: kept while in range, valid, and near or in sight, with their key; the rest lose their
+    // place in the list at once, and nothing else (the target, attack slots, sectors and detour on them stay).
     const float range = sightRangeOf(scanner);
-    std::vector<Brain*> dropped;
+    std::vector<Brain*> remaining;
     for (Brain* enemy : scanner.enemies()) {
         if (holds(listed, *enemy) || holds(later, *enemy)) {
+            remaining.push_back(enemy);
             continue;
         }
         const float distanceSq = scanDistanceSq(scanner, *enemy);
@@ -334,10 +332,10 @@ int scanEnemies(const Gangs& gangs, Brain& scanner) {
                           (distanceSq <= kScanNearRadius * kScanNearRadius || scanner.hasLineOfSight(*enemy));
         if (keep) {
             later.push_back(KeyedItem<Brain*>{.item = enemy, .key = distanceSq});
-        } else {
-            dropped.push_back(enemy);
+            remaining.push_back(enemy);
         }
     }
+    scanner.setEnemies(std::move(remaining));
     // Rays skipped and two of the 17 smallest keys equal: which of them the sort keeps first depends on every entry,
     // so the skipped lines are cast after all, as the original casts every one. (Skipped members are none of the
     // above: the shared target and the old entries are always cast.)
@@ -352,18 +350,10 @@ int scanEnemies(const Gangs& gangs, Brain& scanner) {
         listed.insert(listed.end(), later.begin(), later.end());
     }
     // 4. More than 16: sorted by key with the library's sort (sortByKeyAscending()), the first 16 kept; 16 or fewer
-    // stay in the order filed.
+    // stay in the order filed. An old entry past the 16 keeps his place in the list until the rewrite below.
     if (listed.size() > kScanMaxEnemies) {
         sortByKeyAscending(std::span<KeyedItem<Brain*>>(listed));
-        for (std::size_t k = kScanMaxEnemies; k < listed.size(); ++k) {
-            dropped.push_back(listed[k].item);
-        }
         listed.resize(kScanMaxEnemies);
-    }
-    // The dropped leave the list. **Coney stand-in** (#1743): forget() also clears the scanner's target, attack slot,
-    // sectors and detour for each, where the original only clears his slot of the list.
-    for (const Brain* enemy : dropped) {
-        scanner.forget(*enemy);
     }
     // Each new one, in the list's order, is added and told to the scanner (event 0xb); one a handler deleted
     // meanwhile is passed over.

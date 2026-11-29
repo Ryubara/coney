@@ -872,6 +872,19 @@ Every distance is measured in three dimensions and compared squared (`Vec_DistSq
    `Brain_DefaultOnEvent` `0x00292d80` through `Brain_ClearEnemies` `0x0028f9e8`) and one they added beside them is
    overwritten or cleared.
 
+<span id="scan-target-kept"></span>**What drops the target.** The scan touches only the list: the down case's
+`HandleArray16_Clear`, step 3's `HandleArray16_ClearAt` (`0x004de238`) and the rewrite are its only writes to the
+brain's humans, so the target (brain `+0x124`), the attack slot it holds on him, the sectors and the detour all stay
+when he leaves the list. Confirmed (code) at `0x0028b358`. A fighter keeps attacking a dropped target while his [fight
+goal](#fight-order) lasts; it ends when the target fails `Brain_ValidateEnemy` or holds no slot for him (step 2), is
+beyond 5.5 m (step 4), has no walkable straight line (step 5) or at its deadline (step 9). The Melee goal under it then
+chooses again (`MeleeGoal_Process` `0x002aebf8` calling `Brain_PickBestEnemy` `0x0029f230`), which clears the target
+first (`Brain_SetTarget(brain, 0, 0)` at `0x0029f290`) and takes the best of the enemy list, so the dropped human is no
+longer a candidate. Confirmed (code) at those addresses. A dropped target is often still near: he leaves the list only
+beyond 3 m and out of sight, out of range or invalid, or as the 17th or farther, which in a crowd can be within reach.
+The other goals that call `Brain_PickBestEnemy` (23 of them, the Spectate, Engage and FollowAndDefend goals among them,
+`Brain_SetTarget`'s callers at `0x0028cfe0`) drop it the same way when they choose.
+
 **`Brain_IsThreat(brain, other)`** (`0x00290138`; also `Human_IsThreatTo` `0x00222a48`, which the type
 event handlers call): never himself; a Warrior whose `+0x2e5` is set (hitting back at his chief) and the chief are
 threats to each other; otherwise a threat when the gangs are enemies or both are players.
@@ -1107,36 +1120,36 @@ chance, `+0x37` the pattern-reading threshold ([Power classes](characters-classe
   its kind (`sightRangeOf`, #1043).
 - **The enemy scan** (`repo:src/ai/enemy_scan.h`, [The enemy scan](#enemy-scan)): `scanEnemies` lists the members of the
   enemy gangs in use that it sees (sight range, the shadow's 2 m rule, the spectate test's 1.9 m height limit, the
-  Warriors' threat filter, the near radius of 1.5, 3 or about 5.2 m all round and the view cone beyond it, then the
-  line of sight, every distance in three dimensions), files the gang's shared target with key 0, keeps old entries
-  within the range, valid and near or in sight, sorts past 16 with the original's sort (`coney::sortByKeyAscending`,
-  [The library sort](ai-code.md#library-sort)) and keeps the first 16, tells the scanner of each new one in the list's
-  order as event `0xb` (its script's handler, else its type's; a tactic through `Brain::addEnemy`) and rewrites the
-  list in that order. A gang always
-  seen (`GangSetAlwaysSeen`) skips the spectate test and the sight step, and the spectate test is `Human_MaySpectate`'s
-  (`maySpectate`). `ScanSchedule` runs it every interval (2 s, cops 1 s, × 4 locked on in the stance, or a goal's own)
-  with five scans an update at most, and past 60 brains in gangs five per 60 of them, at most 20 (`crowd::scanTokens`,
-  Coney's own rule: [Crowd rules](../engine/crowd-rules.md#scans)). **Coney stand-ins** (#1011): the spectate test does
-  not pass a scanner whose class role Coney cannot look up (the original always has one), Coney builds no Chase goal
-  (`0x0c`) for `mayStartFight` to find, the investigation count is taken as 0 and the vertical sight modifier is not
-  applied; the gang's chosen target is set only by the crew's unforced attack command, to the AI human the chief is
-  locked onto (`ScriptedStory::startWarriorCommand`, `Gang::setSharedTarget`); the civilians' ped type, the hostile
-  counts, the radar's enemy marks, the detail level's slowdown and the rescan on a gang change are not built. **Coney
-  stand-in** (#1743): a dropped entry is forgotten (`Brain::forget`: the scanner's target, attack slot, sectors and
-  detour on him cleared too), where the original only clears his slot of the list. The rewrite lists every entry
-  again, as the original's does, except a human an event handler deleted during the events (Coney looks the pointer
-  up among the brains, a guard the original lacks: its keyed list holds raw human pointers and it reads each one's
-  handle through them, so a deleted human means reading freed memory there, confirmed (code) at `0x0028b358`; a new
-  brain made at a freed brain's address during the events passes Coney's check). **Coney's order** (#1555): the lines of
-  sight of step 1 are cast nearest first (`nearestSeen`), and once 17 are found none is cast to a member farther than
-  the 17th, unless he is the gang's shared target or the scanner still refers to him (`Brain::refersTo`: his target,
-  enemy list, attack slots, sectors or detour), because whether he is found decides his key or how step 3 or 4 forgets
-  him. With 17 found the list is sorted, so a member farther than the 17th found cannot be among the 16 kept; with
-  fewer, every line is cast. When two of the 17 smallest keys are equal the sort's order among them depends on the whole
-  list, so the skipped lines are cast after all. The list, the `forget` calls and the events are those of casting every
-  line, which the original does (at most 59 other humans in its world; Coney's 32 gangs of 16 slots allow up to 512 a
-  scan, and an engaged crowd of 1000 cast 2,988 a step on average, 713 nearest first, before the rule of 17). The Scout
-  tactic (below) scans its members at their posts.
+  Warriors' threat filter, the near radius of 1.5, 3 or about 5.2 m all round and the view cone beyond it, then the line
+  of sight, every distance in three dimensions), files the gang's shared target with key 0, keeps old entries within the
+  range, valid and near or in sight, sorts past 16 with the original's sort (`coney::sortByKeyAscending`, [The library
+  sort](ai-code.md#library-sort)) and keeps the first 16, tells the scanner of each new one in the list's order as event
+  `0xb` (its script's handler, else its type's; a tactic through `Brain::addEnemy`) and rewrites the list in that order.
+  A gang always seen (`GangSetAlwaysSeen`) skips the spectate test and the sight step, and the spectate test is
+  `Human_MaySpectate`'s (`maySpectate`). `ScanSchedule` runs it every interval (2 s, cops 1 s, × 4 locked on in the
+  stance, or a goal's own) with five scans an update at most, and past 60 brains in gangs five per 60 of them, at most
+  20 (`crowd::scanTokens`, Coney's own rule: [Crowd rules](../engine/crowd-rules.md#scans)). **Coney stand-ins**
+  (#1011): the spectate test does not pass a scanner whose class role Coney cannot look up (the original always has
+  one), Coney builds no Chase goal (`0x0c`) for `mayStartFight` to find, the investigation count is taken as 0 and the
+  vertical sight modifier is not applied; the gang's chosen target is set only by the crew's unforced attack command, to
+  the AI human the chief is locked onto (`ScriptedStory::startWarriorCommand`, `Gang::setSharedTarget`); the civilians'
+  ped type, the hostile counts, the radar's enemy marks, the detail level's slowdown and the rescan on a gang change are
+  not built. A dropped entry only loses his place in the list, as the original's does (an old entry in step 3 at once,
+  one past the 16 at the rewrite; a down scanner's whole list), so the target stays until a goal chooses again ([What
+  drops the target](#scan-target-kept), #1743). The rewrite lists every entry again, as the original's does, except a
+  human an event handler deleted during the events (Coney looks the pointer up among the brains, a guard the original
+  lacks: its keyed list holds raw human pointers and it reads each one's handle through them, so a deleted human means
+  reading freed memory there, confirmed (code) at `0x0028b358`; a new brain made at a freed brain's address during the
+  events passes Coney's check). **Coney's order** (#1555): the lines of sight of step 1 are cast nearest first
+  (`nearestSeen`), and once 17 are found none is cast to a member farther than the 17th, unless he is the gang's shared
+  target or the scanner still refers to him (`Brain::refersTo`: his target, enemy list, attack slots, sectors or
+  detour), because for a listed one whether he is found decides whether step 3 files him (the other fields no longer
+  matter since #1743, and testing them only casts a few more rays). With 17 found the list is sorted, so a member
+  farther than the 17th found cannot be among the 16 kept; with fewer, every line is cast. When two of the 17 smallest
+  keys are equal the sort's order among them depends on the whole list, so the skipped lines are cast after all. The
+  list and the events are those of casting every line, which the original does (at most 59 other humans in its world;
+  Coney's 32 gangs of 16 slots allow up to 512 a scan, and an engaged crowd of 1000 cast 2,988 a step on average, 713
+  nearest first, before the rule of 17). The Scout tactic (below) scans its members at their posts.
 - **Blocking**: `BlockGoal` never produces a block: Coney's block starts only on R1 held in the record's buttons,
   which only a pad writes, so its command 4 does nothing. It turns the human's hit reactions off
   (`Fighter::setHitReactionsOff`, bit `0x800`) from its start until its sixth update with the human free; rolls the
