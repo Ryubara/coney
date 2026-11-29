@@ -212,6 +212,8 @@ gets only state `0x20000`, the style and action 0.
 
 ### Uncuffing {#uncuffing}
 
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
 Triangle by a cuffed human's kind-0 record (`ContextAction_Use`, [Triangle](#triangle), step 4) needs two things:
 the cuffed human is not already being freed (`+0x08` `0x10000`), and nothing stands between the two
 (`0x0021c0a8`, a 0.2 m capsule collision test from the freer to him). The record's user (`+0x18`) becomes the
@@ -293,8 +295,8 @@ is hidden (action `0x15`).
 
 #### The freer's place {#uncuff-pose}
 
-Only the freer moves; the cuffed human stays where he was cuffed, facing the way he faced. Confirmed (code) at
-`0x00260ca8` and `0x002761c8`, and confirmed (runtime) below.
+Only the freer moves; the cuffed human stays where he was cuffed, facing the way he faced. Confirmed (code) at the
+cited addresses, and confirmed (runtime) in the reads below.
 
 - **The steer.** `Uncuff_Start` calls `Attack_SteerToTarget(0.1, freer, cuffed, 325)` (`0x002761c8`), the attacks'
   plain steer (the one without the lead, [the two steers](combat-targets.md#two-steers)). It takes the time as the
