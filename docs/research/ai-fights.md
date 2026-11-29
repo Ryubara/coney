@@ -1099,11 +1099,12 @@ chance, `+0x37` the pattern-reading threshold ([Power classes](characters-classe
   `CfgSetTargetingPoints` / `CfgSetTargetingPointsEx` (read from the scripts' calls), and `Brain_PickBestEnemy` with
   the goals' adjustment (the previous target's 3 points). **Stand-ins**: Coney has no trains, fires,
   muggings, interrogations, tagging or turf-only rule, so those tests pass and those terms give nothing; only the
-  level's static collision blocks a sight ray; a gang's chosen target (`+0x10`) is kept but nothing sets it yet; the
-  down term's `Human_IsKnockedDown` reads the Grounded target state, Coney having no state flag `0x80000`
-  ([q-score-down-flag](#q-score-down-flag)), and the armed term's `Human_IsHoldingObject` counts any world object in
-  hand, whatever its kind, and a weapon's anim set with no object ([q-score-held-object](#q-score-held-object)). The
-  sight range is at least 30 m while the gang is fighting, whatever its kind (`sightRangeOf`, #1043).
+  level's static collision blocks a sight ray; a gang's chosen target (`+0x10`) is set only by the crew's unforced
+  attack command; the down term's `Human_IsKnockedDown` reads the Grounded target state, Coney having no state flag
+  `0x80000` ([q-score-down-flag](#q-score-down-flag)), and the armed term's `Human_IsHoldingObject` counts any world
+  object in hand, whatever its kind, and a weapon's anim set with no object
+  ([q-score-held-object](#q-score-held-object)). The sight range is at least 30 m while the gang is fighting, whatever
+  its kind (`sightRangeOf`, #1043).
 - **The enemy scan** (`repo:src/ai/enemy_scan.h`, [The enemy scan](#enemy-scan)): `scanEnemies` lists the members of the
   enemy gangs in use that it sees (sight range, the shadow's 2 m rule, the spectate test's 1.9 m height limit, the
   Warriors' threat filter, the near radius of 1.5, 3 or about 5.2 m all round and the view cone beyond it, then the
