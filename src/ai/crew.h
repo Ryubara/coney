@@ -78,7 +78,8 @@ inline constexpr float kCrewBackOffNear = 0.5F;
 inline constexpr float kCrewBackOffFar = 1.0F;
 
 /// `GoalFollowPlayer(distance, leader, mode)` (type `0x32`, vtable `0x00541d70`): keeps to the leader's formation.
-/// After a failed walk it waits kCrewFailWait updates. It stands while the leader is within `distance` in 3D (10 m in
+/// After a failed walk it waits kCrewFailWait updates before it follows again (the failure is cleared only then). It
+/// stands while the leader is within `distance` in 3D (10 m in
 /// fight mode) and it can walk to him in a straight line; otherwise it pushes FollowFormationGoal. Then, in fight mode
 /// (a member of its gang has attackers and it is someone's enemy) it keeps a target, else takes the nearest attacker
 /// of the gang within 20 m or the leader's target, takes the fight stance, and at or beyond the far melee range in 3D

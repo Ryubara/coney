@@ -213,12 +213,9 @@ GoalStatus FollowPlayerGoal::process(Brain& brain) {
     if (leader == nullptr || leader->human().outOfWorld()) {
         return GoalStatus::Done;
     }
-    // 1. After a failed walk it waits about a second, then clears the failure.
+    // 1. While the last walk's failure is set it counts the updates.
     if (brain.moveFailure() != MoveFailure::None) {
-        if (++m_failWait >= kCrewFailWait) {
-            m_failWait = 0;
-            brain.setMoveFailure(MoveFailure::None);
-        }
+        ++m_failWait;
     }
     // 2. It stands while the leader is near in 3D (the squared distance against the stand distance squared, so a
     // leader up or down a level counts his height) and in a straight line; otherwise, unless it is waiting, it follows.
@@ -226,8 +223,16 @@ GoalStatus FollowPlayerGoal::process(Brain& brain) {
     const bool fighting = fightMode(brain);
     const float reach = fighting ? kCrewFightFollowDistance : m_distance;
     const bool stands = distanceSquared(brain, *leader) <= reach * reach && canWalkStraightTo(brain, *leader);
-    if (!stands && m_failWait == 0 && brain.pushGoal(std::make_unique<FollowFormationGoal>(kCrewSlotReach))) {
-        return GoalStatus::Again;
+    if (!stands) {
+        // Only on the way to follow, after about a second of waiting, are the failure and the count cleared: a
+        // standing follower keeps its failure.
+        if (m_failWait >= kCrewFailWait) {
+            brain.setMoveFailure(MoveFailure::None);
+            m_failWait = 0;
+        }
+        if (m_failWait == 0 && brain.pushGoal(std::make_unique<FollowFormationGoal>(kCrewSlotReach))) {
+            return GoalStatus::Again;
+        }
     }
     // 3. With actions queued it lets them run; then the fight mode, or the turn of its mode.
     if (brain.actionCount() > 0) {
