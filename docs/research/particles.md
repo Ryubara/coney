@@ -443,7 +443,7 @@ unless a line says otherwise.
 - **On and off**: `ScreenFx_StartLayer` (`0x0018bae0`) for layer 0 makes the rain layer, or hands a running one the
   new settings, and then switches the raindrops on (`Raindrops_Enable`, `0x00183618`); `ScreenFx_EndLayer`
   (`0x0018bd48`) for layer 0 deletes the layer and switches them off (`Raindrops_Disable`, `0x00183628`), as
-  `UnloadLevel` (`0x00160c98`) also does. `StartRain` and `EndRain` act on both views' managers
+  `UnloadLevel` (`0x001607b8`) also does. `StartRain` and `EndRain` act on both views' managers
   (`ScreenFx_StartRain`, `0x0018dda0`, packs each colour table into four bytes `r, g, b, a`; `ScreenFx_EndRain`,
   `0x0018deb0`). The settings are not reset by the switch: they stay until the next `CfgRaindrops`. Confirmed (code).
 - **The settings** (`ScreenFx_SetRaindrops`, `0x0018dd58`, then `Raindrops_Configure`, `0x00183630`): the colour

@@ -424,8 +424,9 @@ NativeFunction makeTermFallingEmbers(const BindingContext& context) {
 
 // The four numbers of the colour table argument `i` as the rain's wrappers read them (field `c` as a number, 0 when
 // missing, through the saturating unsigned conversion), written back into the table as read. Nothing to write back
-// when the argument is not a table (all four 0).
-// @coney-only argument glue: the original's generated wrappers read and write the table through tolua
+// when the argument is not a table (all four 0). Both wrappers' colour steps, shared.
+// @orig 0x00368670 lua_StartRain (unknown)
+// @orig 0x00368550 lua_CfgRaindrops (unknown)
 std::array<std::uint32_t, 4> rainColourArg(std::span<const Value> args, std::size_t i) {
     std::array<std::uint32_t, 4> colour{};
     if (i >= args.size() || args[i].table() == nullptr) {

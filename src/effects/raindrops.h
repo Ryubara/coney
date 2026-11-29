@@ -214,7 +214,8 @@ class Raindrops {
     /// The drops in flight, oldest first.
     [[nodiscard]] const std::vector<RainDrop>& drops() const { return m_drops; }
     /// The drops' sprites, oldest first: each at its blended colour and twice its blended size across, of kSheet;
-    /// a splash sized by its rectangle (Particle::sizeByRect).
+    /// a splash sized by its rectangle (Particle::sizeByRect). Only the rain's part of the particle draw: the
+    /// splash and ripple types' colour, size and blend; the draw itself is the particle renderer's.
     /// @orig 0x0039b020 ParticleTask_Draw (unknown)
     [[nodiscard]] std::vector<Particle> sprites() const;
 
