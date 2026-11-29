@@ -290,6 +290,10 @@ relation = "stand-in"
 issue = 1734
 question = "combat-throws.md#q-held-object-contact"
 
+[[function.gaps]]
+what = "a loose object's contact with a glass pane: Coney's flight meets the panes as part of the level's collision mesh, so the pane test (RayContact::glassPane) never passes in play"
+relation = "stand-in"
+
 [[function]]
 address = 0x00393450
 name = "WorldObject_TakeHit"
@@ -307,6 +311,15 @@ role = "On contact: impact sound by material, damage, a hearing event; kind 8 re
 level = "confirmed-code"
 coney = "src/gamemodes/play_level_simulation.h:PlayLevelSimulation::flyingBreak"
 status = "legacy"
+
+[[function.gaps]]
+what = "compared for LooseObjects::contact (with impactSound and flyingBreak): the own pair's 0.1 for material 86 moving down and the plain-pair fallback are not built, and +0x13c is counted per flight"
+relation = "stand-in"
+
+[[function.gaps]]
+what = "a contact that does not break an object with a last holder: its 0x74 pair, the noise report of the sound's far radius, the break effects while +0x116 is set and the crime reports (kind 4, kind 8)"
+relation = "not-ported"
+issue = 656
 
 [[function]]
 address = 0x00393e20
