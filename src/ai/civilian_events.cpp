@@ -41,27 +41,32 @@ constexpr int kReasonAttack = 1;
 constexpr int kReasonViolence = 2;
 
 // Whether `other` is a friend of `brain` (their gangs, `Brain_IsFriendly`).
+// @coney-only a shorthand for the friendly test the handlers make in place
 bool friendly(const Brain& brain, const Brain& other) { return Gangs::friends(brain.gang(), other.gang()); }
 
 // The squared distance between two brains' humans, in 3D (`Vec_DistSq`).
+// @coney-only a shorthand for the distance the handlers measure in place
 float distanceSquared(const Brain& brain, const Brain& other) {
     const anim::Vec3 offset = anim::subtract(other.human().position(), brain.human().position());
     return anim::dot(offset, offset);
 }
 
 // The top goal's id as the original's numbers it, -1 for none.
+// @coney-only a shorthand for the top goal's type test the handlers make in place
 int topGoalId(const Brain& brain) {
     const Goal* top = brain.topGoal();
     return top == nullptr ? -1 : static_cast<int>(top->type());
 }
 
 // Whether `brain` is a bum (his class role, `CharClass` `+0x11b`, 6 or 7).
+// @coney-only a shorthand for the class test the civilian's handler makes in place
 bool isBum(const Brain& brain) {
     const std::optional<int> role = classRole(brain);
     return role.has_value() && (*role == kBumRole || *role == kBumRoleOther);
 }
 
 // A MoveToUseFlag goal on top is popped before a civilian reacts.
+// @coney-only a shorthand for the pop the civilian's handler makes in place
 void popUseFlag(Brain& brain) {
     if (topGoalId(brain) == static_cast<int>(GoalType::MoveToUseFlag)) {
         brain.popGoal();
@@ -214,6 +219,7 @@ void dealerAttacked(Brain& brain, Brain* attacker) {
 bool freeToFight(Brain& brain) { return !humanIsDownOrDead(brain) && !brain.hasFightGoal(); }
 
 // Pops `brain`'s goals down to the Shopkeeper goal, which the caller has found on the stack.
+// @coney-only a shorthand for the loop the shopkeeper's handlers make in place
 void popToShopkeeper(Brain& brain) {
     while (topGoalId(brain) != static_cast<int>(GoalType::Shopkeeper) && brain.goalCount() > 0) {
         brain.popGoal();

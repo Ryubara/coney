@@ -5875,7 +5875,7 @@ page = "ai-brain-types.md#think-dealer"
 kind = "type 5 event"
 role = "dealers' events: 0 the deal, 1 and 0x10 the hit answer, 0xb and 0x14 taken with no work"
 level = "confirmed-code"
-coney = "src/ai/civilian_events.cpp:dealerEvent"
+coney = "src/ai/civilian_events.h:dealerEvent"
 status = "compared"
 
 [[function.gaps]]

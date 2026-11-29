@@ -464,6 +464,8 @@ the chance (at most 100). Confirmed (code) at the addresses.
 
 ### GoalDealer {#dealer}
 
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
 Type `0x80` (`Goal_Dealer` `0x002c6c88`, constructor `DealerGoal_Init` `0x002c6d90`, vtable `0x00540c90`);
 `level99_lesson2`'s `FlashDealer` (`GoalDealer(dealer, 0, 17, 0, 0, false)`: type 0, range 17 m, run and dirty
 chances 0, no radar icon). The class overrides the dealer type: 426-430 → 0 (flash), 431-435 → 2 (spray paint),
@@ -498,6 +500,8 @@ sets bit `0x200` of his model's flags; meaning not traced), and the kind-4 promp
 to 2.
 
 #### Gestures and lines {#dealer-gestures}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
 
 Every gesture is a **play-anim action** (`DealerGoal_QueueGesture` `0x002c7158` → `PlayAnimAction_Init`
 `0x002fa300`, vtable `0x00542be0`, blend in and out 0.5 s) of an anim id and a **variant**. The action's Start writes
@@ -544,6 +548,8 @@ Confirmed (code) at the addresses cited; the entries from the disc.
 
 #### The icon {#dealer-icon}
 
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
 The icon object's script type is `dyn_icon` (its record holds the pointer at `0x005131e4`: init `0x003e8fa0`, update
 `0x003e92e0`, message `0x003e9470`). Init (`DynIcon_Init`): the type's model, **attached to the human**
 (`Obj_Attach`), update interval 2 ticks, velocity zero, **angular velocity (0, 0, π)**: it turns about the world z
@@ -576,6 +582,8 @@ phase follows the game time; `dyn_cross` and `dyn_cuffs` sit at 2.25 m and the c
 has no blip yet): blip type 2, 4 or 3 with icon 29, 31 or 30 at 0.8 for types 0, 1, 2 ([GUI](gui.md#radar-icons)).
 
 #### Process {#dealer-process}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
 
 `DealerGoal_Process` (`0x002c7fd8`; confirmed (code)), each update, with *d* the nearest player's distance
 (`GameState_FindNearestPlayer` `0x00419ee0`):
@@ -613,6 +621,8 @@ has no blip yet): blip type 2, 4 or 3 with icon 29, 31 or 30 at 0.8 for types 0,
     offered from the greeting on, not only in state 3, while the dealer is idle and the player in range and in sight.
 
 #### Buying {#dealer-buy}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
 
 Triangle at the prompt sends message 0 to the dealer ([Crimes](crimes.md#triangle)); his brain
 (`DealerBrain_OnEvent` `0x00303178`) passes event 0 to the deal (`DealerGoal_OnBuy` `0x002c74d8`) while the top goal
@@ -699,6 +709,8 @@ The run chance is read only when he is attacked.
 
 #### One seller or all {#dealer-attacked}
 
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
 The original keeps the whole reaction **per seller**. Confirmed (code) at the addresses above:
 
 - The state (5), the roll and the reaction goal live in the attacked dealer's own `GoalDealer` and brain.
@@ -722,9 +734,9 @@ flash and weapons sellers on difficulty 2 and up. Chapter 2's first spray seller
 20 s.
 `level99`'s flash dealer has run chance 0, so he always pulls the knife.
 
-**Coney status and fix** (`repo:src/ai/dealer_goal.*`, `repo:src/ai/brain_events.cpp`; checked 2026-10-11):
+**Coney status and fix** (`repo:src/ai/dealer_goal.*`, `repo:src/ai/brain_events.cpp`, `repo:src/ai/civilian_events.h`):
 
-- Coney's dealer handler (`dealerEvent`, `repo:src/ai/civilian_events.h`, since task 1749) takes `0xb` and `0x14` and
+- Coney's dealer handler (`dealerEvent`, `repo:src/ai/civilian_events.h`) takes `0xb` and `0x14` and
   sends event 1 and `0x10` to its `DealerBrain_OnHit`: the Warrior test, the 30 m help call and the `+0x200` count, so
   the dealer gang is no longer made the attacker's enemy. The flight or fight is not built: nothing flees, fights or
   pulls a knife; `GoalDealer` is never told and keeps selling (item 15 below).
@@ -738,7 +750,7 @@ flash and weapons sellers on difficulty 2 and up. Chapter 2's first spray seller
   goal (type `0x81`: the wait, the back-off to 2-4 m, the switchblade or the exit flag), `Brain_Fight` for 15000 ms
   with threat response 2, and `GoalDealer`'s state 5 run to the activity-8 flag once the fight is over.
 - Keep the dealer handler dropping events `0xb` and `0x14`.
-- **The dealer's lines (fixed 2026-10-11, issue 234):** the play mode asked for them (`cash`, `nocash`, a
+- **The dealer's lines (fixed):** the play mode asked for them (`cash`, `nocash`, a
   boss's taunts) with the speaker's handle only, and the game sound said nothing without a voice set, so every one was
   silent. `GameSound::sayCommand` now takes the voice set of the type the level script made the speaker as
   (`HuCreate`, `CfgChar`) when the caller gives none. Checked on `level99`: a purchase says `cash` once
