@@ -312,17 +312,50 @@ TEST_CASE("a soldier wounded drops his target at his think", "[ai][think][spot]"
     CHECK(soldier.target() == nullptr);
 }
 
-TEST_CASE("a player hidden in shadow is spotted only within 2 m, and only from the same ground", "[ai][think][spot]") {
+TEST_CASE("a hidden player is spotted only within 2 m, from the same ground, and off shadow ground only in view",
+          "[ai][think][spot]") {
     // Expected: ai-brain-types.md#spotting, confirmed (code)
     // Expected: ai-fights.md#sight, confirmed (code)
-    coney::test::AiScene scene;
-    scene.player().human().enterHiding();
-    REQUIRE(scene.player().human().hidden());
-    // The player stands off shadow ground (the test floor has none), as do the spotters.
-    Brain& near = scene.add(Vec3{40.0F, 41.5F, 0.0F}, 180.0F);
-    Brain& far = scene.add(Vec3{40.0F, 43.0F, 0.0F}, 180.0F);
-    near.think(1600);
-    far.think(1600);
-    CHECK(near.seesPlayer(0));
-    CHECK_FALSE(far.seesPlayer(0));
+    {
+        coney::test::AiScene scene;
+        scene.player().human().enterHiding();
+        REQUIRE(scene.player().human().hidden());
+        // The player stands off shadow ground (the test floor has none), as do the spotters.
+        Brain& near = scene.add(Vec3{40.0F, 41.5F, 0.0F}, 180.0F);
+        Brain& far = scene.add(Vec3{40.0F, 43.0F, 0.0F}, 180.0F);
+        // Within the 3 m all round, so the sight test asks no field of view; off shadow ground the spot test does.
+        Brain& away = scene.add(Vec3{41.5F, 40.0F, 0.0F}, 270.0F);
+        near.think(1600);
+        far.think(1600);
+        away.think(1600);
+        CHECK(near.seesPlayer(0));
+        CHECK_FALSE(far.seesPlayer(0));
+        CHECK_FALSE(away.seesPlayer(0));
+    }
+    {
+        // A floor whose half below x = 40 is shadow ground; the player hides on it at (39, 40).
+        coney::test::AiScene scene;
+        scene.mesh = coney::test::makeMesh(
+            coney::test::join(coney::test::floorAt(0.0F, 0.0F, 40.0F, 0.0F, 80.0F, 1, coney::raycast::kTriangleShadow),
+                              coney::test::floorAt(0.0F, 40.0F, 80.0F, 0.0F, 80.0F)));
+        scene.brains.setCollision(scene.mesh.get());
+        scene.player().human().place(Vec3{39.0F, 40.0F, 0.0F}, 0.0F);
+        // On the shadow too, facing him, and facing away (on shadow ground no field of view is asked); off it, facing
+        // him, all within 2 m.
+        Brain& facing = scene.add(Vec3{38.0F, 40.0F, 0.0F}, 270.0F);
+        Brain& away = scene.add(Vec3{37.5F, 40.0F, 0.0F}, 90.0F);
+        Brain& offShadow = scene.add(Vec3{40.5F, 40.0F, 0.0F}, 90.0F);
+        scene.run(1);
+        scene.player().human().enterHiding();
+        REQUIRE(scene.player().human().hidden());
+        REQUIRE(scene.player().human().onShadowGround());
+        REQUIRE(facing.human().onShadowGround());
+        REQUIRE_FALSE(offShadow.human().onShadowGround());
+        facing.think(1600);
+        away.think(1600);
+        offShadow.think(1600);
+        CHECK(facing.seesPlayer(0));
+        CHECK(away.seesPlayer(0));
+        CHECK_FALSE(offShadow.seesPlayer(0));
+    }
 }
