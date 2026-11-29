@@ -6300,6 +6300,26 @@ coney = "src/ai/crew.h:WarriorFollowTactic::start"
 status = "legacy"
 
 [[function]]
+address = 0x00311250
+name = "WarriorFollowTactic_OnViolence"
+page = "ai-code.md#t1-warrior-follow"
+kind = "helper"
+role = "`WarriorFollowTactic_OnViolence`: a free member near a busy fighter on the side he picks looks at him 3 s and at 10 % taunts (`0x10`, or `0xc2` over a downed foe), only when a player is the aggressor"
+level = "confirmed-code"
+coney = "src/ai/crew.h:WarriorFollowTactic::onViolence"
+status = "compared"
+
+[[function.gaps]]
+what = "the member saying a line (his human's +0x178 alive) is not tested"
+relation = "stand-in"
+issue = 677
+
+[[function.gaps]]
+what = "the 3 s head look at the man (Brain_LookAtTarget): Coney has no head look"
+relation = "not-ported"
+issue = 1009
+
+[[function]]
 address = 0x00311638
 name = "WarriorFollowTactic_Process"
 page = "ai-code.md#t1-warrior-follow"
@@ -6317,7 +6337,22 @@ kind = "Event"
 role = "`WarriorFollowTactic_OnEvent`: 19 for a member: `FollowPlayer` mode 1; 11 seen by a type-3 brain: the warning line; 20 → OnViolence (consumed); 22 with `+8` = 1 → goals again"
 level = "confirmed-code"
 coney = "src/ai/crew.h:WarriorFollowTactic::event"
-status = "legacy"
+status = "compared"
+
+[[function.gaps]]
+what = "only event 20 needs the event's human (+0x24); 19 asks that the member has a goal and may act, not that he is an AI member of the gang but the leader"
+relation = "stand-in"
+issue = 677
+
+[[function.gaps]]
+what = "19 and 22 are taken where the original passes them on (nothing after the tactic answers them)"
+relation = "stand-in"
+issue = 677
+
+[[function.gaps]]
+what = "event 11 seen by a Warrior: the new enemy's gang's warning line (Gang_SayWarnLine)"
+relation = "not-ported"
+issue = 677
 
 [[function]]
 address = 0x00313400
@@ -6346,6 +6381,25 @@ role = "`HoldTactic_GiveMemberGoal`: pops to the goal base; a re-issued Warrior 
 level = "confirmed-code"
 coney = "src/ai/crew.h:WarriorHoldTactic"
 status = "legacy"
+
+[[function]]
+address = 0x00313d18
+name = "HoldTactic_OnEvent"
+page = "ai-code.md#t1-hold"
+kind = "Event"
+role = "11 seen by a type-3 brain: the warning line; 17 with `+4` = 0, 19 and 22 with `+8` = 1: holds again; 20 → OnViolence (consumed)"
+level = "confirmed-code"
+note = "Coney's hold tactic (`WarriorHoldTactic::event` in src/ai/crew.h) answers 17, 19 and 22 and has not been compared with it"
+
+[[function.gaps]]
+what = "event 20 is not taken, so a holding Warrior's own handler may side in a fight he hears of; its look and taunt (0x00313a00) are not built"
+relation = "not-ported"
+issue = 677
+
+[[function.gaps]]
+what = "event 11 seen by a Warrior: the new enemy's gang's warning line (Gang_SayWarnLine)"
+relation = "not-ported"
+issue = 677
 
 [[function]]
 address = 0x00313e30

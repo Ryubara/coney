@@ -1092,8 +1092,9 @@ A forced dispatch still passes the checks of [Warrior commands](#warrior-command
   free member says an idle line and looks at the chief for 4 s. Otherwise it returns 0: it never ends by itself.
 - **Events** (`0x00311928`): 19 for an AI member (brain type not 0) but the chief: flushed and given `FollowPlayer`
   mode 1; 11 from a Warrior: the gang's warning line (`0x001691a0`, by how many are left and whether the spotter is
-  beyond 12 m); 20 (violence nearby): consumed, and a free member near a busy offender looks at him for 3 s, with a
-  10 % taunt (`0x00311250`); 22 with argument 1: the goals are given again.
+  beyond 12 m); 20 (violence nearby, a help call): taken, so a member's own handler (`0x003063b0`) never fights for
+  it; only with a player as aggressor may a free member look at a busy man on his side 3 s and taunt at 10 %
+  (`0x00311250`, [the row](ai-code.md#t1-warrior-follow)); 22 with argument 1: the goals are given again.
 - Repeating the follow command (unforced, under type `0x12`) calls `0x003114e0`: each AI member but the chief, not
   knocked out or cuffed, holding `FollowPlayer` without `FollowFormation` (`0x33`) also gets `FollowFormation(0.75 m,
   chief, turn-with-leader 0, no time limit)`.
