@@ -62,8 +62,9 @@ bool canWalkStraightTo(const Brain& brain, const Brain& other) {
     return planner == nullptr || planner->lineClear(brain.human().position(), other.human().position());
 }
 
-// The squared distance between the two brains' humans in 3D (x, y and z): the follow goal's range and stand tests.
-// @orig 0x00336ce0 Vec_DistSq (unknown), maths.md#distances
+// The squared distance between the two brains' humans in 3D (x, y and z): the follow goal's range and stand tests
+// (maths.md#distances).
+// @orig 0x00336ce0 Vec_DistSq (unknown)
 float distanceSquared(const Brain& brain, const Brain& other) {
     const anim::Vec3 offset = anim::subtract(other.human().position(), brain.human().position());
     return anim::dot(offset, offset);
