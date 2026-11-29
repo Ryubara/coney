@@ -43,7 +43,8 @@ void Human::revive() {
 }
 
 void Human::heal(bool full) {
-    // Coney stand-in: byte +0x3be, whose reader is not known, is not kept.
+    // Not ported (#1718): byte +0x3be zeroed, the raised capsule that clip events 0x32 and 0x33 switch, which Coney
+    // does not build (docs/research/combat-rage.md#flash).
     if (m_script.wounded) {
         endWounded();
     }
@@ -53,25 +54,28 @@ void Human::heal(bool full) {
         m_script.knockedOut = false;
         m_fighter.setStanceOn(true);
     }
-    // Coney stand-in: state 0x4000000000 is not kept.
+    // Coney stand-in: state 0x4000000000 is not kept, as Coney keeps no state word
+    // (docs/research/characters-script.md#q-state-4000000000).
     combat::Health& health = m_fighter.health();
     const int maximum = health.maximum();
     health.set(full ? maximum : std::min(health.value() + (maximum >> 1), maximum));
     heal();
-    // Not ported: the linked object's release (#1640) and the glow colour (+0x644) zeroed (#1718).
+    // Not ported: the linked object's release (#1640) and the glow colour (+0x644) zeroed, as no Coney human has one
+    // (#1718).
 }
 
 void Human::setNormalMode(bool full) {
-    // Not ported (#1718): a human with a hold flag drops its overlay task.
+    // Not ported (#1718): a human with any hold flag drops a type-5 task on top (Human_DropOverlayTask): Coney's
+    // scripted clip replaces the stack instead of pushing one.
     // Humans_EndAllRage: a player's rage ends; the other players' are the caller's.
     if (m_fighter.player()) {
         setRageMode(false);
     }
-    // Coney stand-in: no fire or mini-game is modelled, so there is none to end. A throw's aim is cancelled.
+    // Coney stand-in: no fire is modelled to put out. Not ported (#1718): a mini-game ended. The throw aim ends.
     setThrowAiming(false);
-    // Not ported (#1718): the glow colour (+0x644) zeroed.
-    // The pair and down states: a pair is broken only in full; a wound ends. Coney stand-in: no mini-game, special
-    // state, workout, mugging, tag or tackle hold is modelled here to end.
+    // Not ported (#1718): the glow colour (+0x644) zeroed, as no Coney human has one.
+    // The pair and down states: a pair is broken only in full; a wound ends. Not ported (#1718): the ends of a
+    // mini-game, a special state, a workout, a mugging, a tag and a tackle hold (some are modelled outside the human).
     if (full) {
         breakPair();
     }
@@ -84,7 +88,23 @@ void Human::setNormalMode(bool full) {
     releaseCarriedProps();
     // The players' slow motion ends (takeSlowMotionReset()).
     m_slowMotionReset = true;
-    // Coney stand-in: in full the airborne bits, the climb's body and a picked object are not kept apart here.
+    if (!full) {
+        return;
+    }
+    // In full, the airborne bits 0x3c00000000 go: a human in the air is marked on the ground with no landing message
+    // (Object_SetGrounded with 0), so his jump ends where he is and no landing plays; the next ground test drops him
+    // again if nothing is under him.
+    if (m_airborne) {
+        m_airborne = false;
+        m_airborneUpdates = 0;
+    }
+    m_jumping = false;
+    // Not ported (#664): the body restored after a climb over (hold flag 0x40, Human_RestoreBodyAfterClimb).
+    // An object being picked up (hold flag 0x4000) is let go (Human_SetObjectTarget with none). Coney stand-in: the
+    // pick-up run stands for the hold flag, as the pick-up holds another bit (#664), and the original's test that the
+    // target is a world object (Object_AsWorldObject) is taken as passed, as a Coney pick-up only targets world
+    // objects. Not ported (#664): the object's unpin and its message 0x1c.
+    m_pickUp.reset();
 }
 
 void Human::setArrested(bool arrested) {
@@ -188,8 +208,9 @@ void Human::startWounded() {
 }
 
 void Human::endWounded() {
-    // No longer wounded: push weight 1 (pushWeight()). Not ported: style 0xd's removal (#990) and body shape
-    // 2's enabling (#1718).
+    // No longer wounded: push weight 1 (pushWeight()). Not ported: style 0xd's removal (#990). Coney stand-in: the
+    // body's capsule switched on again is not kept, as Coney's capsule has no off state
+    // (docs/research/characters-script.md#q-capsule-off).
     m_script.wounded = false;
 }
 

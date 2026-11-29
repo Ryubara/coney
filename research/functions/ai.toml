@@ -1338,7 +1338,12 @@ kind = "helper"
 role = "on an arrest: clears actions, drops the target, pops goals down to goal `0x41`"
 level = "confirmed-code"
 coney = "src/ai/scripted_humans.h:ScriptedHumans::setArrested"
-status = "legacy"
+status = "compared"
+
+[[function.gaps]]
+what = "event 17's other human (the grab partner) is none: the held side keeps no record of its grabber (a stand-in)"
+relation = "stand-in"
+issue = 644
 
 [[function]]
 address = 0x0028cdf8

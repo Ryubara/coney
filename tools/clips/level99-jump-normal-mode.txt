@@ -1,0 +1,9 @@
+# Level99's street from the play mode, for the `level99-jump-normal-mode` clips pair scenario
+# (tools/clips/level99-jump-normal-mode.toml): cross skips the intro scene, Rembrandt runs across the tutorial yard and
+# jumps, and four frames into the jump the full normal mode is set through the developer console's lua command.
+# Frames are 1/30 s from the level's first frame of play.
+70 tap cross
+150 stick left 0 100
+190 tap triangle
+194 console lua "HuSetNormalMode(player, 1)"
+230 stick left 0 0

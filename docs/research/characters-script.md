@@ -304,8 +304,15 @@ quarter of the maximum (rounded toward zero) and body flag `BLOCKHUMANS` off. Th
 Confirmed (code).
 
 `Human_EndWounded` (`0x0022fc00`): state `0x10000` cleared, push weight 1.0, style `0xd` popped when on top (else
-removed), and body shape 2 enabled again (the body's vtable `+0x2c` with 2, then the shape's `+0x1c` with 1), as
-`Human_WakeUp` does. It does not give `BLOCKHUMANS` back. Confirmed (code).
+removed), and the body's capsule switched on again, as `Human_WakeUp` does. It does not give `BLOCKHUMANS` back.
+Confirmed (code).
+
+The capsule: the call is the body's vtable `+0x2c` with 2, then the shape's `+0x1c` with 1. The human body's slot is
+`PhysicsHumanBody_GetShapes` (`0x003420c8`), which ignores its arguments and returns the capsule (`+0x30`); the shape's
+slot is the enable (`0x004f11c8`), which for 1 sets the shape's flags `0x11`, enabled and the previous position reset
+at the next pose ([The flag 0x10 rule](physics-bodies.md#u6-reset)). So "shape 2" is not a third shape: it is the
+capsule. Confirmed (code) at `0x0022fc00` and `0x00230598`. What switches a human's capsule off is not known
+([the open question](#q-capsule-off)).
 
 ### `HuSetConscious` {#set-conscious}
 
@@ -327,7 +334,8 @@ player's gang (the brain's gang `+0x20c` equal to a player's) whose brain is of 
 outside Armies and Rumble levels shows the `dyn_cross` icon over him. It ends by setting `0x40000` whatever the state
 and clearing `0x8000` ([Who sets the bit](combat-reactions.md#knocked-out-bit)).
 
-`Human_WakeUp(h, 0)`, confirmed (code) at `0x00230598`: switches his body's shape 2 back on, removes the `dyn_cross`
+`Human_WakeUp(h, 0)`, confirmed (code) at `0x00230598`: switches his body's capsule back on
+([HuSetWounded](#hu-wounded)), removes the `dyn_cross`
 icon when he has it, pops move style `0x12` (or removes it when it is not on top), clears `0x1c8007`, puts the push
 weight back to 1 and resumes the brain (`Brain_EnableAndResume`). It does not give `BLOCKHUMANS` back.
 
@@ -409,11 +417,16 @@ and under the engine limits preset, every human in reach past 60.
   its own health and wound steps and calls only the body (`Human::heal()`). `HuSetNormalMode` ends the player's
   rage (`ai::ScriptedHumans`), cancels a throw's aim, breaks a pair in full, ends a wound, a grab, the ground and a
   stun, takes a player out of the stance, releases the carried props and ends the slow motion; in full a health at or
-  below the pending damage becomes 1 and the human stands in its idle. An arrest is no longer ended by it. The wound
-  weighs 1e9 (`Human::pushWeight()`) and the arrest no longer ends a grab or rage; the release lets go of the carried
-  props. **Not ported**: the held object's drops (#711), the move styles of the wound and the arrest (#990), the
-  heal's linked object (#1640), the ally's follow after a release (#677), and the heal's glow colour and the normal
-  mode's overlay task, climb body and picked object (#1718).
+  below the pending damage becomes 1, a human in the air is put on the ground with no landing (his jump over), a
+  pick-up under way lets go of its object (`Human::pickingUp()` false at once) and the human stands in its idle. An
+  arrest is no longer ended by it. The wound weighs 1e9 (`Human::pushWeight()`) and the arrest no longer ends a grab
+  or rage; a Warrior's arrest counts harmony event 0 for player 1 when he is of player 1's gang
+  ([Arrest](crimes.md#arrest)); the release lets go of the carried props. **Stand-ins**: the heal's clear of state
+  `0x4000000000` and the wound's end switching the capsule on (Coney keeps neither: [the capsule](#q-capsule-off), [the
+  state](#q-state-4000000000)). **Not ported**: the held object's drops (#711), the move styles of the wound and the
+  arrest (#990), the heal's linked object (#1640), the ally's follow after a release (#677), the normal mode's climb
+  body and the picked object's unpin (#664), and the heal's raised capsule byte, the heal's and the normal mode's glow
+  colour, the normal mode's overlay task and the arrest's cop guard (#1718).
 - **The hub's hold on a human** (`level95`; `src/scripting/hub_bindings.*`, acting through `ai::ScriptedHub`): money,
   death, character class and voice set are read; the scale, name, cuffs, muggable, pedestrian reaction,
   unarrestable, combat mode, gear and tackle block are set. **Workouts** (`HuWorkout`): the enter clip into a loop
@@ -441,6 +454,18 @@ read them yet.
 - Where god mode (`0x10`) is tested: Coney drops the damage and still plays the reaction.
 - What the arrest (state `0x20000`) plays and allows. (Which states `HuIsAlive`'s mask `0x180050000` names is answered
   in [HuIsAlive](#hu-is-alive).)
+
+### What switches a human's capsule off {#q-capsule-off}
+
+`Human_EndWounded` and `Human_WakeUp` switch it on again ([HuSetWounded](#hu-wounded)), and the body is made with it
+on (`IPhysics_CreateHumanBody` `0x0033cc48`); no caller that switches it off has been found. Coney's capsule has no
+off state. Find the callers of the shape enable (`0x004f11c8`) with 0 on a human body's capsule.
+
+### What sets state 0x4000000000 {#q-state-4000000000}
+
+`Human_Heal` clears it, as an anim task's release does ([Animation](formats/animation.md)), and the low-target test
+reads it ([Combat moves](combat-moves.md)); no setter is on a page. Coney keeps no state word, so the heal's clear is a
+stand-in.
 
 ## How this was checked
 

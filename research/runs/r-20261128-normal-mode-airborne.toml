@@ -1,0 +1,35 @@
+version = 1
+id = "r-20261128-normal-mode-airborne"
+date = "2026-11-28"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "3f51574870c4f8f6c38779caf64fe44bc2b246b8268c17d680730001cd96495c"
+
+[who]
+agent = "a909a4a0d4c265ed8"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "breakpoint at Human_ResetForMode's entry during lua HuSetNormalMode(HuGetPlayer(0), 1) on player 1 standing; at the entry his record state word +0x00 was written to 0x400000000 (jumping) and his object flags +0x54 from 0x42005001 to 0x44005001 (airborne, not grounded); at the return address 0x0023a244 both were read"
+
+[values]
+state_low_after = 536870912
+state_high_after = 0
+object_flags_before = 1107316737
+object_flags_written = 1140871169
+object_flags_after = 1107316737
+
+[addresses]
+Human_ResetForMode = 0x002325e0
+Object_SetGrounded = 0x003a21c0

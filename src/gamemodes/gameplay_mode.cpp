@@ -1349,6 +1349,13 @@ void GameplayMode::wireHub() {
     // The gangs' team-ups draw from the game's random numbers, by the gang kinds' `CfgGang` strategies.
     m_brains->gangs().setGameRandom(&m_state.random);
     m_brains->gangs().setStrategies(ai::gangStrategiesFrom(m_recorded));
+    // An arrest counts its harmony event in the player's statistics (docs/research/crimes.md#arrest).
+    m_scripted->humanHost().setStats(&m_state.player.stats);
+    // Its walk of the players' list reads each player's human from the created humans (player index 1 or 2).
+    m_scripted->humanHost().setPlayerHuman([this](int slot) -> std::optional<double> {
+        const HumanCreation* player = m_humans.player(slot + 1);
+        return player != nullptr ? std::optional<double>(player->handle) : std::nullopt;
+    });
 }
 
 // @coney-only Coney's handle lookup (a human, a flag or a spawn record)

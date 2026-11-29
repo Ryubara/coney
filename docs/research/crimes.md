@@ -166,10 +166,11 @@ then sets state `0x20000000`. Confirmed (code) at the cited addresses.
    cleared and `0x20000` (cuffed) set.
 3. Movement style `0x11` is pushed (`Human_PushMoveStyle`, `0x00253ed0`), which puts 320 `ANIM_ARRESTED_IDLE` in
    anim slots 0 and 11 ([Anim slots](characters-animation.md#anim-slots)). The action (record `+0x14`) becomes 0.
-4. `Brain_OnArrested(brain, 1)` (`0x0028c5d8`): the brain's actions are cleared, its target dropped and its goals
-   popped down to a goal of type `0x41` if it has one. Then the human gets **event 17** `{+0x00 the other human of a
-   grab (record +0xc4), +0x04 1}`, which a script handler receives as `(self, other, 1)`
-   (`ScriptHandler_MarshalMessage` case `0x11`, `0x00384ce0`).
+4. `Brain_OnArrested(brain, 1)` (`0x0028c5d8`): the brain's actions are cleared, its target dropped and its goals popped
+   down to and with the topmost goal of type `0x41`; with none on the stack none are popped (`Brain_FindGoal`
+   `0x0028d960` returns the topmost index or -1, and the pops run while that index is at or under the top). Then the
+   human gets **event 17** `{+0x00 the other human of a grab (record +0xc4), +0x04 1}`, which a script handler receives
+   as `(self, other, 1)` (`ScriptHandler_MarshalMessage` case `0x11`, `0x00384ce0`).
 5. Brain `+0x288` = 0.
 6. **The kind-0 record** (`Human_RegisterContextAction`, human vtable `0x0053f088` slot `+0x124`, args kind 0, no
    text) is registered for one of two humans:
@@ -180,8 +181,12 @@ then sets state `0x20000000`. Confirmed (code) at the cited addresses.
    key, it also gets the **`dyn_cuffs` icon** over its head (`Human_ShowOverheadIcon`, `0x002271f0`, handle at human
    `+0x360`; `dyn_p_one` and `dyn_p_two` names become `dyn_play_one` and `dyn_play_two`, with `_euro` when game state
    `+0x120` is set).
-7. For a type-3 brain, the player whose gang it is gets `Stats_AddHarmony(…, player, 0, 1)` (`0x004de250`), a
-   statistics tally, not a HUD call (confirmed (code) at `0x004de250`).
+7. For a type-3 brain, the walk of the players' list (game state `+0x228`, count `+0x224`) stops at the first player
+   whose brain's gang (`+0x20c`) is the cuffed human's, and that player gets `Stats_AddHarmony(…, player, 0, 1)`
+   (`0x004de250`, confirmed (code) at `0x0022ec18`), a statistics tally, not a HUD call (confirmed (code) at
+   `0x004de250`). A Warrior spawned in player 1's crew and cuffed by `HuSetArrested` moved harmony counter 0 from 0 to
+   1, a second call left it at 1, and a pedestrian (brain type 4) cuffed left it too: confirmed (runtime), run
+   r-20261128-arrest-harmony.
 
 **On the HUD**, a cuffed member of the player's gang is listed by the [crew status
 list](hud-functions-parts.md#crew-status) for as long as state `0x20000` holds: his portrait with a pulsing blue badge,
@@ -1296,33 +1301,37 @@ type 5's 1.5 times and the statistic. While he mugs, the HUD's mug meter shows
 
 **The arrest and the uncuffing** (2026-10-07): `HuSetArrested` (`ai::ScriptedHumans::setArrested()`) cuffs the human
 (`Human::setArrested()`: stopped, its fighting ended, 320 looping), resets its brain as `Brain_OnArrested` does
-(actions, target, goals down to a FindEnemy goal), sends it event 17 with 1 and has a friendly AI human say 25
-`arrested`; the release sends event 17 with 0 after the cuffs come off. In gameplay
-(`repo:src/gamemodes/gameplay_uncuff.cpp`) the kind-0 record is a cuffed AI human friendly to player 1 within
-`CfgActionDistance` 0 in plan and 1.5 m of his waist, not being freed: its prompt is `GSTRING.HUD` 2, chosen before the
-action object and hidden while a mash runs, and triangle tries it before the level's own records. The start has the
-freer say 68 and, as `Uncuff_Start` does, clears the cuffed human's steer and steers the freer with the attacks' plain
-steer for 325 (`human::Fighter::steerUncuff()`: 0.1 s, to 325's reach from him, turned by 325's direction, [the freer's
-place](#uncuff-pose)), whose own root turn then faces him; the freer plays 325 after a 0.01 s blend (holding
-`0x2000000`, so the mash's input waits) then loops 329, drops a held weapon of anim set 3 or 4 (a club, an overhead
-one), and is linked with the cuffed human until the outcome (their walks pass through each other and his push weight is
-1e9, `Human::linkedWith()`, `Human::pushWeight()`); it then runs the mash ([above](#uncuffing), `combat::ButtonMash`)
-with his class's byte `+0x08` (`script::warriorMashByte()`, `combat::mashFactor()`); the cuffed human plays 326 paired
-after a 0.01 s blend, then 330, and is not moved. Success: he says 67 and is released (and revived when knocked out and
-revivable), the freer plays 332 and he 333; failure (a quit command, the decay below 0, the cuffed human gone or
-released some other way): 332 and back to 320. A body something else takes before the outcome (a hit) plays 331. Player
-1's [mash meter](hud-functions-parts.md#mash-meter-layout) (`hud::MashMeter`) shows from the press to the outcome,
-filled by the meter over its target, and hides the prompt, the hint box and the scroll-in messages meanwhile. A disc
-test (`[disc][uncuff]`, `repo:tests/platform/disc_level80_test.cpp`) frees Snow and Cowboy at `level80` checkpoint 2 and
-reaches checkpoint 3, and another (`[disc][uncuff][pose]`) checks the freer's distance and heading after the steer
-against the original's numbers [above](#uncuff-pose) (his heading as 325 ends is a `[!mayfail]` case until issue #263,
-[below](#open-questions)) and that the cuffed human does not move; a cuffed friendly AI human wears the `dyn_cuffs` icon
-until his release, which removes whatever icon he wears. **Coney's stand-ins and readings**: friendly is the gangs'
-friendship (`Human_IsFriendly`, `0x00222a90`, is not on the page); event 17's other human is none; the partner is not
-kept (the link stands for the shared body group); after a hit the cuffed human goes back to 320; the cuffs icon stays
-attached over his feet rather than detached where it appeared (he does not move while cuffed). Not built: hint 19, the key
-path, the 0.2 m capsule test, leaving the fight stance and the lock and cancelling a throw's aim as the mash starts,
-players in cuffs, the leaderless gang's follow after a release and `0x00280fd8`.
+(actions, target, goals down to and with the topmost FindEnemy goal, none without one), sends it event 17 with 1 and has
+a friendly AI human say 25 `arrested`; a Warrior (brain type 3) cuffed counts harmony event 0 for the first player whose
+human's brain is of his gang, in that player's slot of `PlayerStats` (step 7 of [Arrest](#arrest); the play mode names
+each player's human from the created humans' player index). The release does not send a Warrior of a leaderless gang
+back to his leader (step 3 of Unarrest, #677). Brain `+0x288` (step 5), the cop guard's claim on a prisoner, is not
+kept: Coney has no cop guarding an arrested human (`CopperGuardArrestedGoal` `0x002bff08`). The release sends event 17
+with 0 after the cuffs come off. In gameplay (`repo:src/gamemodes/gameplay_uncuff.cpp`) the kind-0 record is a cuffed AI
+human friendly to player 1 within `CfgActionDistance` 0 in plan and 1.5 m of his waist, not being freed: its prompt is
+`GSTRING.HUD` 2, chosen before the action object and hidden while a mash runs, and triangle tries it before the level's
+own records. The start has the freer say 68 and, as `Uncuff_Start` does, clears the cuffed human's steer and steers the
+freer with the attacks' plain steer for 325 (`human::Fighter::steerUncuff()`: 0.1 s, to 325's reach from him, turned by
+325's direction, [the freer's place](#uncuff-pose)), whose own root turn then faces him; the freer plays 325 after a
+0.01 s blend (holding `0x2000000`, so the mash's input waits) then loops 329, drops a held weapon of anim set 3 or 4 (a
+club, an overhead one), and is linked with the cuffed human until the outcome (their walks pass through each other and
+his push weight is 1e9, `Human::linkedWith()`, `Human::pushWeight()`); it then runs the mash ([above](#uncuffing),
+`combat::ButtonMash`) with his class's byte `+0x08` (`script::warriorMashByte()`, `combat::mashFactor()`); the cuffed
+human plays 326 paired after a 0.01 s blend, then 330, and is not moved. Success: he says 67 and is released (and
+revived when knocked out and revivable), the freer plays 332 and he 333; failure (a quit command, the decay below 0, the
+cuffed human gone or released some other way): 332 and back to 320. A body something else takes before the outcome (a
+hit) plays 331. Player 1's [mash meter](hud-functions-parts.md#mash-meter-layout) (`hud::MashMeter`) shows from the
+press to the outcome, filled by the meter over its target, and hides the prompt, the hint box and the scroll-in messages
+meanwhile. A disc test (`[disc][uncuff]`, `repo:tests/platform/disc_level80_test.cpp`) frees Snow and Cowboy at
+`level80` checkpoint 2 and reaches checkpoint 3, and another (`[disc][uncuff][pose]`) checks the freer's distance and
+heading after the steer against the original's numbers [above](#uncuff-pose) (his heading as 325 ends is a `[!mayfail]`
+case until issue #263, [below](#open-questions)) and that the cuffed human does not move; a cuffed friendly AI human
+wears the `dyn_cuffs` icon until his release, which removes whatever icon he wears. **Coney's stand-ins and readings**:
+friendly is the gangs' friendship (`Human_IsFriendly`, `0x00222a90`, is not on the page); event 17's other human is
+none; the partner is not kept (the link stands for the shared body group); after a hit the cuffed human goes back to
+320; the cuffs icon stays attached over his feet rather than detached where it appeared (he does not move while cuffed).
+Not built: hint 19, the key path, the 0.2 m capsule test, leaving the fight stance and the lock and cancelling a throw's
+aim as the mash starts, players in cuffs, the leaderless gang's follow after a release and `0x00280fd8`.
 
 Coney's choices: a break-in and a custom crime queue kind-1 responders (the break-in after `CfgBreakAndEnterDelay`);
 the assault statistic is scored once per victim through the service.

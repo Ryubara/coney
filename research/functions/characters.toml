@@ -711,9 +711,9 @@ relation = "not-ported"
 issue = 990
 
 [[function.gaps]]
-what = "body shape 2's enabling is not ported"
-relation = "not-ported"
-issue = 1718
+what = "the body's capsule switched on again is not kept: Coney's capsule has no off state (a stand-in)"
+relation = "stand-in"
+question = "characters-script.md#q-capsule-off"
 
 [[function]]
 address = 0x002300c0

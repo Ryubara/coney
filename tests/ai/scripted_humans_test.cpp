@@ -11,6 +11,7 @@
 #include <format>
 #include <initializer_list>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -46,6 +47,7 @@
 #include "support/ai_fixtures.h"
 #include "warriors/created_humans.h"
 #include "warriors/game_state.h"
+#include "warriors/player_stats.h"
 #include "world_objects/flags.h"
 
 using coney::ai::Brain;
@@ -203,6 +205,128 @@ TEST_CASE("HuSetNormalMode on an AI human ends the players' rage and leaves his 
     level.call("HuSetNormalMode", {Value(2.0), Value(0.0)});
     CHECK_FALSE(level.scene.player().human().fighter().combat().rage().raging());
     CHECK(thug.human().fighter().combat().rage().raging());
+}
+
+TEST_CASE("HuSetNormalMode in full puts a human in the air on the ground; without full he stays in the air",
+          "[ai][scripted]") {
+    // Expected: scenes.md#join-reset, confirmed (code): step 4, run only with `full`, clears the airborne bits
+    // 0x3c00000000, marking the human grounded first (Object_SetGrounded with no landing message) when any of
+    // 0x1c00000000 is set.
+    Level level;
+    Brain& thug = level.add({44.0F, 40.0F, 0.0F});
+    REQUIRE(thug.human().launchJump({0.0F, 0.0F, 5.5F}));
+    REQUIRE(thug.human().airborne());
+    level.call("HuSetNormalMode", {Value(2.0), Value(0.0)});
+    CHECK(thug.human().airborne());
+    level.call("HuSetNormalMode", {Value(2.0), Value(1.0)});
+    CHECK_FALSE(thug.human().airborne());
+}
+
+TEST_CASE("HuSetNormalMode in full lets go of the object a human was picking up; without full the pick-up goes on",
+          "[ai][scripted]") {
+    // Expected: scenes.md#join-reset, confirmed (code): step 4, run only with `full`, lets go of the object of a
+    // human with hold flag 0x4000 (Human_SetObjectTarget with none), so HuPlaceItemInHand no longer refuses him
+    // (objects.md#held).
+    Level level;
+    Brain& thug = level.add({44.0F, 40.0F, 0.0F});
+    REQUIRE(thug.human().startPickUp(7.0, {44.0F, 40.8F, 0.0F}, 428));
+    level.call("HuSetNormalMode", {Value(2.0), Value(0.0)});
+    CHECK(thug.human().pickingUp());
+    level.call("HuSetNormalMode", {Value(2.0), Value(1.0)});
+    CHECK_FALSE(thug.human().pickingUp());
+    CHECK(level.call("HuPlaceItemInHand", {Value(2.0), Value("dyn_bat")}).number() != 0.0);
+}
+
+TEST_CASE("HuSetArrested on a Warrior counts a harmony event 0 for the player of his gang, and on no one else",
+          "[ai][scripted]") {
+    // Expected: crimes.md#arrest, confirmed (code): step 7, for a type-3 brain the player whose gang (+0x20c) is his
+    // gets Stats_AddHarmony(player, 0, 1); any other brain type, or a Warrior of another gang, counts nothing.
+    constexpr std::size_t kHarmony = static_cast<std::size_t>(coney::StatCategory::Harmony);
+    Level level;
+    level.scripted->humanHost().setStats(&level.state.player.stats);
+    level.scripted->humanHost().setPlayerHuman(
+        [](int slot) { return slot == 0 ? std::optional<double>(1.0) : std::nullopt; });
+    coney::ai::Gangs& gangs = level.scene.brains.gangs();
+    const int warriors = gangs.create(0, "Warriors");
+    const int thugs = gangs.create(19, "Thugs");
+    gangs.addMember(warriors, level.scene.player());
+    Brain& ally = level.add({44.0F, 40.0F, 0.0F});
+    ally.setType(coney::ai::BrainType::Warrior);
+    gangs.addMember(warriors, ally);
+    Brain& thug = level.add({46.0F, 40.0F, 0.0F});
+    gangs.addMember(warriors, thug);
+    Brain& stranger = level.add({48.0F, 40.0F, 0.0F});
+    stranger.setType(coney::ai::BrainType::Warrior);
+    gangs.addMember(thugs, stranger);
+    level.call("HuSetArrested", {Value(3.0), Value(1.0)});
+    level.call("HuSetArrested", {Value(4.0), Value(1.0)});
+    CHECK(level.state.player.stats.count(0, kHarmony, 0) == 0);
+    level.call("HuSetArrested", {Value(2.0), Value(1.0)});
+    CHECK(level.state.player.stats.count(0, kHarmony, 0) == 1);
+    // Already cuffed: nothing.
+    level.call("HuSetArrested", {Value(2.0), Value(1.0)});
+    CHECK(level.state.player.stats.count(0, kHarmony, 0) == 1);
+}
+
+TEST_CASE("HuSetArrested on a Warrior of player 2's gang counts the harmony event for player 2, not player 1",
+          "[ai][scripted]") {
+    // Expected: crimes.md#arrest, confirmed (code): step 7 walks the players' list (0x0022ec18) and credits the first
+    // player whose brain's gang (+0x20c) is the cuffed Warrior's, in that player's statistics.
+    constexpr std::size_t kHarmony = static_cast<std::size_t>(coney::StatCategory::Harmony);
+    Level level;
+    level.scripted->humanHost().setStats(&level.state.player.stats);
+    coney::ai::Gangs& gangs = level.scene.brains.gangs();
+    const int warriors = gangs.create(0, "Warriors");
+    const int rogues = gangs.create(1, "Rogues");
+    gangs.addMember(warriors, level.scene.player());
+    Brain& second = level.add({42.0F, 40.0F, 0.0F});
+    second.setType(coney::ai::BrainType::Player);
+    gangs.addMember(rogues, second);
+    const double secondHandle = second.handle();
+    level.scripted->humanHost().setPlayerHuman([secondHandle](int slot) {
+        if (slot == 0) {
+            return std::optional<double>(1.0);
+        }
+        return slot == 1 ? std::optional<double>(secondHandle) : std::nullopt;
+    });
+    Brain& ally = level.add({44.0F, 40.0F, 0.0F});
+    ally.setType(coney::ai::BrainType::Warrior);
+    gangs.addMember(rogues, ally);
+    level.call("HuSetArrested", {Value(ally.handle()), Value(1.0)});
+    CHECK(level.state.player.stats.count(0, kHarmony, 0) == 0);
+    CHECK(level.state.player.stats.count(1, kHarmony, 0) == 1);
+}
+
+// A goal of a chosen type that does nothing: a marker on a brain's goal stack.
+class MarkerGoal final : public coney::ai::Goal {
+  public:
+    explicit MarkerGoal(coney::ai::GoalType type) : Goal(type) {}
+    coney::ai::GoalStatus process(Brain& /*brain*/) override { return coney::ai::GoalStatus::Again; }
+};
+
+TEST_CASE("HuSetArrested pops the goals down to and with the topmost FindEnemy goal, and none without one",
+          "[ai][scripted]") {
+    // Expected: ai-code.md#brain-record, confirmed (code): Brain_OnArrested (0x0028c5d8) finds the topmost goal 0x41
+    // (Brain_FindGoal 0x0028d960) and pops until that goal is gone; with no such goal it pops nothing.
+    using coney::ai::GoalType;
+    Level level;
+    Brain& hunter = level.add({44.0F, 40.0F, 0.0F});
+    const std::size_t base = hunter.goalCount();
+    REQUIRE(hunter.pushGoal(std::make_unique<MarkerGoal>(GoalType::Idle)));
+    REQUIRE(hunter.pushGoal(std::make_unique<MarkerGoal>(GoalType::FindEnemy)));
+    REQUIRE(hunter.pushGoal(std::make_unique<MarkerGoal>(GoalType::FindEnemy)));
+    REQUIRE(hunter.pushGoal(std::make_unique<MarkerGoal>(GoalType::Fight)));
+    level.call("HuSetArrested", {Value(hunter.handle()), Value(1.0)});
+    CHECK(hunter.goalCount() == base + 2);
+    REQUIRE(hunter.topGoal() != nullptr);
+    CHECK(hunter.topGoal()->type() == GoalType::FindEnemy);
+
+    Brain& idler = level.add({46.0F, 40.0F, 0.0F});
+    REQUIRE(idler.pushGoal(std::make_unique<MarkerGoal>(GoalType::Idle)));
+    REQUIRE(idler.pushGoal(std::make_unique<MarkerGoal>(GoalType::Fight)));
+    const std::size_t before = idler.goalCount();
+    level.call("HuSetArrested", {Value(idler.handle()), Value(1.0)});
+    CHECK(idler.goalCount() == before);
 }
 
 TEST_CASE("a call on a human the level has not made yet waits for it", "[ai][scripted]") {

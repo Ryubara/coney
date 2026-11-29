@@ -331,11 +331,15 @@ uncuffing and the Armies game-over toggle.
 
 `Human_Heal(human, full)` (`0x0022eb40`), confirmed (code) at that address, in order:
 
-1. Byte `+0x3be` = 0 (its reader is not known).
+1. Byte `+0x3be` = 0: the raised capsule ends. Clip event `0x32` sets the byte and `0x33` clears it
+   (`Anim_FireFrameEvents` at `0x00101fc8` and `0x00101fd8`), and while it is set the human's capsule stands 0.61 ×
+   scale higher (`PhysicsCapsule_Pose`, the read at `0x003435c8`, [the capsule](physics-bodies.md#u6-capsule-pose));
+   `Human_Init`, `Human_Land` (`0x0023e0c0`) and `Human_BuildFallClip` (`0x0025d10c`) clear it too. Those six are the
+   only instructions with `0x3be(` in the executable (searched in Ghidra), confirmed (code).
 2. A wounded human (`Human_IsWounded`, state `0x10000`) has the wound ended (`Human_EndWounded`,
    [HuSetWounded](characters-script.md#hu-wounded)).
 3. A knocked-out human (`Human_IsKnockedOut`, state `0x40000`) wakes (`Human_WakeUp(human, 0)` `0x00230598`: body
-   shape 2 back on, the `dyn_cross` icon removed, style `0x12` off, states `0x1c8007` cleared, push weight 1, the brain
+   capsule back on, the `dyn_cross` icon removed, style `0x12` off, states `0x1c8007` cleared, push weight 1, the brain
    enabled and resumed) and enters the fight stance (`Human_EnterFightStance` `0x0022fe48`: state `0x1` and the
    stance timer), confirmed (code).
 4. State `0x4000000000` cleared.

@@ -14,6 +14,7 @@
 #include "ai/spawners.h"
 #include "scripting/human_bindings.h"
 #include "warriors/character_rules.h"
+#include "warriors/player_stats.h"
 
 // The level scripts' hold on the humans, their brains and their gangs for the character bindings
 // (scripting/human_bindings.h): the humans the scripts name by handle (ai::ScriptedBrains) get their flags, health,
@@ -64,10 +65,12 @@ class ScriptedHumans final : public script::HumanBindingHost {
     void setTaggingQuery(TaggingQuery query) { m_tagging = std::move(query); }
     /// `HuSetArrested` (docs/research/crimes.md#arrest). Arrest (`Human_Arrest`): the human is cuffed
     /// (Human::setArrested()), its brain reset (`Brain_OnArrested`: the actions cleared, the target dropped, the goals
-    /// popped down to a FindEnemy goal or all of them), event 17 with value 1 delivered, then the arrest hook. Release
-    /// (`Human_Unarrest`): the hook first, then the human freed and event 17 with value 0. Nothing for a human already
-    /// in that state. **Coney's readings**: event 17's other human is none (Coney keeps no grab partner on the
-    /// record); the leaderless gang's follow after a release is not built.
+    /// popped down to and with the topmost FindEnemy goal, none without one), event 17 with value 1 delivered, then the
+    /// arrest hook, then a Warrior's harmony tally: event 0 for the first player (setPlayerHuman()) of his gang, in
+    /// that player's statistics (setStats()). **Not ported** (#1718): brain `+0x288` zeroed, the claim of a cop guard
+    /// Coney does not have. Release (`Human_Unarrest`): the hook first, then the human freed and event 17 with value 0;
+    /// **not ported** (#677): a Warrior of a leaderless gang following his leader again. Nothing for a human already in
+    /// that state. **Coney's stand-in** (#644): event 17's other human (the grab partner) is none.
     /// @orig 0x0022ec18 Human_Arrest (unknown)
     /// @orig 0x0022ef58 Human_Unarrest (unknown)
     /// @orig 0x0028c5d8 Brain_OnArrested (unknown)
@@ -77,6 +80,13 @@ class ScriptedHumans final : public script::HumanBindingHost {
     using ArrestHook = std::function<void(Brain& brain, bool arrested)>;
     /// Sets the arrest hook; an empty one does nothing.
     void setArrestHook(ArrestHook hook) { m_arrestHook = std::move(hook); }
+    /// Sets the statistics an arrest counts in (the arrest's harmony tally); null counts nothing.
+    void setStats(PlayerStats* stats) { m_stats = stats; }
+    /// The handle of player `slot`'s human (0 for player 1, 1 for player 2); nothing when that player has none. The
+    /// players' list the arrest's harmony tally walks.
+    using PlayerHuman = std::function<std::optional<double>(int slot)>;
+    /// Sets the players' list; an empty one has no players, so an arrest counts nothing.
+    void setPlayerHuman(PlayerHuman query) { m_playerHuman = std::move(query); }
     void setPushable(double human, bool pushable) override;
     void setMoney(double human, int dollars) override;
     /// Kept with a 100 % chance (`+0x278` = 100).
@@ -208,6 +218,9 @@ class ScriptedHumans final : public script::HumanBindingHost {
     // Runs `body` on the brain named by `handle` now, or when the level makes it while calls are held; nothing when
     // no brain has the handle.
     void onBrain(double handle, const std::function<void(Brain&)>& body);
+    // The arrest's harmony tally for a cuffed `brain` (Human_Arrest's last step).
+    // @coney-only setArrested()'s last step split out (Human_Arrest); its tag is at setArrested()
+    void countArrestHarmony(const Brain& brain) const;
     // The rage meter as runRageHandlers() last saw it on one human.
     struct RageSeen {
         bool full = false;
@@ -223,6 +236,8 @@ class ScriptedHumans final : public script::HumanBindingHost {
     std::uint64_t m_gangChangeMs = 0;
     TaggingQuery m_tagging;
     ArrestHook m_arrestHook;
+    PlayerStats* m_stats = nullptr; // setStats()
+    PlayerHuman m_playerHuman;      // setPlayerHuman()
     TagStart m_tagStart;
     TagBlank m_tagBlank;
     HeldKind m_heldKind; // setHeldKind()

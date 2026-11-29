@@ -356,9 +356,14 @@ coney = "src/human/human.h:Human::heal"
 status = "compared"
 
 [[function.gaps]]
-what = "byte +0x3be and state 0x4000000000 are not kept (stand-ins)"
-relation = "stand-in"
+what = "byte +0x3be zeroed is not ported: Coney builds no raised capsule (clip events 0x32 and 0x33)"
+relation = "not-ported"
 issue = 1718
+
+[[function.gaps]]
+what = "state 0x4000000000 cleared is not kept: Coney keeps no state word (a stand-in)"
+relation = "stand-in"
+question = "characters-script.md#q-state-4000000000"
 
 [[function.gaps]]
 what = "the linked object's release is not ported"

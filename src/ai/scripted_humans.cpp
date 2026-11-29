@@ -25,6 +25,7 @@
 #include "human/human.h"
 #include "human/human_flags.h"
 #include "raycast/collision_mesh.h"
+#include "warriors/player_stats.h"
 
 namespace coney::ai {
 
@@ -245,25 +246,54 @@ void ScriptedHumans::setArrested(double human, bool arrested) {
                 m_arrestHook(brain, false);
             }
             brain.human().setArrested(false);
+            // Not ported (#677): Human_Unarrest then sends a Warrior of a leaderless gang (gang +0x40 = 0) whose leader
+            // is another human back to following him (actions and goals cleared, Goal_FollowPlayer with mode 3).
             static_cast<void>(deliverEvent(brain, BrainEvent{.id = kArrestEvent, .other = nullptr, .value = 0}));
             return;
         }
         brain.human().setArrested(true);
-        // Brain_OnArrested: its actions and target go, and its goals down to a FindEnemy goal (all when it has none).
+        // Brain_OnArrested: its actions and target go, then its goals are popped down to and with the topmost
+        // FindEnemy goal (Brain_FindGoal's index); with none on the stack, none are popped.
         brain.clearActions();
         brain.setTarget(nullptr);
-        if (brain.findGoal(GoalType::FindEnemy) == nullptr) {
-            brain.clearGoals();
-        } else {
-            while (brain.topGoal() != nullptr && brain.topGoal()->type() != GoalType::FindEnemy) {
+        if (const Goal* hunt = brain.findGoal(GoalType::FindEnemy); hunt != nullptr) {
+            while (brain.topGoal() != nullptr) {
+                const bool last = brain.topGoal() == hunt;
                 brain.popGoal();
+                if (last) {
+                    break;
+                }
             }
         }
+        // Event 17 ends Brain_OnArrested, about the human's grab partner (Human_GetGrabOther). Coney stand-in (#644):
+        // the other human is none. Coney's grabber knows whom he holds (Fighter::held()), but the held side keeps no
+        // record of his grabber, and the arrest here leaves any grab as it is.
         static_cast<void>(deliverEvent(brain, BrainEvent{.id = kArrestEvent, .other = nullptr, .value = 1}));
+        // Not ported (#1718): brain +0x288 zeroed, the claim of a cop guarding a prisoner, which Coney does not have.
         if (m_arrestHook) {
             m_arrestHook(brain, true);
         }
+        countArrestHarmony(brain);
     });
+}
+
+void ScriptedHumans::countArrestHarmony(const Brain& brain) const {
+    // Stats_AddHarmony(player, 0, 1) for a Warrior (brain type 3): the walk of the players' list credits the first
+    // player whose brain's gang (+0x20c) is his, in that player's statistics, and stops. Coney stand-in: the players'
+    // count (game state +0x224) is the slots the play mode names a human for (setPlayerHuman()).
+    constexpr std::size_t kHarmony = static_cast<std::size_t>(StatCategory::Harmony);
+    constexpr std::size_t kArrestedEvent = 0;
+    if (m_stats == nullptr || !m_playerHuman || brain.type() != BrainType::Warrior) {
+        return;
+    }
+    for (int slot = 0; slot < PlayerStats::kPlayers; ++slot) {
+        const std::optional<double> handle = m_playerHuman(slot);
+        const Brain* player = handle ? m_scripted->brain(*handle) : nullptr;
+        if (player != nullptr && player->gang() == brain.gang()) {
+            m_stats->add(slot, kHarmony, kArrestedEvent, 1);
+            return;
+        }
+    }
 }
 
 void ScriptedHumans::setPushable(double human, bool pushable) {
