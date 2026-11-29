@@ -2607,9 +2607,9 @@ tests in `repo:tests/human/human_contacts_test.cpp` pin each), with what follows
 - **The start case's slide is returned, not used.** `Human::meetHumans` never sees a falling capsule: an airborne
   human meets no human in Coney (#102), and a walking move has no z. So the slide (`CapsuleContact::slide`,
   `storesSlide`) waits for the airborne pass (#102).
-- **Humans before walls** (4) is #371, and so is wiring the body pass into the world's update sweep
-  ([PhysicsBody_Update](#u7-update), step 4): its contacts are resolved by `PhysicsBody_ResolveContacts`, which in
-  Coney works on the walking sweep's `physics::Body`, not on the world's bodies.
+- **Humans before walls** (4) is #371; wiring the body pass into the world's update sweep
+  ([PhysicsBody_Update](#u7-update), step 4) is #1763: its contacts are resolved by `PhysicsBody_ResolveContacts`,
+  which in Coney works on the walking sweep's `physics::Body`, not on the world's bodies.
 - **The shape query's level part asks for one contact**: the world's mesh sweep entries (`PhysicsWorld::meshSweep`)
   answer one contact, the strikes' kind, where the original asks the type's mesh sweep for up to 50 less the bodies'
   count. No entry is filled until a level owns a world (#379); a marked stand-in.

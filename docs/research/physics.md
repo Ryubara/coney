@@ -825,7 +825,7 @@ consistent links and the widest-body bound, on bodies the tests make. The pools 
 counts and "first free" scans, and Coney lifts both: when all are taken one more is built (`shapePoolCap`,
 `ignoreSlotCap`, [Beyond the original](../engine/beyond-the-original.md)), and the engine limits preset keeps the
 original's counts. `PhysicsWorld::updateBody` hands back the update sweep's box and move; the body pass itself
-(`PhysicsWorld::sweepBodyPass`, Unit 11) is ported, and running it there with the contacts' resolution is #371's. The
+(`PhysicsWorld::sweepBodyPass`, Unit 11) is ported, and running it there with the contacts' resolution is #1763's. The
 overlap query's candidates answer their own shape chain, which for a human body is its capsule
 alone: its bone shapes are chained apart ([The record](physics-bodies.md#u10-record)).
 

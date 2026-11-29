@@ -316,7 +316,7 @@ class PhysicsWorld {
 
     /// A body's update: when it is dirty or always updated, poses every shape with `owner`, sets its bound and
     /// re-sorts it, then clears the dirty flag. Returns the update sweep for a body with kBodyFlagSweepBodies and
-    /// kBodyFlagAlwaysUpdate (the sweep itself is Unit 11's, #377), else nothing.
+    /// kBodyFlagAlwaysUpdate (running sweepBodyPass on it is #1763's), else nothing.
     /// @orig 0x00341c10 PhysicsBody_Update (unknown)
     std::optional<UpdateSweep> updateBody(BodyId id, const ShapeOwner& owner);
     /// A body set to a new pose `m`: its first shape is set from the matrix, its bound is that shape's alone and it

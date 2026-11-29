@@ -499,7 +499,7 @@ status = "compared"
 [[function.gaps]]
 what = "running the body pass (PhysicsWorld::sweepBodyPass) in the update sweep and resolving its contacts"
 relation = "not-ported"
-issue = 371
+issue = 1763
 
 [[function]]
 address = 0x00341e18
