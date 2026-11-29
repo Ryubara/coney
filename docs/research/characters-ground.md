@@ -542,7 +542,7 @@ Its rate is random (confirmed (code), above), so its length varies from one land
   after he was made dead or last seen; the fade and the destroy above follow. A dead human is not knocked out, stays down
   by state and is met by no strike. Tests: `repo:tests/human/humans_test.cpp` (421 updates to dead, 16 more to the
   take-away, the destroy 26 after; a camera's sight; a health-out knock-out) and `repo:tests/camera/cameras_test.cpp`.
-  **Stand-ins**: the camera test takes the 0.3 m sphere as its centre and leaves no faded-out screen out; Coney keeps
+  **Stand-ins**: the camera test leaves no faded-out screen out; Coney keeps
   no human flag table (`0x00715390`), so his slot is not cleared from the searches; the dead human's down update runs
   from Coney's actions (`Fighter::stepVictim`), the face, meters and stance included; the fade is kept, not drawn, so a
   body vanishes at the destroy where the original's fades. `HuIsDead` still reads a health run out, not this bit

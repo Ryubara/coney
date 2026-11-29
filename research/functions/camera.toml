@@ -362,7 +362,7 @@ coney = "src/camera/cameras.h:Cameras::seesPoint"
 status = "compared"
 
 [[function.gaps]]
-what = "the sphere is taken as its centre, and a player whose screen has faded out fully is not left out"
+what = "a player whose screen has faded out fully is not left out"
 relation = "stand-in"
 issue = 1584
 
@@ -432,7 +432,7 @@ page = "camera.md#fn-base"
 role = "Is a point within range (capped at the camera's far clip) of a camera, inside its frustum and with no collision hit on the ray from the camera."
 level = "confirmed-code"
 coney = "src/camera/camera_view.h:canSeePoint"
-status = "legacy"
+status = "compared"
 
 [[function]]
 address = 0x00122b80

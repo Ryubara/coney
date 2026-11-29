@@ -2242,7 +2242,7 @@ relation = "stand-in"
 issue = 1584
 
 [[function.gaps]]
-what = "the dead and the take-away: the camera test takes its 0.3 m sphere as a point, the slot's flag word (0x00715390) is not kept, and a dead human's down update runs from Coney's actions"
+what = "the dead and the take-away: the slot's flag word (0x00715390) is not kept, and a dead human's down update runs from Coney's actions"
 relation = "stand-in"
 issue = 1584
 

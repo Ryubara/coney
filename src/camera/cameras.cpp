@@ -410,13 +410,12 @@ bool Cameras::canSee(double handle, float range) const {
 
 bool Cameras::seesPoint(anim::Vec3 point, float radius, float range) const {
     // Each player's camera in turn (Coney has player 1's alone), and none while none is current. **Coney stand-in**:
-    // the sphere is taken as its centre (canSeePoint() tests a point), and a player whose screen has faded out fully
-    // (his screen effects' fade level 1.0) is not left out, Coney keeping no such level here.
-    static_cast<void>(radius);
+    // a player whose screen has faded out fully (his screen effects' fade level 1.0) is not left out, Coney keeping no
+    // such level here.
     if (m_current.kind == CameraKind::None) {
         return false;
     }
-    return canSeePoint(m_view, point, range, m_lastMesh);
+    return canSeePoint(m_view, point, range, m_lastMesh, radius);
 }
 
 std::optional<anim::Vec3> Cameras::positionOf(double handle) const {

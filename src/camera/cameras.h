@@ -112,8 +112,7 @@ class Cameras {
     /// `CamCanSee(object, range)`: whether the current camera sees the point just above the human (1 m up) or object
     /// (0.3 m up) `handle` names: within `range` of the camera (at most its far clip; 0 or less: the far clip), inside
     /// its view and with nothing of the level's collision mesh (the last update's) on the line to it. False for a
-    /// handle that names nothing. **Coney's reading**: player 1's camera is the only one; the line takes the default
-    /// ray mask.
+    /// handle that names nothing. **Coney's reading**: player 1's camera is the only one.
     /// @orig 0x0011dd78 Camera_CanSeeObject (unknown)
     [[nodiscard]] bool canSee(double handle, float range) const;
 
