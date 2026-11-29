@@ -377,6 +377,8 @@ FightRun playFight(const coney::io::Wad& wad, int checkpoint, std::vector<std::s
 
 TEST_CASE("the disc's level5: the bar fight, won with the pad, moves the mission to the chase",
           "[disc][story][scenes]") {
+    // Expected: scripting.md#level5, inferred (level5_chapter1a: every Hurricane of both bar gangs down, then the
+    // scene l5_c5 and NextMission, SetCheckPoint(3))
     std::optional<coney::io::Wad> wad = openDisc();
     if (!wad) {
         SKIP("CONEY_DISC is not set: no disc to check");
