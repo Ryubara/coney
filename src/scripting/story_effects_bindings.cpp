@@ -384,7 +384,8 @@ NativeFunction makeGarbage(const BindingContext& context, bool start) {
 
 // `InitFallingEmbers(object, minRate, maxRate)`: the falling embers started round where the object is (a human the
 // scripts made, or a flag), its position taken once; a handle that names neither does nothing. The rates are read as
-// unsigned integers.
+// the wrapper (0x003781d8) reads them, saturating at 0 and 0xffffffff (unsignedArg()), and handed on as the signed
+// numbers Embers_Setup divides.
 // @orig 0x00179758 Embers_Init (FallingEmbers.cpp)
 NativeFunction makeInitFallingEmbers(const BindingContext& context) {
     return [context = &context, locate = locatorOf(context)](std::span<const Value> args) {
@@ -400,9 +401,7 @@ NativeFunction makeInitFallingEmbers(const BindingContext& context) {
             at = world_objects::WorldFlags::position(*flag, locate);
         }
         if (at) {
-            const auto rate = [&args](std::size_t i) {
-                return static_cast<std::int32_t>(static_cast<std::uint32_t>(wholeArg(args, i)));
-            };
+            const auto rate = [&args](std::size_t i) { return static_cast<std::int32_t>(unsignedArg(args, i)); };
             context->effects->embers.start(anim::Vec3{(*at)[0], (*at)[1], (*at)[2]}, rate(1), rate(2));
         }
         return binding::none();
