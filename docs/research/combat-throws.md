@@ -1393,7 +1393,12 @@ stand-ins are on [Objects: worn out in the hand](objects.md#held-break)).
   Needed: where the held object's body is each update (the hand bone's pose and the type's box), which humans its
   sweep may touch (the holder's own body group, `Human_MayStrikeBody` `0x00227180`), and whether a swing with an
   object in hand still strikes through its clip's shapes. Found by tracing the held object's body update and the
-  contacts `WorldObject_OnContact` gets during a looter's pipe swing.
+  contacts `WorldObject_OnContact` gets during a looter's pipe swing. The held object's wear and break
+  ([Objects: worn out in the hand](objects.md#held-break)) wait on the same contact: what the holder's body record's
+  word `+0x38` is (`OverheadWeapon_ContactDamage` `0x003932c8` wears a held object only while it is 0), and the
+  contact's point and normal, which `WorldObject_Break`'s message 1 is given. Coney reads the word as 0 and takes each
+  hit the holder lands as one contact, at the hand and along the reverse of his facing; a trace of `0x003932c8` on a
+  held bat's hit (the contact record's `+0x50` and `+0x90`) would settle both. The sweep is #1734's.
 - **The rest of an object's hit**{#q-object-hit-rest} ([An object's hit](#object-hits-coney)): the victim's impact
   sound by his block (`Human_PlayImpactSound`), the noise it reports, the boxes' message 6, the hit effect, the move's
   score (`Grab_ScoreMove`), the stuck knife (`Human_StickThrownKnife`), the two kinds `ThrownObject_HitHumanTest`

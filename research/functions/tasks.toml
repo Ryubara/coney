@@ -287,7 +287,8 @@ status = "compared"
 [[function.gaps]]
 what = "the holder's body word +0x38 is read as 0, and in play each hit the holder lands stands for the held body's contact with a human"
 relation = "stand-in"
-question = "objects.md#q-held-contact"
+issue = 1734
+question = "combat-throws.md#q-held-object-contact"
 
 [[function]]
 address = 0x00393450
@@ -317,9 +318,15 @@ coney = "src/gamemodes/play_level_simulation.h:PlayLevelSimulation::heldBreak"
 status = "compared"
 
 [[function.gaps]]
-what = "a held object's break: the holder's strike contacts are not cleared and a kind 8 object's blast is not built; the contact is the hand and the reverse of the holder's facing; the flying break (flyingBreak) is not compared"
+what = "a held object's break: the holder's strike contacts are not cleared and a kind 8 object's blast is not built; the flying break (flyingBreak) is not compared"
 relation = "stand-in"
-question = "objects.md#q-held-contact"
+question = "objects.md#q-held-break-rest"
+
+[[function.gaps]]
+what = "a held object's break: the contact's point is the hand and its normal the reverse of the holder's facing (the held body is not swept)"
+relation = "stand-in"
+issue = 1734
+question = "combat-throws.md#q-held-object-contact"
 
 [[function]]
 address = 0x00395020

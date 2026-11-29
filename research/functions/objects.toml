@@ -1034,7 +1034,7 @@ status = "compared"
 [[function.gaps]]
 what = "the object flag 0x200000, +0xd4 = 0.1, +0xc8 copied to +0xcc and Spawn_SubDebris's spin are not kept; the pieces are Coney's dust, splinters and shards"
 relation = "stand-in"
-question = "objects.md#q-held-contact"
+question = "objects.md#q-held-break-rest"
 
 [[function]]
 address = 0x003fe490
