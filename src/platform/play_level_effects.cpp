@@ -83,8 +83,9 @@ void PlayLevelEffects::drawEmbers(const world::CameraPose& view) {
 
 // The rain's splashes and ripples are particle tasks in the original, so they draw with the particles
 // (docs/research/particles.md#rain), blended by their alpha. The sprites are Raindrops::sprites(), ParticleTask_Draw's
-// blend and size. **Coney's stand-in**: the ripple faces the camera, where the original's matrix batch lays it in the
-// ground's plane; with no sheet loaded both draw untextured, as every sprite of the particle renderer does.
+// blend and size. **Coney's stand-ins**: the ripple faces the camera, where the original's matrix batch lays it in the
+// ground's plane; with no sheet loaded both draw untextured, as every sprite of the particle renderer does; and every
+// drop draws, where the original's batch drops the sprites past its room (its size for the rain is not traced).
 void PlayLevelEffects::drawRain(const world::CameraPose& view) {
     const std::vector<effects::Particle> sprites = m_effects->raindrops.sprites();
     m_particles.drawSprites(m_engine, sprites, effects::Raindrops::kSheet, false, view);
