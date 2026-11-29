@@ -130,3 +130,34 @@ TEST_CASE("on fifty entries with five keys the library sort gives the original's
     }
     CHECK(order == original);
 }
+
+TEST_CASE("a keyed list takes the entries filed up to its capacity and gives the sort's first", "[core][sort]") {
+    // Expected: ai-code.md#library-sort, confirmed (code) at 0x00433fd8 and confirmed (runtime), run
+    // r-20261128-sort-equal-keys: of eight equal keys the sort puts the last first (the pivot, the median of three
+    // equal keys, is the third), of seven the middle one, and below 7 the earliest of the smallest keys. The searches'
+    // list functions stop filing when the list is full (Humans_FindInRange 0x00227598,
+    // combat-targets.md#searches-coney).
+    coney::KeyedList<int, 4> small;
+    CHECK(small.first(-1) == -1);
+    CHECK(small.add(10, 2.0F));
+    CHECK(small.add(11, 1.0F));
+    CHECK(small.add(12, 1.0F));
+    CHECK_FALSE(small.full());
+    CHECK(small.add(13, 0.5F));
+    CHECK(small.full());
+    CHECK_FALSE(small.add(14, 0.1F)); // the list is full: never filed, though nearest
+    CHECK(small.size() == 4);
+    CHECK(small.first(-1) == 13);
+
+    const auto equalKeys = [](int count) {
+        coney::KeyedList<int, 32> list;
+        for (int k = 0; k < count; ++k) {
+            list.add(k, 1.0F);
+        }
+        return list.first(-1);
+    };
+    CHECK(equalKeys(2) == 0);
+    CHECK(equalKeys(6) == 0);
+    CHECK(equalKeys(7) == 3);
+    CHECK(equalKeys(8) == 7);
+}

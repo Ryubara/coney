@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <span>
 #include <utility>
@@ -165,5 +166,28 @@ template <typename T> [[nodiscard]] int compareKeyAscending(const KeyedItem<T>& 
 template <typename T> void sortByKeyAscending(std::span<KeyedItem<T>> items) {
     bsdQsort(items, compareKeyAscending<T>);
 }
+
+/// Stub for the test commit: the stable nearest-wins rule it replaces, with no capacity.
+template <typename T, std::size_t Capacity> class KeyedList {
+  public:
+    /// Files `item` at `key`.
+    bool add(T item, float key) {
+        if (m_size == 0 || key < m_best.key) {
+            m_best = KeyedItem<T>{.item = item, .key = key};
+        }
+        ++m_size;
+        return true;
+    }
+    /// Never full.
+    [[nodiscard]] bool full() const { return false; }
+    /// How many are filed.
+    [[nodiscard]] std::size_t size() const { return m_size; }
+    /// The earliest of the smallest keys.
+    [[nodiscard]] T first(T none) { return m_size == 0 ? none : m_best.item; }
+
+  private:
+    KeyedItem<T> m_best{};
+    std::size_t m_size = 0;
+};
 
 } // namespace coney

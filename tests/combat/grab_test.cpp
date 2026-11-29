@@ -5,6 +5,7 @@
 #include <bit>
 #include <cstdint>
 #include <utility>
+#include <vector>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -86,6 +87,31 @@ TEST_CASE("of two candidates at the same distance the grab and cone searches tak
     const std::array<TargetCandidate, 1> edge{TargetCandidate{{0.0F, 2.0F, 0.0F}, true}};
     CHECK(nearestTarget(player, edge, 2.0F) == 0);
     CHECK(nearestInCone(player, ahead, edge, 2.0F, kStrongGrappleCone, kStrongGrappleHeight) == 0);
+}
+
+TEST_CASE("of seven or more candidates at the same distance the grab and cone searches take the sort's first",
+          "[combat]") {
+    // The searches list the candidates in order, at most 32 (0x20, Humans_FindInRange 0x00227598 stops when the list
+    // is full), and take the first that SortByKeyAscending 0x003868d0 leaves: from 7 entries the BSD qsort's partition,
+    // which puts the last of eight equal keys first and the middle of seven.
+    // Expected: combat-targets.md#searches-coney and ai-code.md#library-sort, confirmed (code) at 0x00433fd8 and
+    // 0x00227598, and confirmed (runtime), run r-20261128-sort-equal-keys
+    const coney::anim::Vec3 player{};
+    const coney::anim::Vec3 ahead{0.0F, 1.0F, 0.0F};
+    const TargetCandidate atOne{{0.0F, 1.0F, 0.0F}, true};
+    const std::vector<TargetCandidate> eight(8, atOne);
+    CHECK(nearestTarget(player, eight, 3.12F) == 7);
+    CHECK(nearestInCone(player, ahead, eight, 3.0F, kStrongGrappleCone, kStrongGrappleHeight) == 7);
+    // Seven in the cone and an eighth as far behind: the cone is the list's filter, so the list holds seven.
+    std::vector<TargetCandidate> sevenAhead(7, atOne);
+    sevenAhead.push_back(TargetCandidate{{0.0F, -1.0F, 0.0F}, true});
+    CHECK(nearestInCone(player, ahead, sevenAhead, 3.0F, kStrongGrappleCone, kStrongGrappleHeight) == 3);
+    CHECK(nearestTarget(player, sevenAhead, 3.12F) == 7);
+    // Thirty-two at 2 m fill the list, so a nearer thirty-third is never listed: of the 32 equal keys the last.
+    std::vector<TargetCandidate> crowd(32, TargetCandidate{{0.0F, 2.0F, 0.0F}, true});
+    crowd.push_back(atOne);
+    CHECK(nearestTarget(player, crowd, 3.12F) == 31);
+    CHECK(nearestInCone(player, ahead, crowd, 3.0F, kStrongGrappleCone, kStrongGrappleHeight) == 31);
 }
 
 TEST_CASE("a throw goes by the stick's side, the THROW_02 set with a wall in reach", "[combat]") {
