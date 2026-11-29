@@ -7,6 +7,8 @@
 #include <limits>
 #include <optional>
 #include <span>
+#include <utility>
+#include <vector>
 
 #include "ai/player_brain.h"
 #include "combat/meters.h"
@@ -79,6 +81,15 @@ void Brains::remove(const human::Human& human) {
     for (const std::unique_ptr<Brain>& other : m_brains) {
         other->forget(**found);
     }
+    // Its objects' hits waiting to be reported go, and so do those it threw (they are about no one now).
+    const Brain* leaving = found->get();
+    std::erase_if(m_objectHits, [leaving](const ObjectHitReport& report) { return report.victim == leaving; });
+    for (ObjectHitReport& report : m_objectHits) {
+        if (report.attacker == leaving) {
+            report.attacker = nullptr;
+        }
+    }
+    std::erase_if(m_objectHitHealth, [leaving](const ObjectHitHealth& covered) { return covered.victim == leaving; });
     m_humanOf.erase(m_humanOf.begin() + (found - m_brains.begin()));
     m_brains.erase(found);
     // The slots after it close up; a human whose slot was a brain's old one follows it to the new.
@@ -209,14 +220,43 @@ void Brains::noteDamage() {
     }
 }
 
+void Brains::objectHit(const human::Human& victim, const human::Human* attacker, int damage, bool hurt) {
+    Brain* hit = find(victim);
+    if (hit == nullptr) {
+        return;
+    }
+    m_objectHits.push_back(ObjectHitReport{
+        .victim = hit, .attacker = attacker != nullptr ? find(*attacker) : nullptr, .damage = damage, .hurt = hurt});
+}
+
 void Brains::reportDamage() {
+    // The objects' hits first, each about its thrower; the health a hurting one takes is kept so the fall it makes is
+    // not sent again, for this report and the next (the victim takes the hit at his own update, before or after this).
+    constexpr int kObjectHitReports = 2;
+    for (const ObjectHitReport& report : std::exchange(m_objectHits, {})) {
+        if (report.damage > 0) {
+            m_objectHitHealth.push_back(
+                ObjectHitHealth{.victim = report.victim, .health = report.damage, .reportsLeft = kObjectHitReports});
+        }
+        deliverEvent(
+            *report.victim,
+            BrainEvent{.id = kEventDamaged, .other = report.attacker, .value = report.damage, .hurt = report.hurt});
+    }
     for (const std::unique_ptr<Brain>& brain : m_brains) {
         const int health = healthSeen(brain->human());
         const int seen = brain->seenHealth();
         brain->setSeenHealth(health);
         // What noteDamage() kept from before the tactics ran, and whatever fell since.
-        const int damage = brain->unreportedDamage() + (seen >= 0 && health < seen ? seen - health : 0);
+        int damage = brain->unreportedDamage() + (seen >= 0 && health < seen ? seen - health : 0);
         brain->setUnreportedDamage(0);
+        // What an object's hit already reported.
+        for (ObjectHitHealth& covered : m_objectHitHealth) {
+            if (covered.victim == brain.get() && damage > 0) {
+                const int used = std::min(covered.health, damage);
+                covered.health -= used;
+                damage -= used;
+            }
+        }
         // The hit timer as the last look saw it, before any hit since: the original sends event 1 at the strike, before
         // the victim's update writes record +0x108 (Human_DealDamage 0x0021d680), so its busy tests see only an earlier
         // hit's timer.
@@ -243,6 +283,12 @@ void Brains::reportDamage() {
         deliverEvent(*brain, BrainEvent{.id = kEventDamaged, .other = nearest, .value = damage});
         fighter.readBusyUntilAs(std::nullopt);
     }
+    // An object's hit's health is kept for two reports at most.
+    for (ObjectHitHealth& covered : m_objectHitHealth) {
+        --covered.reportsLeft;
+    }
+    std::erase_if(m_objectHitHealth,
+                  [](const ObjectHitHealth& covered) { return covered.health <= 0 || covered.reportsLeft <= 0; });
 }
 
 void Brains::reportDowns() {

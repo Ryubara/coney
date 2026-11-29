@@ -7,6 +7,8 @@
 #include <cmath>
 #include <numbers>
 #include <optional>
+#include <string>
+#include <utility>
 #include <vector>
 
 #include <catch2/catch_approx.hpp>
@@ -369,7 +371,7 @@ TEST_CASE("each level contact that does not break an object is reported with its
 }
 
 TEST_CASE("a fade_object piece stops dead on the update after it lands", "[world_objects][physics][fade]") {
-    // docs/research/script-types.md#fade-object: the landing zeroes the velocity and spin; it falls from rest.
+    // Expected: script-types.md#fade-object: the landing zeroes the velocity and spin; it falls from rest.
     ObjectType piece = brickType();
     piece.className = "fade_object";
     ObjectType plain = brickType();
@@ -394,4 +396,108 @@ TEST_CASE("a fade_object piece stops dead on the update after it lands", "[world
     // The plain object slides on.
     REQUIRE(objects.find(2) != nullptr);
     CHECK(objects.find(2)->velocity.x > 0.0F);
+}
+
+namespace {
+
+// A human standing at (2, 0, 0) as a 2 m upright capsule of radius 0.35, and the thrower at the origin.
+constexpr double kStruck = 41;
+constexpr double kThrowerHandle = 7;
+
+// The humans: the struck one at x = 2 and the thrower at the origin, each skipped when the flight passes him.
+std::optional<RayContact> twoHumans(Vec3 origin, Vec3 direction, float length, double passes) {
+    std::optional<RayContact> best;
+    for (const auto& [handle, feet] : {std::pair{kStruck, Vec3{2.0F, 0, 0}}, std::pair{kThrowerHandle, Vec3{}}}) {
+        if (handle == passes) {
+            continue;
+        }
+        std::optional<RayContact> hit =
+            coney::world_objects::rayUprightCapsule(origin, direction, length, feet, 0.35F, 2.0F);
+        if (hit && (!best || hit->distance < best->distance)) {
+            hit->human = handle;
+            best = hit;
+        }
+    }
+    return best;
+}
+
+} // namespace
+
+TEST_CASE("a ray meets an upright capsule on its side, its cap or not at all", "[world_objects][physics]") {
+    // Expected: objects.md#throws, Coney's stand-in for a human's body (an upright capsule): the distances and
+    // normals are its geometry.
+    using coney::world_objects::rayUprightCapsule;
+    // Level at 1 m, from 3 m away along x: the side, 2.65 m on, its normal back along -x.
+    const std::optional<RayContact> side = rayUprightCapsule({-3, 0, 1}, {1, 0, 0}, 5.0F, {}, 0.35F, 2.0F);
+    REQUIRE(side.has_value());
+    // NOLINTBEGIN(bugprone-unchecked-optional-access): the REQUIRE above ends the test when empty, which clang-tidy
+    // does not see.
+    CHECK(side->distance == Approx(2.65F));
+    CHECK(side->normal.x == Approx(-1.0F));
+    CHECK(side->body);
+    // NOLINTEND(bugprone-unchecked-optional-access)
+    // Straight down onto the top cap (centre 1.65 m up, radius 0.35): 2 m above it, met 1 m below the start.
+    const std::optional<RayContact> cap = rayUprightCapsule({0, 0, 3}, {0, 0, -1}, 5.0F, {}, 0.35F, 2.0F);
+    REQUIRE(cap.has_value());
+    // NOLINTBEGIN(bugprone-unchecked-optional-access): the REQUIRE above ends the test when empty, which clang-tidy
+    // does not see.
+    CHECK(cap->distance == Approx(1.0F));
+    CHECK(cap->normal.z == Approx(1.0F));
+    // NOLINTEND(bugprone-unchecked-optional-access)
+    // Too short, or passing beside it.
+    CHECK_FALSE(rayUprightCapsule({-3, 0, 1}, {1, 0, 0}, 2.0F, {}, 0.35F, 2.0F).has_value());
+    CHECK_FALSE(rayUprightCapsule({-3, 1, 1}, {1, 0, 0}, 5.0F, {}, 0.35F, 2.0F).has_value());
+    // Starting inside meets nothing (the object is already through that body).
+    CHECK_FALSE(rayUprightCapsule({0, 0, 1}, {1, 0, 0}, 5.0F, {}, 0.35F, 2.0F).has_value());
+}
+
+TEST_CASE("a thrown object meets a human it flies into, then breaks on the same contact",
+          "[world_objects][physics][throw][object-hit]") {
+    // Expected: objects.md#throws: WorldObject_OnContact hands a human's contact to ThrownObject_HitHuman, then the
+    // break test, so an object that wears out on him deals its hit first and breaks there; its thrower is passed.
+    ObjectType bottle = brickType();
+    bottle.className = "thrown_weapon";
+    bottle.value = 1;
+    LooseObjects objects;
+    objects.start(1, Vec3{0, 0, 1.2F}, {}, LooseObjects::Kind::of(bottle), Vec3{10.0F, 0, 0}, {}, kThrowerHandle);
+    std::vector<std::string> order;
+    double struck = 0;
+    for (int i = 0; i < 20 && objects.find(1) != nullptr; ++i) {
+        objects.step(
+            floorRay, {}, [&](double, const LooseObject&) { order.emplace_back("broke"); }, {}, twoHumans,
+            [&](double handle, const LooseObject& object, const coney::world_objects::LooseHumanHit& hit) {
+                CHECK(handle == 1);
+                CHECK(object.thrower == kThrowerHandle);
+                CHECK(object.counter == 0);
+                CHECK(hit.point.x == Approx(1.65F).margin(0.02F));
+                struck = hit.human;
+                order.emplace_back("hit");
+            });
+    }
+    CHECK(struck == kStruck);
+    REQUIRE(order.size() == 2);
+    CHECK(order[0] == "hit");
+    CHECK(order[1] == "broke");
+}
+
+TEST_CASE("an object that survives a human's contact bounces off and does not meet him again",
+          "[world_objects][physics][throw][object-hit]") {
+    // Expected: objects.md#throws: a contact that does not break the object bounces it off the body, and its moves
+    // pass through the human it met from then on, so he is met once.
+    ObjectType crate = brickType();
+    crate.className = "simple_object";
+    crate.value = 3;
+    LooseObjects objects;
+    objects.start(2, Vec3{0, 0, 1.2F}, {}, LooseObjects::Kind::of(crate), Vec3{10.0F, 0, 0}, {}, kThrowerHandle);
+    int hits = 0;
+    for (int i = 0; i < 40 && objects.find(2) != nullptr; ++i) {
+        objects.step(floorRay, {}, {}, {}, twoHumans,
+                     [&](double, const LooseObject&, const coney::world_objects::LooseHumanHit& hit) {
+                         hits += hit.human == kStruck ? 1 : 0;
+                     });
+        if (hits == 1 && objects.find(2) != nullptr) {
+            CHECK(objects.find(2)->velocity.x < 0.0F);
+        }
+    }
+    CHECK(hits == 1);
 }

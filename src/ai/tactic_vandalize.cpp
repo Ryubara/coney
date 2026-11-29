@@ -86,8 +86,8 @@ void VandalizeTactic::onDamage(Brain& member, Brain& attacker) {
 bool VandalizeTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
     switch (event.id) {
     case kEventDamaged:
-        // Coney stand-in: the event's flag +0x11 the original also asks for is not modelled.
-        if (event.other != nullptr) {
+        // Only a hit that hurts (+0x11) is fought; one that does not (a fellow looter's object) still fires 5.
+        if (event.hurt && event.other != nullptr) {
             onDamage(member, *event.other);
         }
         return StoryTactic::event(gang, member, event);
@@ -99,9 +99,9 @@ bool VandalizeTactic::event(Gang& gang, Brain& member, const BrainEvent& event) 
         return true;
     default:
         // 10 → 4, 11 → 3, 16 → 6; the others are not answered.
-        // Coney stand-ins: event 11's spotter is not noted (Brain_NoteSpotter), and Coney sends no event 23 (an object
-        // broken), so its cheer (VandalizeTactic_OnObjectBroken, with DestroyGoal_IsWaiting) and code 16 for a broken
-        // object of the zone are not built (issue #1571).
+        // Coney stand-ins: event 11's spotter is neither tested to be of the gang nor noted (Brain_NoteSpotter), and
+        // Coney sends no event 23 (an object broken), so its cheer (VandalizeTactic_OnObjectBroken, with
+        // DestroyGoal_IsWaiting) and code 16 for a broken object of the zone are not built (issue #1571).
         return StoryTactic::event(gang, member, event);
     }
 }

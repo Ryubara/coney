@@ -2705,14 +2705,20 @@ and link to their subject pages; the rest are this mission's.
    needs an event 23 from a human for an object that still resolves, [TacticVandalize](ai-code.md#t2-vandalize); two
    more runs saw 4 records removed against 2 codes and 3 against 1, run r-20261121-level34-looters-zone-records), and
    code 1 means the zone held nothing whole and out of a hand, so the original's looters empty all nine. In those two
-   runs a looter was hurt and the gang answered 5 and left after 10.6 s and 11.4 s (inferred: another looter's throw).
+   runs a looter was hit and the gang answered 5 and left after 10.6 s and 11.4 s. A fellow looter's object, held or
+   thrown, deals a negated hit that takes no health but still sends event 1, which the tactic answers 5 ([An object's
+   hit on a human](combat-throws.md#object-hits); confirmed (runtime), run r-20261128-level34-looters-friend-hits);
+   that this was what those two runs saw is inferred.
    **Done** (issue #326): Coney builds the tactic and its Destroy goal (`repo:src/ai/tactic_vandalize.h`), and
    `tests/platform/disc_level34_looters_test.cpp` shows zone 51's objects broken before `P1.DoneLooting` is called: all
    nine, and code 1 12.3 s after the tactic was set, at the fourth check (the original's 15.0 s, its fifth). Coney's
    looters are quicker for the Destroy goal's stand-ins ([Destroy](ai-goals.md#goal-destroy)): the original turns a
    looter to the crowd ahead before each swing of what he holds, taunts every 8 s and enters the fight stance (issue
    #959), and weighs a made object by its own `+0x134` (not identified) where Coney takes the distance to the looter.
-   In the disc test no looter is hurt, so no 5 comes. Seven of the nine are carried objects
+   Coney's thrown objects now meet the humans they fly into, and a thrown object's hit on a fellow looter sends 5 as
+   in the original (issue #1572, shown by the tests); on the level Coney's looters' own throws still break within
+   their first step, and a swing of what a looter holds does not meet a human yet (#1734), so neither of the
+   original's 5s comes there yet. Seven of the nine are carried objects
    (garbage bags, trash cans, a paper stack), which the Destroy goal fetches and throws, so this needed the AI's throw
    to let go of what it holds ([Throw](objects.md#held)). Zone 29 (the Huns' `TacticVandalize` in `P1.HunsSteal`'s
    set-up) is enabled by no `level34` script, so that tactic answers 1 at its first check (inferred: the scripts and

@@ -509,7 +509,8 @@ class PlayLevelSimulation : public GameMode, public ScriptedPlayer {
     [[nodiscard]] std::string heldObjectLogText(double handle) const;
     // The loose objects in flight: their fall, bounce and settle (docs/research/physics.md#settle), their poses written
     // back into their spawn records, each level impact's sound (impactSound()); an object that wears out on a contact
-    // breaks (flyingBreak()).
+    // breaks (flyingBreak()), and each contact with a human deals its hit (flyingHitHuman()).
+    // @coney-only the play mode's glue around world_objects::LooseObjects::step()
     void stepLooseObjects();
     // A flying object's level contact that did not break it (docs/research/sound-events.md#objects): its material
     // against the surface's at 1 / (n + 1), for its first three impacts above 2 m/s.
@@ -523,6 +524,22 @@ class PlayLevelSimulation : public GameMode, public ScriptedPlayer {
     // @orig 0x00393e20 WorldObject_Break (unknown)
     // @orig 0x004034b8 ThrownWeapon_Break (unknown)
     void flyingBreak(double handle, const world_objects::LooseObject& object);
+    // The humans' bodies a loose object's move meets: player 1 and the level's AI humans in the world, each his
+    // upright capsule on his scale (**Coney stand-in** for their physics bodies, docs/research/objects.md#throws).
+    // @coney-only stand-in for the humans' bodies in a loose object's sweep
+    [[nodiscard]] std::optional<world_objects::RayContact> looseHumanContact(anim::Vec3 origin, anim::Vec3 direction,
+                                                                             float length, double passes);
+    // A flying object's contact with a human (docs/research/combat-throws.md#object-hits): the damage its thrower deals
+    // (combat::objectHitDamage(), negated with no hurt against his friend), the victim's hit and reaction from the
+    // object's anim set or weight, and event 1 about the thrower with the hurt flag (ai::Brains::objectHit()); with no
+    // thrower only its material pairs sound.
+    // @coney-only the play mode's glue around combat::objectHitDamage() and combat::objectHitReaction(), the ports of
+    // ThrownObject_HitHuman and HitReact_FromObject
+    void flyingHitHuman(double handle, const world_objects::LooseObject& object,
+                        const world_objects::LooseHumanHit& hit);
+    // The human the script handle `handle` names, to change: player 1 or a cast AI human; null for none.
+    // @coney-only Coney's lookup of a human by his script handle
+    [[nodiscard]] human::Human* humanToChange(double handle);
     // Player 1's mugging: the scripts' record for the next one, and the end of one (the money, the mug callback).
     void stepMugging(human::Human& human);
     // The stereo-theft panel follows player 1's theft: shown from the press, its progress each update with cue 0x22 per

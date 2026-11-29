@@ -21,8 +21,9 @@ inline constexpr int kVandalizeFightMs = 4000;
 /// `TacticVandalize(gang, zone, delay, callback, leaderRange)` (type `0x1c`, vtable `0x00544040`): at its start every
 /// AI member who is up gets a DestroyGoal on top of his own goals (zone, delay, leaderRange). Every
 /// kVandalizeCheckMs it returns 1 once the zone has nothing left to wreck (ItemServices::zoneHasObjects()). Events:
-/// damage (1) from a stranger makes that member fight back (onDamage()) and fires 5; seeing the player (10) fires 4,
-/// an enemy spotted (11) 3 and an attack warning (16) 6; 19 and 22 give the goals again; a fight seen (20) is taken.
+/// damage (1) fires 5, and one that hurts (flag +0x11) from a stranger first makes that member fight back (onDamage());
+/// seeing the player (10) fires 4, an enemy spotted (11) 3 and an attack warning (16) 6; 19 and 22 give the goals
+/// again; a fight seen (20) is taken.
 /// **Coney stand-ins**: the cars of `TacticVandalizeCars` (issue #716), the vandal brain byte `+0x28d` (not
 /// identified) and event 23 (an object broken: the waiting members' cheer, `VandalizeTactic_OnObjectBroken`, with
 /// `DestroyGoal_IsWaiting` as its caller's question, and code 16 for an object of the zone) are not built, because

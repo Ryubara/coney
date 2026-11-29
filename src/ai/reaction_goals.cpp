@@ -55,6 +55,15 @@ bool humanBusy(const human::Human& human) {
     return human.nowMs() < human.fighter().busyUntilMs();
 }
 
+bool humanInBusyState(const human::Human& human) {
+    // The reaction states that count, as humanBusy() lists them.
+    constexpr std::array<GoalType, 5> kBusyStates{GoalType::ReactGrabbed, GoalType::ReactTackling,
+                                                  GoalType::ReactTackled, GoalType::ReactKnockedDown,
+                                                  GoalType::ReactStunned};
+    return (human.animator().flags() & human::kBusyFlags) != 0 || human.airborne() ||
+           std::ranges::any_of(kBusyStates, [&human](GoalType type) { return reactionHolds(type, human); });
+}
+
 std::unique_ptr<Goal> reactionGoalFor(const human::Human& human) {
     // Brain_UpdateReactionGoal's order: the first state that holds makes its goal.
     constexpr std::array<GoalType, 6> kOrder{GoalType::ReactGrabbing,    GoalType::ReactTackling,

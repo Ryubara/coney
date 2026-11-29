@@ -92,6 +92,25 @@ coney = "src/human/fighter.h:Fighter::warnTarget"
 status = "legacy"
 
 [[function]]
+address = 0x0021d680
+name = "Human_DealDamage"
+page = "combat-throws.md#object-hits"
+role = "stores a hit on a human and sends event 1 about the attacker with the hurt flag (`+0x11`); a killer's takes all the health"
+level = "confirmed-code"
+coney = "src/combat/object_hits.h:objectHitDamage"
+status = "compared"
+
+[[function.gaps]]
+what = "event 1 is sent at the brains' next report, from the hits the play mode reports, not at the hit"
+relation = "stand-in"
+question = "combat-throws.md#q-object-hit-rest"
+
+[[function.gaps]]
+what = "the hurt flag stays set for an attacker hidden in a shadow out of the victim's sight or over 12 m away, and an uncuffed victim keeps his carried props"
+relation = "stand-in"
+question = "combat-throws.md#q-object-hit-rest"
+
+[[function]]
 address = 0x00222ef0
 name = "Human_GetHealthPercentRaw"
 page = "graphics.md#human-draw"
@@ -1281,6 +1300,8 @@ name = "HitReact_FromObject"
 page = "combat/index.md#code-reactions"
 role = "Pending damage from a thrown object, car or hazard: a reaction by the object's kind and weight, from its side."
 level = "confirmed-code"
+coney = "src/combat/object_hits.h:objectHitReaction"
+status = "compared"
 
 [[function]]
 address = 0x0026b328
@@ -2929,6 +2950,26 @@ what = "the earlier of equal distances is kept in lists of 7 or more too, where 
 relation = "stand-in"
 issue = 1597
 question = "combat-targets.md#q-tie-long-lists"
+
+[[function]]
+address = 0x00392b88
+name = "ThrownObject_HitHuman"
+page = "combat-throws.md#object-hits"
+role = "a held or thrown object's hit on a human: its `CfgObj` damage, negated with no hurt against a friend of its attacker"
+level = "confirmed-code"
+coney = "src/combat/object_hits.h:objectHitDamage"
+status = "compared"
+
+[[function.gaps]]
+what = "an object in a hand meets no human, so only thrown objects reach it"
+relation = "stand-in"
+issue = 1734
+question = "combat-throws.md#q-held-object-contact"
+
+[[function.gaps]]
+what = "the impact sound by the victim's block, the noise report, the boxes' message 6, the hit effect, the move's score, the stuck knife, the name hashes that play no pair and the attacker's test before the sounds"
+relation = "stand-in"
+question = "combat-throws.md#q-object-hit-rest"
 
 [[function]]
 address = 0x004182e8

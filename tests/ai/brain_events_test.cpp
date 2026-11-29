@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -14,8 +15,10 @@
 
 #include "ai/brain.h"
 #include "ai/enemy_scan.h"
+#include "ai/fight_goal.h"
 #include "ai/gangs.h"
 #include "ai/goal.h"
+#include "ai/melee_goal.h"
 #include "core/crowd_limits.h"
 #include "core/engine_limits.h"
 #include "support/ai_fixtures.h"
@@ -127,6 +130,109 @@ TEST_CASE("a gang soldier hit by a stranger fights him and calls for help", "[ai
     CHECK(soldier.findGoal(GoalType::Fight) != nullptr);
     // The gangs are enemies now.
     CHECK(coney::ai::Gangs::enemies(soldier.gang(), hitter.gang()));
+}
+
+TEST_CASE("a gang soldier's answer to a stranger's hit is followed by the shared 20 m help call", "[ai][events]") {
+    // Expected: ai-brain-types.md#think-gang, confirmed (code): GangBrain_OnEvent 0x00304fa8 falls through at
+    // 0x003052c4 to Brain_DefaultOnEvent, whose event 1 sends a help call within 20 m naming the hitter.
+    AiScene scene;
+    Brain& soldier = member(scene, 19, "Punks", {44.0F, 40.0F, 0.0F});
+    Brain& mate = scene.add({50.0F, 40.0F, 0.0F}, 0.0F);
+    scene.brains.gangs().addMember(soldier.gang()->id(), mate);
+    Brain& hitter = member(scene, 21, "Others", {45.0F, 40.0F, 0.0F});
+    scene.run(1);
+
+    static_cast<void>(coney::ai::deliverEvent(
+        soldier, coney::ai::BrainEvent{.id = coney::ai::kEventDamaged, .other = &hitter, .value = 10}));
+    CHECK(soldier.target() == &hitter);
+    // His mate 6 m off hears the call and takes his side.
+    CHECK(mate.target() == &hitter);
+}
+
+TEST_CASE("a gang soldier under a Melee goal only adds and targets his hitter, pushing no fight", "[ai][events]") {
+    // Expected: ai-brain-types.md#think-gang, confirmed (code): GangBrain_OnEvent 0x00304fa8 asks Brain_HasFightGoal
+    // (a Melee goal or 0x3f) and then only adds and targets the hitter (Brain_AddEnemy, Brain_SetTarget).
+    AiScene scene;
+    Brain& soldier = member(scene, 19, "Punks", {44.0F, 40.0F, 0.0F});
+    Brain& hitter = member(scene, 21, "Others", {45.0F, 40.0F, 0.0F});
+    scene.run(1);
+    REQUIRE(soldier.pushGoal(std::make_unique<coney::ai::MeleeGoal>()));
+
+    static_cast<void>(coney::ai::deliverEvent(
+        soldier, coney::ai::BrainEvent{.id = coney::ai::kEventDamaged, .other = &hitter, .value = 10}));
+    CHECK(soldier.target() == &hitter);
+    CHECK(std::ranges::contains(soldier.enemies(), &hitter));
+    CHECK(soldier.findGoal(GoalType::Fight) == nullptr);
+}
+
+TEST_CASE("a Warrior hit by a stranger under a Fight goal still pushes a fight", "[ai][events]") {
+    // Expected: ai-brain-types.md#think-warrior, confirmed (code): WarriorBrain_OnEvent 0x003063b0 calls Brain_Fight
+    // (the hitter added, targeted and a fight's goals pushed) unless his state is in the mask 0x1f80974000.
+    AiScene scene;
+    const int crew = scene.brains.gangs().create(0, "Warriors");
+    Brain& warrior = scene.add({44.0F, 40.0F, 0.0F}, 0.0F, coney::ai::BrainType::Warrior);
+    scene.brains.gangs().addMember(crew, warrior);
+    Brain& hitter = member(scene, 21, "Others", {45.0F, 40.0F, 0.0F});
+    scene.run(1);
+    REQUIRE(warrior.pushGoal(std::make_unique<coney::ai::FightGoal>()));
+
+    static_cast<void>(coney::ai::deliverEvent(
+        warrior, coney::ai::BrainEvent{.id = coney::ai::kEventDamaged, .other = &hitter, .value = 10}));
+    CHECK(warrior.target() == &hitter);
+    CHECK(warrior.findGoal(GoalType::Melee) != nullptr);
+}
+
+TEST_CASE("a soldier and a Warrior hit by a stranger whose slots are full take a slot on him by force",
+          "[ai][events]") {
+    // Expected: ai-brain-types.md#think-gang, confirmed (code): GangBrain_OnEvent 0x00304fa8 calls Brain_Fight with
+    // force 1 (Brain_SetTarget's force, 0x0028d2e8), as WarriorBrain_OnEvent 0x003063b0 does; a forced claim on a full
+    // slot list takes the farthest holder's slot (ai-fights.md#attack-places).
+    AiScene scene;
+    const int crew = scene.brains.gangs().create(0, "Warriors");
+    Brain& soldier = member(scene, 19, "Punks", {44.0F, 40.0F, 0.0F});
+    Brain& warrior = scene.add({40.0F, 44.0F, 0.0F}, 0.0F, coney::ai::BrainType::Warrior);
+    scene.brains.gangs().addMember(crew, warrior);
+    Brain& first = member(scene, 21, "Others", {47.0F, 40.0F, 0.0F});
+    Brain& second = member(scene, 22, "Third", {40.0F, 47.0F, 0.0F});
+    // Each hitter's one slot is held by someone nearer him than his victim.
+    Brain& nearFirst = member(scene, 23, "Fourth", {47.5F, 40.0F, 0.0F});
+    Brain& nearSecond = member(scene, 24, "Fifth", {40.0F, 47.5F, 0.0F});
+    scene.run(1);
+    first.setAttackSlotCount(1);
+    second.setAttackSlotCount(1);
+    nearFirst.setTarget(&first);
+    nearSecond.setTarget(&second);
+    REQUIRE(std::ranges::contains(first.attackSlots(), &nearFirst));
+    REQUIRE(std::ranges::contains(second.attackSlots(), &nearSecond));
+
+    static_cast<void>(coney::ai::deliverEvent(
+        soldier, coney::ai::BrainEvent{.id = coney::ai::kEventDamaged, .other = &first, .value = 10}));
+    static_cast<void>(coney::ai::deliverEvent(
+        warrior, coney::ai::BrainEvent{.id = coney::ai::kEventDamaged, .other = &second, .value = 10}));
+    CHECK(std::ranges::contains(first.attackSlots(), &soldier));
+    CHECK(std::ranges::contains(second.attackSlots(), &warrior));
+}
+
+TEST_CASE("a hit that does not hurt starts no fight and calls no one", "[ai][events][object-hit]") {
+    // Expected: combat-throws.md#object-hits, confirmed (code): the gang, Warrior and shared handlers
+    // (0x00304fa8, 0x003063b0, 0x00292d80) answer event 1 only with its flag +0x11 set.
+    AiScene scene;
+    Brain& soldier = member(scene, 19, "Punks", {44.0F, 40.0F, 0.0F});
+    Brain& mate = scene.add({50.0F, 40.0F, 0.0F}, 0.0F);
+    scene.brains.gangs().addMember(soldier.gang()->id(), mate);
+    const int crew = scene.brains.gangs().create(0, "Warriors");
+    Brain& warrior = scene.add({40.0F, 44.0F, 0.0F}, 0.0F, coney::ai::BrainType::Warrior);
+    scene.brains.gangs().addMember(crew, warrior);
+    Brain& hitter = member(scene, 21, "Others", {45.0F, 40.0F, 0.0F});
+    scene.run(1);
+
+    for (Brain* hit : {&soldier, &warrior}) {
+        static_cast<void>(coney::ai::deliverEvent(
+            *hit,
+            coney::ai::BrainEvent{.id = coney::ai::kEventDamaged, .other = &hitter, .value = -80, .hurt = false}));
+        CHECK(hit->target() == nullptr);
+    }
+    CHECK(mate.target() == nullptr);
 }
 
 TEST_CASE("a friend's hit starts no fight", "[ai][events]") {
