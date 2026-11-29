@@ -112,3 +112,21 @@ TEST_CASE("the library sort orders any list ascending and keeps every entry", "[
     std::ranges::reverse(expected);
     CHECK(sorted(rising) == expected);
 }
+
+TEST_CASE("on fifty entries with five keys the library sort gives the original's order", "[core][sort]") {
+    // Expected: ai-code.md#library-sort, confirmed (runtime), run r-20261129-scan-sort-lists: SortByKeyAscending
+    // 0x003868d0 on fifty pairs, item k keyed ((k - 1) x 7) mod 5, returned this order (the ninther's path past 40).
+    std::vector<float> keys;
+    keys.reserve(50);
+    for (int k = 0; k < 50; ++k) {
+        keys.push_back(static_cast<float>((k * 7) % 5));
+    }
+    const std::vector<int> original{31, 46, 26, 6,  1, 41, 11, 36, 16, 21, 19, 49, 29, 24, 39, 14, 34,
+                                    44, 9,  4,  7,  2, 12, 17, 22, 27, 32, 37, 42, 47, 30, 50, 35, 15,
+                                    40, 10, 45, 25, 5, 20, 23, 3,  33, 18, 43, 8,  48, 38, 13, 28};
+    std::vector<int> order = sorted(keys);
+    for (int& item : order) {
+        ++item; // the run numbered the items from 1
+    }
+    CHECK(order == original);
+}
