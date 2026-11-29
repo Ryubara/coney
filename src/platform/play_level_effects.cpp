@@ -67,15 +67,15 @@ void PlayLevelEffects::drawFog(const world::CameraPose& view) {
 // The embers come last of the world's effects, after the litter and the fog, while they run (the world render's step
 // 10, docs/research/world.md#a-frame). **Coney's stand-in**: each is a camera-facing square, as Coney's renderer draws
 // every sprite, where the original's matrix batch draws a card fixed in the world (docs/research/particles.md#embers);
-// blended by its alpha, as that batch is. With no sheet loaded they still draw, untextured, as every sprite of the
-// particle renderer does, where the original skips the draw while instance 0 is absent or switched off. The sprites
-// are Embers_Render's (0x001795f8, FallingEmbers::sprites()).
+// blended by its alpha, as that batch is. The sprites are Embers_Render's (0x001795f8, FallingEmbers::sprites()).
 void PlayLevelEffects::drawEmbers(const world::CameraPose& view) {
     const effects::FallingEmbers& embers = m_effects->embers;
     if (!embers.running()) {
         return;
     }
     const std::vector<effects::Particle> sprites = embers.sprites();
+    // **Coney stand-in**: with no sheet loaded they still draw, untextured, as every sprite of the particle renderer
+    // does, where the original skips the draw while instance 0 is absent or switched off.
     m_particles.drawSprites(m_engine, sprites, effects::FallingEmbers::kSheet, false, view);
 }
 
