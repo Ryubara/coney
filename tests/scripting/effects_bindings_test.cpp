@@ -209,6 +209,18 @@ TEST_CASE("InitFallingEmbers starts the embers at the object's position and Term
     CHECK_FALSE(h.effects.embers.running());
 }
 
+TEST_CASE("InitFallingEmbers reads its rates as the original's saturating unsigned conversion", "[effects_bindings]") {
+    // Expected: particles.md#embers, confirmed (code)
+    // lua_InitFallingEmbers (0x003781d8) converts each rate with 0x0042c420: a negative rate reads 0, and one past
+    // 2^32 saturates at 0xffffffff, which Embers_Setup (0x00179310) divides as the signed -1, giving 0 spawns.
+    Harness h;
+    static_cast<void>(h.flags.add(7.0, "fEmber01", {1.0F, 2.0F, 3.0F}, 0.0F));
+    h.first("InitFallingEmbers", {Value(7.0), Value(-90.0), Value(1.0e10)});
+    REQUIRE(h.effects.embers.running());
+    CHECK(h.effects.embers.minSpawns() == 0);
+    CHECK(h.effects.embers.maxSpawns() == 0);
+}
+
 TEST_CASE("CfgSteam configures a steam vent with the colour packed r, g, b, a", "[effects_bindings]") {
     Harness h;
     const double vent = h.first("SpawnParticle", {str("part_steam"), list({1, 2, 3}), list({0, 0, 0, 1}), Value(0.0)})
