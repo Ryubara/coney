@@ -5849,6 +5849,16 @@ relation = "not-ported"
 issue = 1662
 
 [[function]]
+address = 0x00302df8
+name = "DealerBrain_CanReactToHit"
+page = "ai-scripting.md#dealer-buy"
+kind = "type 5 helper"
+role = "whether a dealer may react to a hit: not down or dead, and an empty stack or the dealer goal, goal 1 or Spectate with no fight goal on top"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.cpp:canReactToHit"
+status = "compared"
+
+[[function]]
 address = 0x00302ff0
 name = "DealerBrain_OnHit"
 page = "ai-scripting.md#dealer-buy"
@@ -5864,7 +5874,7 @@ relation = "stand-in"
 issue = 1749
 
 [[function.gaps]]
-what = "the flight or fight (DealerBrain_CanReactToHit, state 5, DealerBrain_FleeOrFight)"
+what = "the flight or fight (state 5, DealerBrain_FleeOrFight)"
 relation = "not-ported"
 issue = 75
 
