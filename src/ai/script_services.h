@@ -75,6 +75,9 @@ class ScriptServices {
     /// none); with `interrupt` it cuts off a line he is saying, else nothing plays while one does. Nothing without a
     /// sound system.
     virtual void say(Brain& /*human*/, int /*command*/, bool /*interrupt*/, double /*target*/) {}
+    /// Whether enemies say the spot line on spotting a player (game state `+0x56f8`, `CfgSetEnemySpotting`): on by
+    /// default (Brain::spotPlayers()).
+    [[nodiscard]] virtual bool enemySpotting() const { return true; }
     /// Whether `human` may make a gesture now (`Ambient_MayGesture`: the camera near him and a free gesture slot, which
     /// this takes). True by default: with no sound system nothing limits the gestures.
     /// @orig 0x00291ed0 Ambient_MayGesture (unknown)

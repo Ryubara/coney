@@ -229,6 +229,15 @@ void Brain::thinkFightOnSight() {
     }
 }
 
+// Stub for the test commit: the spot test does nothing yet.
+void Brain::maybeSpotPlayers() {}
+
+// Stub for the test commit: the spot test does nothing yet.
+void Brain::spotPlayers() {}
+
+// Stub for the test commit: no spot line yet.
+void Brain::saySpotLine(const Brain& /*player*/) {}
+
 void Brain::setDead(bool dead) {
     clearActions();
     m_dead = dead;

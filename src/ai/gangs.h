@@ -149,6 +149,16 @@ class Gang {
     /// own members' fight and spectate goals skip the line-of-sight test. The scan reads it (ai::scanSees()).
     /// **Coney stand-in**: the fight and spectate goals' skip is not built.
     [[nodiscard]] bool alwaysSeen() const { return m_alwaysSeen; }
+    /// Whether a member has spotted a player since the gang was made or a scripted tactic of type `0x16`-`0x18` or
+    /// `0x21` started (`+0xd1`, Brain::spotPlayers()): only the first spot may say the spot line.
+    [[nodiscard]] bool spottedPlayer() const { return m_spottedPlayer; }
+    /// Marks the gang's first spot (`+0xd1`), or clears it for a new tactic.
+    void setSpottedPlayer(bool spotted) { m_spottedPlayer = spotted; }
+    /// Whether the gang's spot line may still be said (`+0xd2`): set when the gang is made and by a scripted tactic of
+    /// type `0x16`-`0x18` or `0x21`, cleared by the first spot (Brain::spotPlayers()).
+    [[nodiscard]] bool spotLineArmed() const { return m_spotLineArmed; }
+    /// Arms (true) or spends the spot line (`+0xd2`).
+    void setSpotLineArmed(bool armed) { m_spotLineArmed = armed; }
     /// The members (`+0x48`), in the order of the 16 slots they hold: a member joining takes the first free slot.
     [[nodiscard]] const std::vector<Brain*>& members() const { return m_members; }
     /// Sorts the member slots in place by squared distance to `point`, nearest first, packed at the front with the free
@@ -330,6 +340,8 @@ class Gang {
     bool m_suspended = false;
     bool m_invincible = false;
     bool m_alwaysSeen = false;
+    bool m_spottedPlayer = false;                   // +0xd1
+    bool m_spotLineArmed = true;                    // +0xd2
     std::array<Brain*, kGangMemberSlots> m_slots{}; // +0x48: null for a free slot
     std::vector<Brain*> m_members;                  // the slots' brains, in slot order
     anim::Vec3 m_centre{};                          // +0x00
