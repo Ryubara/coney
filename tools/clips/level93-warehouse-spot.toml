@@ -7,5 +7,5 @@ description = "level93 checkpoint 2: the warehouse Destroyers spot the player st
 level = "level93"
 checkpoint = 2
 input = "tools/clips/level93-warehouse-spot.txt"
-start_frame = 290
+start_frame = 600
 seconds = 10
