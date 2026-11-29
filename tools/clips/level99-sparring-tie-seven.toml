@@ -1,0 +1,13 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level99's sparring fight
+# (tools/clips/level99-sparring.toml) staged as a seven-way tie for #1742. The console's lua stops the three sparring
+# Warriors' brains, adds four men of an enemy gang held still, and puts the seven on an arc 1.953125 m ahead of the
+# player inside square's 54 degree cone, at points whose distances are equal to the last bit (multiples of 5/64 m on a
+# 7-24-25 and 3-4-5 circle); at frame 900 he presses square. Of seven equal keys the original's sort puts the middle
+# entry of the list first (docs/research/combat-targets.md#searches-coney): before #1742 Coney took the earliest slot.
+description = "level99 sparring fight: square among seven men placed the same distance away"
+level = "level99"
+input = "tools/clips/level99-sparring-tie-seven.txt"
+checkpoint = 1
+ai_seed = 4
+start_frame = 840
+seconds = 6
