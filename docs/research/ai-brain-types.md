@@ -296,13 +296,13 @@ start of a TacticWander, TacticTravelPath, TacticHanginOut or TacticUseFlag (`Ta
 Event 10 is what the scripted tactics turn into their code 4, `TacSeePlayer` ([The scripted
 tactics](ai-gangs.md#tactic-kinds)).
 
-In level99's street at checkpoint 2 (state `street-end-run`), Ash, a Warrior of the player's gang 15 m off at detail
+In level99's street at checkpoint 2 (state `street-end-run`), Ash, a Warrior of the player's gang at detail
 level 2, held `+0x14e` and `+0x150` = 1 for player 1, and his tests came 6,307 ms apart (the × 4 of a detail level
 above 0); the gang (no tactic) held `+0xd1` = 1 and `+0xd2` = 1, the line kept because the player is no enemy.
 Vermin, made dead by the script, never tested (`+0x158` = 0; his think handler is the dead brain's stub `0x004edd40`).
 Confirmed (runtime), run r-20261128-spot-level99. Reloaded at checkpoint 2 with the intro scene left to play, the
-brains counted their thinks from the start but Ash's first test came only at 45,715 ms of game time, after the scene
-(the scene gate of `Brain_Think`, which counts first and then skips the handler), and found player 1, standing behind
+brains counted their thinks from the start but Ash's first test came only at 45,715 ms of game time (inferred:
+the scene gate of `Brain_Think`, which counts first and then skips the handler), and found player 1, standing behind
 him at the start, unseen (`+0x14e` and `+0x150` 0); his gang still held `+0xd1` = 0, `+0xd2` = 1, and Vermin, dead by
 then, had never tested. Confirmed (runtime), run r-20261128-spot-level99-start.
 
@@ -311,7 +311,10 @@ Scripts answer event 10 through their message handlers (`SetMsgHandler(human, 10
 `level87_chap4_street2.lua` (`ch4.StopPornoChat`), `level92_chapter2.lua` (`PlumbBackupTalk1`, `VoodooBackupTalk1`),
 `level93_chapter2.lua` (`WarehouseDestroyerTalk1`) and `level95_coney.lua` (`coney.SeePlayer`), each a line or a
 dialogue as the human first sees the player. The registrations are confirmed (code) in the scripts; what each handler
-does is inferred from the natives it calls (`HuSpeak`, `HuSpeakNI`, `TacticAttack`).
+does is inferred from the natives it calls (`HuSpeak`, `HuSpeakNI`, `TacticAttack`). In Coney, level93's
+(`WarehouseDestroyerTalk1`) runs on the spot of player 1 put 8 m south of `WarehouseDestroyers2` at checkpoint 2,
+confronts him and clears itself (`repo:tests/platform/disc_level93_warehouse_spot_test.cpp`, the
+`level93-warehouse-spot` clips); the original was not run there.
 
 ### Cops (type 1) {#think-cop}
 
@@ -710,9 +713,8 @@ gang's two bytes (`Gang::spottedPlayer`, `Gang::spotLineArmed`, reset by `Gangs:
 until a script sets it). **Coney's stand-ins**: the drop's states are
 Coney's (wounded, cuffed, knocked out, health run out, airborne; `0x4000`, `0x800000` and taken away are not
 modelled); the detail level is taken as 0, so a distant brain tests every 1.5 s where the original's tests every 6 s;
-`Brain_Think`'s scene gate is not built (#1662), so a brain in a scene tests during it: in level99's checkpoint 2
-Vermin spots player 1 at 3,233 ms, during the intro scene, before the script makes him dead, where the original's
-never tests; a player's index is his order among the scene's player brains; the line's
+`Brain_Think`'s scene gate is not built (#1662), so a brain in a scene tests during it, where the original's skips
+its handler then (inferred from the code); a player's index is his order among the scene's player brains; the line's
 volume and cutting are the sound's; a brain with no gang says no line. The civilian's, the dealer's and the
 shopkeeper's thinks, whose step 1 it is too, are not built.
 
