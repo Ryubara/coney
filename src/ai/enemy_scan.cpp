@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <memory>
 #include <optional>
 #include <span>
 #include <utility>
@@ -46,8 +47,8 @@ float scanDistanceSq(const Brain& scanner, const Brain& member) {
     return anim::dot(to, to);
 }
 
-// The near radius for `member` as `scanner` sees him, squared: 27 for a cop and a running member, else 2.25 (1.5 m)
-// walking or standing, else 9 (3 m).
+// The near radius for `member` as `scanner` sees him, squared: 27 (about 5.2 m) for a cop and a running member, else
+// 2.25 (1.5 m) walking or standing, else 9 (3 m).
 // @orig 0x0028b358 Brain_ScanEnemies (unknown)
 float nearRadiusSq(const Brain& scanner, const Brain& member) {
     const human::Gait gait = member.human().gait();
@@ -211,6 +212,16 @@ bool equalKeysDecide(const std::vector<KeyedItem<Brain*>>& listed) {
     return false;
 }
 
+// Whether `brain` is still one of the scene's brains: a handler the scan's new-enemy events reach may delete a human,
+// and the scan then neither tells of him nor lists him.
+// @coney-only id-for-pointer: the original's handles stop resolving when their human goes; Coney's pointers are looked
+// up among the brains (a scanner outside a Brains table, in a test, has nothing deleted under it)
+bool stillExists(const Brain& scanner, const Brain* brain) {
+    const std::vector<std::unique_ptr<Brain>>* peers = scanner.peers();
+    return peers == nullptr ||
+           std::ranges::any_of(*peers, [brain](const std::unique_ptr<Brain>& peer) { return peer.get() == brain; });
+}
+
 } // namespace
 
 // @orig 0x0028b358 Brain_ScanEnemies (unknown)
@@ -352,11 +363,12 @@ int scanEnemies(const Gangs& gangs, Brain& scanner) {
     for (const Brain* enemy : dropped) {
         scanner.forget(*enemy);
     }
-    // Each new one, in the list's order, is added and told to the scanner (event 0xb).
+    // Each new one, in the list's order, is added and told to the scanner (event 0xb); one a handler deleted
+    // meanwhile is passed over.
     int added = 0;
     for (const KeyedItem<Brain*>& entry : listed) {
         Brain* enemy = entry.item;
-        if (std::ranges::find(scanner.enemies(), enemy) != scanner.enemies().end()) {
+        if (!stillExists(scanner, enemy) || std::ranges::find(scanner.enemies(), enemy) != scanner.enemies().end()) {
             continue;
         }
         scanner.addEnemy(*enemy);
@@ -367,11 +379,13 @@ int scanEnemies(const Gangs& gangs, Brain& scanner) {
         }
         ++added;
     }
-    // The list rewritten in that order. **Coney's choice**: one a handler took off the list meanwhile stays off (the
-    // original's rewrite would list him again), so a human a handler deleted is never listed.
+    // The list rewritten in that order, every entry again: one a handler took off meanwhile (a move to another gang or
+    // a reset empties the list) is listed again, and whatever a handler listed beside them goes. Only a human a handler
+    // deleted is left off.
     std::vector<Brain*> rewritten;
+    rewritten.reserve(listed.size());
     for (const KeyedItem<Brain*>& entry : listed) {
-        if (std::ranges::find(scanner.enemies(), entry.item) != scanner.enemies().end()) {
+        if (stillExists(scanner, entry.item)) {
             rewritten.push_back(entry.item);
         }
     }

@@ -80,7 +80,8 @@ struct SightCandidate {
 /// the original's sort (coney::sortByKeyAscending()), so the shared target comes first, and the first 16 kept, the
 /// rest dropped; 16 or fewer stay in that order. Each one new to the list, in its order, is added (Brain::addEnemy(),
 /// which tells a tactic that runs its members) and sent to the scanner's own handlers as event `0xb`: its script's
-/// (`HuSetMessageHandler`, a level's "seen the player"), else its type's; then the list is rewritten in that order.
+/// (`HuSetMessageHandler`, a level's "seen the player"), else its type's; then the list is rewritten in that order,
+/// every entry again whatever the handlers did to the list, except a human a handler deleted.
 /// Returns how many were new. **Coney stand-ins**: the hostile counts (`Brain_CountHostile`, `Brain_UncountHostile`)
 /// and the radar's enemy marks are not built (#1011); a dropped one is forgotten (Brain::forget(), his target and
 /// attack slot cleared too), where the original only clears his slot of the list (#1743).

@@ -77,7 +77,7 @@ TEST_CASE("from 7 entries the library sort's pivot puts a later equal key first"
 TEST_CASE("the library sort orders any list ascending and keeps every entry", "[core][sort]") {
     // Expected: ai-code.md#library-sort, confirmed (code): Libc_QsortBsd 0x00433fd8 is a full sort (insertion below 7
     // entries or when a partition swapped nothing, the median of three to 40, the ninther past 40, then recursion on
-    // the smaller side and a loop on the other). Keys from a fixed sequence, with many repeats.
+    // the part of smaller keys and a loop on the part of greater keys). Keys from a fixed sequence, with many repeats.
     std::uint32_t state = 12345;
     for (const std::size_t count :
          {std::size_t{7}, std::size_t{9}, std::size_t{17}, std::size_t{41}, std::size_t{60}, std::size_t{200}}) {

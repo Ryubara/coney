@@ -66,7 +66,8 @@ template <typename T> void swapRuns(std::span<T> items, std::size_t a, std::size
 /// on the whole list, as in the original.
 template <typename T, typename Compare> void bsdQsort(std::span<T> items, Compare compare) {
     using std::swap;
-    // The larger part is sorted by going round again, the smaller by a recursive call.
+    // The part of smaller keys is sorted by a recursive call, the part of greater keys by going round again, whatever
+    // their sizes.
     while (true) {
         const std::size_t n = items.size();
         if (n < 7) {
