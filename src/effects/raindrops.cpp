@@ -386,7 +386,8 @@ void Raindrops::spawnSplash(anim::Vec3 point) {
 
 void Raindrops::spawnRipple(anim::Vec3 point, anim::Vec3 normal) {
     const float size = drawBetween(kRippleMin, kRippleMax) * m_size;
-    // It grows in from nothing.
+    // It grows in from nothing. Coney's stand-in: it keeps the ground's normal, where the original turns it into the
+    // ripple's orientation (Vec_PickConstant) to lie flat; Coney draws the ripple facing the camera (#1740).
     m_drops.push_back(RainDrop{.kind = RainDrop::Kind::Ripple,
                                .position = anim::Vec3{point.x, point.y, point.z + kRippleLift},
                                .normal = normal,
@@ -449,12 +450,14 @@ std::uint32_t Raindrops::drawBelow(std::uint32_t n) {
 
 void RainLayer::start(const RainLayerSettings& settings, Raindrops& drops) {
     // Made, or a running one given the new settings: the same here, as the layer's drawing is not ported (#1740).
+    // Coney's stand-in: one layer for its one view, where the original starts it on both screen-effects managers.
     m_settings = settings;
     m_on = true;
     drops.enable();
 }
 
 void RainLayer::end(Raindrops& drops) {
+    // Coney's stand-in: one layer for its one view, where the original ends it on both screen-effects managers.
     m_on = false;
     drops.disable();
 }
