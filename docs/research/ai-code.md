@@ -693,8 +693,8 @@ at those addresses.
 with `sortByKeyAscending()` and `compareKeyAscending()` for the keyed lists; the enemy scan
 (`ai::scanEnemies()`) and `Gang::sortMembersNearest()` sort with it. The target searches' nearest-wins loops
 (`combat::replacesKept()`) still keep the earlier of equals from 7 entries, a stand-in ([Ties in long
-lists](combat-targets.md#open-questions)). Tests:
-`repo:tests/core/bsd_qsort_test.cpp`.
+lists](combat-targets.md#open-questions)). Tests: `repo:tests/core/bsd_qsort_test.cpp`, whose fifty-entry case is the
+order the original returned in run r-20261129-scan-sort-lists.
 
 ### Pools and global state {#ai-pools}
 
