@@ -341,6 +341,7 @@ MeleeBreak meleeWeaponBreak(const MeleeBreakInput& input, GameRandom* random) {
         result.pieces.push_back(rubbleAt(input.position, kMetalRubble, 0x713621a0U, input.tint));
     }
     // Wood: the two bits from the tip, then 4 light splinters above the tip and 2 dark ones above its pose.
+    // Coney stand-in: the bursts' other arguments (2 pi, 1, 0.111 and 0.2: spread, speed, sizes) are not carried.
     if (splinters == Splinters::Wood) {
         addBits(result, random, tip, base, spin, firstSize, secondSize, colour);
         result.pieces.push_back(
