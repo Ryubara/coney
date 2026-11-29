@@ -212,9 +212,10 @@ void FollowPlayerGoal::fight(Brain& brain, Brain& leader) {
     }
     // In the fight stance (Brain::setFightStance()), so the band move's walk strafes while he faces the target.
     brain.setFightStance(true);
-    // The range: the far melee range, the near one when the target is busy. **Coney stand-in**: "busy" is not
-    // standing, for his actions blocked or `Human_IsBusy`.
-    const float range = target->human().state() == human::TargetState::Standing ? brain.meleeFar() : brain.meleeNear();
+    // The range: the far melee range, the near one when the target's actions are blocked or he is busy (just hit,
+    // stunned, tackling, in the air), though he may still stand (`0x002deb20`-`0x002deb64`).
+    const human::Human& them = target->human();
+    const float range = actionsBlocked(them) || humanBusy(them) ? brain.meleeNear() : brain.meleeFar();
     // Within it in 3D (the squared distance against the range squared, `0x002deb68`), it backs off with the
     // band-keeping move (he is inside its near edge); at or beyond it, it only turns to him (`0x002deb74`).
     if (distanceSquared(brain, *target) < range * range) {
@@ -442,7 +443,7 @@ void WarriorFollowTactic::onViolence(Gang& gang, Brain& member, const BrainEvent
     if (anim::dot(offset, offset) > reach * reach) {
         return;
     }
-    // 4. He looks at him for 3 s. **Coney stand-in** (#1009): Coney has no head look (Brain_LookAtTarget).
+    // 4. Not ported (#1009): he looks at him for 3 s (Brain_LookAtTarget); Coney has no head look, so nothing here.
     // 5. On a draw under 10 (the tactics' stream), a free gesture slot and a queue that clears: a turn to him, then
     // the taunt, kind 8 with line 0xc2 over a man down and not wounded, else kind 3 with line 0x10.
     if (gang.owner().gameRandom().range(RandomStream::Tactics, 0, kViolenceDraw) >= kViolenceTauntPercent ||
