@@ -190,7 +190,8 @@ void Raindrops::step(float seconds, const std::optional<EffectsViewer>& viewer, 
 
 void Raindrops::update(std::span<const RainCamera> cameras, const raycast::CollisionMesh* mesh,
                        std::size_t tasksInUse) {
-    // Coney's choice: no views, no update (the original always has one).
+    // Coney's stand-in for the task clock's pause test: the level's effects step only with the play step, never while
+    // paused. Coney's choice: no views, no update (the original always has one).
     if (!m_on || cameras.empty()) {
         return;
     }
@@ -207,7 +208,8 @@ void Raindrops::update(std::span<const RainCamera> cameras, const raycast::Colli
         m_filling.at(m_view) = 0;
     }
     const List& list = m_lists.at(m_view).at(m_filling.at(m_view));
-    // The particle manager's room: more than kTaskRoom tasks free, the drops in flight counted as its tasks.
+    // The particle manager's room: more than kTaskRoom tasks free. Coney's stand-in: the drops are kept here, not as
+    // the manager's tasks, so the drops in flight are counted with its tasks in use.
     const auto hasRoom = [this, tasksInUse] {
         const std::size_t used = std::min(ParticleSystems::kSystemPool, tasksInUse + m_drops.size());
         return ParticleSystems::kSystemPool - used > kTaskRoom;
@@ -250,7 +252,8 @@ void Raindrops::gatherGround(const RainCamera& camera, const raycast::CollisionM
     // The cells under the box, from its low corner's to its high corner's, x outermost.
     const std::array<std::uint32_t, 3> low = mesh.cellOf(raycast::Vec3{box.low.x, box.low.y, box.low.z});
     const std::array<std::uint32_t, 3> high = mesh.cellOf(raycast::Vec3{box.high.x, box.high.y, box.high.z});
-    // Each triangle looked at once: a set of its own, where the original uses the mesh's checked bits.
+    // Each triangle looked at once. Coney's stand-in: a set of its own, where the original clears and uses the mesh's
+    // checked bits (the same triangles either way).
     m_checked.assign(mesh.triangles().size(), false);
     const std::span<const raycast::CollisionTriangle> triangles = mesh.triangles();
     const std::span<const raycast::Vec3> vertices = mesh.vertices();
@@ -430,10 +433,13 @@ std::vector<Particle> Raindrops::sprites() const {
     return sprites;
 }
 
+// Coney's stand-in: the rain's own generator, on the stream's index of the game's table (the original shares it).
 float Raindrops::drawUnit(RandomStream stream) { return static_cast<float>(m_random.next(stream)) * kRawScale; }
 
+// Coney's stand-in: the particles' stream of the rain's own generator.
 float Raindrops::drawBetween(float low, float high) { return (drawUnit(RandomStream::Effects) * (high - low)) + low; }
 
+// Coney's stand-in: the ambient stream of the rain's own generator.
 std::uint32_t Raindrops::drawBelow(std::uint32_t n) {
     if (n == 0) {
         return 0;
