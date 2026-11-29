@@ -422,3 +422,157 @@ TEST_CASE("under the engine limits preset past 60 brains in gangs an update scan
     CHECK(scansOfOneUpdate(scene, members, 0) == coney::crowd::kOrigScanTokens);
     CHECK(scansOfOneUpdate(scene, members, 33) == coney::crowd::kOrigScanTokens);
 }
+
+TEST_CASE("the gang's shared target is filed at distance 0, so past 16 found it is listed first and kept",
+          "[ai][scan]") {
+    // Expected: ai-fights.md#enemy-scan, confirmed (code): Brain_ScanEnemies 0x0028b358 step 2 files the gang's shared
+    // target, when valid and not found already, with key 0; past 16 found the list is sorted by key (SortByKeyAscending
+    // 0x003868d0) and the first 16 kept.
+    coney::test::AiScene scene;
+    Brain& guard = scene.add(Vec3{40.0F, 70.0F, 0.0F}, 180.0F); // faces -y
+    // 19 enemies straight ahead, 2 m to 20 m off, listed farthest first; the shared target 9 m behind him, unseen.
+    std::vector<Brain*> ahead;
+    for (int k = 18; k >= 0; --k) {
+        const float side = (k % 2 == 0) ? 0.3F : -0.3F;
+        ahead.push_back(&scene.add(Vec3{40.0F + side, 68.0F - static_cast<float>(k), 0.0F}, 0.0F));
+    }
+    Brain& shared = scene.add(Vec3{40.0F, 79.0F, 0.0F}, 0.0F);
+    auto& gangs = scene.brains.gangs();
+    const int guards = gangs.create(2, "Guards");
+    const int far = gangs.create(3, "Far");
+    const int near = gangs.create(3, "Near");
+    gangs.addMember(guards, guard);
+    for (std::size_t k = 0; k < ahead.size(); ++k) {
+        gangs.addMember(k < 9 ? far : near, *ahead[k]);
+    }
+    gangs.addMember(far, shared);
+    scene.run(1);
+    gangs.makeEnemies(guards, far);
+    gangs.makeEnemies(guards, near);
+    gangs.find(guards)->setChosenTarget(&shared);
+    REQUIRE_FALSE(scanSees(guard, shared));
+    CHECK(scanEnemies(gangs, guard) == static_cast<int>(kScanMaxEnemies));
+    // The shared target first, then the 15 nearest; the 16th nearest (17 m) is left out.
+    REQUIRE(guard.enemies().size() == kScanMaxEnemies);
+    CHECK(guard.enemies()[0] == &shared);
+    for (std::size_t k = 1; k < kScanMaxEnemies; ++k) {
+        CHECK(guard.enemies()[k] == ahead[ahead.size() - k]);
+    }
+    CHECK_FALSE(lists(guard, *ahead[ahead.size() - kScanMaxEnemies]));
+}
+
+TEST_CASE("with 16 or fewer found the list and the new-enemy events keep the gangs' order", "[ai][scan]") {
+    // Expected: ai-fights.md#enemy-scan, confirmed (code): Brain_ScanEnemies 0x0028b358 sorts only when more than 16
+    // are found; otherwise event 0xb goes to each new one in the order found (gang by gang, slot by slot) and the list
+    // is rewritten in that order.
+    coney::test::AiScene scene;
+    Brain& guard = scene.add(Vec3{40.0F, 70.0F, 0.0F}, 180.0F); // faces -y
+    Brain& first = scene.add(Vec3{40.0F, 60.0F, 0.0F}, 0.0F);   // 10 m
+    Brain& second = scene.add(Vec3{40.3F, 66.0F, 0.0F}, 0.0F);  // 4 m
+    Brain& third = scene.add(Vec3{39.7F, 63.0F, 0.0F}, 0.0F);   // 7 m
+    Brain& fourth = scene.add(Vec3{40.6F, 65.0F, 0.0F}, 0.0F);  // 5 m, in the next gang
+    auto& gangs = scene.brains.gangs();
+    const int guards = gangs.create(2, "Guards");
+    const int others = gangs.create(3, "Others");
+    const int last = gangs.create(3, "Last");
+    gangs.addMember(guards, guard);
+    for (Brain* member : {&first, &second, &third}) {
+        gangs.addMember(others, *member);
+    }
+    gangs.addMember(last, fourth);
+    scene.run(1);
+    gangs.makeEnemies(guards, others);
+    gangs.makeEnemies(guards, last);
+    guard.setServices(&scene.services);
+    // The third listed before the scan: he is not new, and the rewrite puts him in his place.
+    guard.addEnemy(third);
+    scene.services.humanEvents.clear();
+    CHECK(scanEnemies(gangs, guard) == 3);
+    CHECK(guard.enemies() == std::vector<Brain*>{&first, &second, &third, &fourth});
+    std::vector<Brain*> told;
+    for (const auto& [human, event] : scene.services.humanEvents) {
+        if (human == &guard && event.id == coney::ai::kEventEnemyAdded) {
+            told.push_back(event.other);
+        }
+    }
+    CHECK(told == std::vector<Brain*>{&first, &second, &fourth});
+}
+
+TEST_CASE("a scanner a handler moves to another gang keeps the scan's enemies, and a human it deletes is not listed",
+          "[ai][scan]") {
+    // Expected: ai-fights.md#enemy-scan, confirmed (code): after the new-enemy events Brain_ScanEnemies 0x0028b358
+    // writes every scanned entry back into the list (lines 157-175 of its decompile), so a handler that empties the
+    // list meanwhile (Gang_AddMember 0x00166308, moving him to another gang, clears +0x164) leaves him the scan's
+    // enemies. A human a handler deleted is the one left off (Coney's brains are pointers; the original's handles go
+    // dead).
+    coney::test::AiScene scene;
+    Brain& guard = scene.add(Vec3{40.0F, 70.0F, 0.0F}, 180.0F); // faces -y
+    Brain& first = scene.add(Vec3{40.0F, 60.0F, 0.0F}, 0.0F);   // 10 m
+    Brain& second = scene.add(Vec3{40.3F, 66.0F, 0.0F}, 0.0F);  // 4 m
+    Brain& third = scene.add(Vec3{39.7F, 63.0F, 0.0F}, 0.0F);   // 7 m
+    auto& gangs = scene.brains.gangs();
+    const int guards = gangs.create(2, "Guards");
+    const int others = gangs.create(3, "Others");
+    const int turncoats = gangs.create(2, "Turncoats");
+    gangs.addMember(guards, guard);
+    for (Brain* member : {&first, &second, &third}) {
+        gangs.addMember(others, *member);
+    }
+    scene.run(1);
+    gangs.makeEnemies(guards, others);
+    guard.setServices(&scene.services);
+    // Told of the second, his handler moves him to the turncoats and deletes the first (told already).
+    const Brain* deleted = &first;
+    scene.services.onHumanEvent = [&](Brain& human, const coney::ai::BrainEvent& event) {
+        if (&human == &guard && event.id == coney::ai::kEventEnemyAdded && event.other == &second) {
+            gangs.addMember(turncoats, guard);
+            scene.brains.remove(first.human());
+        }
+    };
+    CHECK(scanEnemies(gangs, guard) == 3);
+    scene.services.onHumanEvent = nullptr;
+    CHECK(guard.gang() == gangs.find(turncoats));
+    CHECK(guard.enemies() == std::vector<Brain*>{&second, &third});
+    CHECK(std::ranges::find(guard.enemies(), deleted) == guard.enemies().end());
+}
+
+TEST_CASE("past 16 found with equal distances the scan lists what sorting every member it sees gives", "[ai][scan]") {
+    // Expected: ai-code.md#library-sort and ai-fights.md#enemy-scan, confirmed (code): Brain_ScanEnemies 0x0028b358
+    // lists every member it sees in the gangs' order, keyed by squared distance, and past 16 sorts the list with the
+    // library's qsort (Libc_QsortBsd 0x00433fd8), which orders equal keys by the whole list: the order below is that
+    // sort's for 3 farther members followed by 17 at one distance. Coney skips the rays of members farther than the
+    // 17th found only when that cannot change the list, so here it casts them.
+    coney::test::AiScene scene;
+    Brain& guard = scene.add(Vec3{40.0F, 45.0F, 0.0F}, 0.0F); // faces +y
+    guard.setSight(40.0F, 6.2F);                              // all round but straight behind
+    // 3 members 28, 29 and 30 m off, then 17 exactly 25 m off (whole-metre offsets: equal squared distances).
+    const std::vector<std::pair<int, int>> offsets{
+        {0, 28}, {29, 0},  {-30, 0}, {0, 25},   {25, 0},  {-25, 0},  {7, 24},   {-7, 24},   {7, -24}, {-7, -24},
+        {24, 7}, {-24, 7}, {24, -7}, {-24, -7}, {15, 20}, {-15, 20}, {15, -20}, {-15, -20}, {20, 15}, {-20, 15}};
+    std::vector<Brain*> seen;
+    seen.reserve(offsets.size());
+    for (const auto& [x, y] : offsets) {
+        seen.push_back(&scene.add(Vec3{40.0F + static_cast<float>(x), 45.0F + static_cast<float>(y), 0.0F}, 0.0F));
+    }
+    auto& gangs = scene.brains.gangs();
+    const int guards = gangs.create(2, "Guards");
+    const int one = gangs.create(3, "One");
+    const int two = gangs.create(3, "Two");
+    gangs.addMember(guards, guard);
+    for (std::size_t k = 0; k < seen.size(); ++k) {
+        gangs.addMember(k < 10 ? one : two, *seen[k]);
+    }
+    scene.run(1);
+    gangs.makeEnemies(guards, one);
+    gangs.makeEnemies(guards, two);
+    CHECK(scanEnemies(gangs, guard) == static_cast<int>(kScanMaxEnemies));
+    // The qsort's order of the 20 (by their place in the gangs' order); with the 3 farther left out of the list it
+    // would be 19, then 4 to 18.
+    const std::vector<std::size_t> order{19, 16, 17, 18, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14};
+    std::vector<Brain*> expected;
+    expected.reserve(order.size());
+    for (const std::size_t k : order) {
+        expected.push_back(seen[k]);
+    }
+    CHECK(guard.enemies() == expected);
+}

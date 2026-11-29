@@ -1106,7 +1106,8 @@ only a strictly nearer one), in every search above, the strong grapple's and the
 own stand-ins for searches it has not ported: the tandem's (`Fighter::tandemTarget()`, standing in for the pick and grab
 searches, which sort so) and the forward check `Fighter::inFront()`. The grid visits the candidates in the same order,
 so a tie falls to the earlier slot as in the original. For lists of 7 or more Coney keeps the earlier too, a marked
-stand-in left for #1597, whose enemy scan needs the same sort past 16 entries ([Ties in long
+stand-in left for #1742, which sorts the searches' lists with the port of the sort itself (`coney::sortByKeyAscending`,
+[The library sort](ai-code.md#library-sort); the enemy scan already sorts with it) ([Ties in long
 lists](#open-questions)). Tests: the tie cases of `repo:tests/human/target_passes_test.cpp`,
 `repo:tests/combat/grab_test.cpp`, `repo:tests/human/human_tandem_test.cpp` and, through the characters' step with the
 grid, `repo:tests/human/humans_test.cpp`.
@@ -1190,8 +1191,9 @@ target's own turn is not dropped there, a `Combatant` offering none.
   on the same list the original builds (its order and its 32-entry cap), so that of equal distances in a list of 7 or
   more the one it puts first is taken: from 7 entries its partition may put a later equal first (confirmed (runtime),
   run r-20261128-sort-equal-keys; [Equal distances](#searches-coney)), where Coney keeps the earlier. A tie in such a
-  crowd needs two of seven or more candidates at one distance. The enemy scan (`Brain_ScanEnemies` `0x0028b358`)
-  sorts with the same `SortByKeyAscending` past 16 entries, so one port of the `qsort` serves both.
+  crowd needs two of seven or more candidates at one distance. The sort is ported (`repo:src/core/bsd_qsort.h`,
+  [The library sort](ai-code.md#library-sort)) and the enemy scan uses it; what is left is building the searches'
+  lists in the original's order and taking the sort's first.
 - **L1's action delay**{#q-l1-delay}: who sets the per-player action delay (player state `+0x4d` / `+0x50`, read by
   `PlayerRec_GetActionDelayLeft`) that refuses L1 held ([The fight stance](#fight-stance)).
 

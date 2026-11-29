@@ -16,6 +16,7 @@
 #include "ai/targeting.h"
 #include "animation/anim_math.h"
 #include "characters/character_class.h"
+#include "core/bsd_qsort.h"
 #include "core/crowd_limits.h"
 #include "human/human.h"
 #include "human/human_flags.h"
@@ -883,7 +884,8 @@ void Gang::clearSlot(const Brain& brain) {
 
 void Gang::sortMembersNearest(anim::Vec3 point) {
     // The live slots keyed by squared distance, in slot order (the original packs them into a list of pairs first),
-    // then sorted with the comparator 0x0028a328 (ascending key, 0 for equal keys) and written back from slot 0.
+    // then sorted with the library's qsort and the comparator 0x0028a328 (1 for a greater key, -1 for a smaller, else
+    // 0) and written back from slot 0.
     std::vector<std::pair<float, Brain*>> keyed;
     keyed.reserve(m_slots.size());
     for (Brain* slot : m_slots) {
@@ -892,8 +894,13 @@ void Gang::sortMembersNearest(anim::Vec3 point) {
             keyed.emplace_back(anim::dot(offset, offset), slot);
         }
     }
-    // **Coney stand-in** from 7 members: stable, where the original's BSD qsort may put a later equal first (#1597).
-    std::ranges::stable_sort(keyed, {}, &std::pair<float, Brain*>::first);
+    bsdQsort(std::span<std::pair<float, Brain*>>(keyed),
+             [](const std::pair<float, Brain*>& a, const std::pair<float, Brain*>& b) {
+                 if (b.first < a.first) {
+                     return 1;
+                 }
+                 return a.first < b.first ? -1 : 0;
+             });
     m_slots.fill(nullptr);
     std::ranges::transform(keyed, m_slots.begin(), &std::pair<float, Brain*>::second);
     relistMembers();

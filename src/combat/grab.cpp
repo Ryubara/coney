@@ -29,7 +29,7 @@ bool replacesKept(float distance, float kept, bool any) {
     // SortByKeyAscending sorts the pairs by their key with Libc_QsortBsd and Cmp_KeyAscending (0 for equal keys): below
     // 7 entries an insertion sort that swaps only past a greater key, so the earliest of the smallest keys comes first.
     // Coney's stand-in: the same rule from 7 entries, where the qsort's partition may put a later equal first (left for
-    // #1597, which needs that qsort for the enemy scan).
+    // #1742, which builds the searches' lists and sorts them with the port, coney::sortByKeyAscending()).
     return any ? distance < kept : distance <= kept;
 }
 

@@ -73,10 +73,21 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
    terms) and drops a winner more than **60 m from the chief** (`FollowAndAttackGoal_Process` `0x002bc198`: squared
    distance chief to enemy over 3600 clears the target). Its fight goals last 4000 ms.
 4. **The shared target** (gang `+0x10`) has one writer besides the reset: the Warrior-command dispatcher
-   (`WarriorCommand_Dispatch` `0x0041c4e0`). Every command first clears it; an **unforced attack command** (the
-   player's menu) then sets it to the chief's lock-on target when he is locked on (`Human_IsLocked`) and that target is
-   an AI (pad `+0x1b0` = −1) and not friendly, else to the human held in game state `+0x280` or, failing that,
-   `+0x284`, when he resolves and is not friendly (these two are not tested for being an AI):
+   (`WarriorCommand_Dispatch` `0x0041c4e0`). Every command that gets past the refusals and is no repeat of the command
+   in force clears it first (`0x0041c758`); a refused one or a repeat returns before that and leaves it as it was
+   ([Warrior commands](ai-gangs.md#warrior-commands) steps 1 and 2; confirmed (code): step 1's tests and the range check
+   at `0x0041c608` and `0x0041c740` branch to the exit `0x0041cbe0`, the repeat ends at `0x0041c71c`). Only an **attack
+   command whose forced argument is still 0** goes on (`0x0041c8d8`): an unforced one (the player's menu, or a script's
+   unforced call) while the chief is not quiet ([Warrior commands](ai-gangs.md#warrior-commands) step 2). Then,
+   confirmed (code) at `0x0041c8e0`-`0x0041c9a4`:
+   - **The chief is locked on** (`Human_IsLocked` `0x00227c88`, state flags `0x8` and `0x4`, called at `0x0041c8e0`):
+     the shared target becomes his target (`Human_GetTarget` `0x00226e60`, human `+0xc8`) when there is one, it is not
+     friendly to him (`Human_IsFriendly` `0x00222a90`) and it is an AI (pad `+0x1b0` = −1). Otherwise none is set: a
+     null (`0x0041c900`), friendly (`0x0041c914`) or non-AI (`0x0041c980`) target leaves it cleared, with no fallback.
+   - **The chief is not locked on**, and only then: the human held in game state `+0x280` when that handle resolves
+     and he is not friendly to the chief; when `+0x280` does not resolve, the one in `+0x284` when it resolves and he is
+     not friendly. A friendly `+0x280` leaves it cleared without trying `+0x284` (`0x0041c950`), and neither is
+     tested for being an AI.
    - **`+0x280` is the crime reporter**, the one human at a time phoning the police or calling a gang over a crime
      (`GameState_SetCrimeReporter` `0x0041cfe8`; [Crimes](crimes.md) lists it with `GameState_CanReportCrime`). A
      civilian sets himself there when he sees a crime and pushes CallPolice or CallGang
@@ -363,9 +374,14 @@ Coney's state from reading `repo:src/ai/` (2026-10-12); each item names the rule
    and the strategy slot; the trace's `g_order` column reports the running draw). The orders are stand-ins that order
    nobody until Units 4 to 6 (#338, #339, #340): their lines, gestures, goals and the leader order's two temporary
    changes are not built.
-5. **The shared target**: the field exists (`Gang::chosenTarget`) but nothing sets it; the unforced attack command
-   sets it from the chief's lock-on target, else from the crime reporter or the gang caller ([targets](#targets) rule
-   4), and adds it to every AI member's list.
+5. **The shared target** (`Gang::chosenTarget`): Coney's unforced attack command sets it from the chief's lock-on
+   target (`ScriptedStory::startWarriorCommand`), `Gang::setSharedTarget` adds it to every AI member's enemy list as
+   `Gang_SetSharedTarget` (`0x00165b70`, confirmed (code)) does through `Brain_AddEnemy`, and the enemy scan files it
+   with key 0. Not built: the command's fallback to the crime reporter (game state `+0x280`) or the gang caller
+   (`+0x284`), which `WarriorCommand_Dispatch` takes only when the chief is not locked on (`Human_IsLocked` != 1 at
+   `0x0041c8e0`, confirmed (code)); a chief locked onto no target, a friendly one or one who is not an AI sets no
+   shared target there ([targets](#targets) rule 4). Coney also reads the chief's lock-on movement target
+   (`Fighter::lockTarget`) where the original reads `Human_IsLocked` and the human's target (`+0xc8`) (#1754).
 6. **The re-target forces the slot** and does not require the enemy list or validity (Coney's `retargetFromSectors`
    checks both, and its threat test is a stand-in).
 7. **Waiting attackers circle and taunt**: the taunt every 1-2 s is built (2026-10-20: `FightGoal`'s timer, the
