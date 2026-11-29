@@ -386,8 +386,8 @@ void Raindrops::spawnSplash(anim::Vec3 point) {
 
 void Raindrops::spawnRipple(anim::Vec3 point, anim::Vec3 normal) {
     const float size = drawBetween(kRippleMin, kRippleMax) * m_size;
-    // It grows in from nothing. Coney's stand-in: it keeps the ground's normal, where the original turns it into the
-    // ripple's orientation (Vec_PickConstant) to lie flat; Coney draws the ripple facing the camera (#1740).
+    // It grows in from nothing. It keeps the ground's normal, where the original turns it into the ripple's
+    // orientation (Vec_PickConstant) to lie flat: Coney's stand-in, drawn facing the camera (#1740).
     m_drops.push_back(RainDrop{.kind = RainDrop::Kind::Ripple,
                                .position = anim::Vec3{point.x, point.y, point.z + kRippleLift},
                                .normal = normal,
