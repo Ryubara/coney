@@ -486,7 +486,10 @@ TEST_CASE("CamLockLocked lists a human once; the current locked camera pushes hi
 TEST_CASE("CamCanSee: in range, inside the picture and with no wall in the way; 1 m above a human, 0.3 m above an "
           "object",
           "[camera]") {
-    // A camera at the origin looking along +y, 65° wide, far clip 115.
+    // Expected: camera.md#code-index, confirmed (code): Camera_CanSeeObject (0x0011dd78) asks
+    // Camera_AnyPlayerCanSeePoint about a point 0.3 m (1 m for class flag 0x40) above the object, and
+    // Camera_CanSeePoint (0x00122548) caps the range at the far clip and tests the frustum and the ray. A camera at the
+    // origin looking along +y, 65° wide, far clip 115.
     const CameraView view =
         coney::camera::viewLookingAt(Vec3{0.0F, 0.0F, 1.0F}, Vec3{0.0F, 10.0F, 1.0F}, 65.0F, 0.1F, 115.0F);
     CHECK(coney::camera::canSeePoint(view, Vec3{0.0F, 20.0F, 1.0F}, 0.0F, nullptr));

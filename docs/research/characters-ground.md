@@ -153,10 +153,12 @@ human](characters/index.md#destroy) step 9); inferred from the code, not run. Co
 
 #### Dead and taken away {#taken-away}
 
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
 A knocked-out human who cannot be revived does not lie there for ever: the actions loop of `Humans_Update`
 (`0x00249108`) makes him dead and then takes him away, out of every camera's sight, and the fade of [a fall out of the
-world](#out-of-world) ends him. In the loop's order, for a human with a record and human flag `0x1` (every human that
-acts), confirmed (code) at `0x00249108` unless marked:
+world](#out-of-world) ends him. In the loop's order (`0x00249108`), for a human with a record and human flag `0x1`
+(every human that acts):
 
 1. **Taken away already** (record state `0x200000000`, no down latch): the fade and `Human_Destroy` of [a fall out of
    the world](#out-of-world), step 3.
@@ -169,7 +171,7 @@ acts), confirmed (code) at `0x00249108` unless marked:
    `0x0033ce00`), record `+0xf0` = now + **500 ms** (the s32 at `0x00510790`) and his slot's word in the flag table
    `0x00715390` zeroed, so the searches through `Humans_FindAhead` (`0x002274a8`) no longer list him. Seen, `+0xf0` =
    now + **14 s** (the s32 at `0x00510794`), so the test comes round again 14 s later.
-3. Not dead: the radar icons of a player's gang and the per-player paths ([#1584](issue:1584)), then his actions.
+3. Not dead: the radar icons of a player's gang and the per-player paths, then his actions.
 4. **Dead**: his radar handle removed; seen, `+0xf0` = now + 500 ms; once the game time is past `+0xf0` and he holds no
    held flag, he is **taken away** (state `0x200000000`), and from the next update he fades; until then the down update
    (`Human_UpdateDown`, `0x00256f28`) runs in place of his actions.

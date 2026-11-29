@@ -319,6 +319,8 @@ human's `0x0053f088`. A human's task head has flags `+0x54` = `0x42005001` (no `
 
 ### Humans_Update: the characters' step {#humans-update}
 
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
 Called on every 60 Hz tick; its body runs only when `0x005104f4` is even, so **the characters step at 30 Hz**. Each
 step behind a debug switch that is on in play. Confirmed (code) at `0x00249108`; this corrects the order given
 before on [Characters](characters/index.md#update):
@@ -332,8 +334,9 @@ before on [Characters](characters/index.md#update):
 4. With `0x005e5358`, the **gangs** (`0x0016d170`: 32 records of 0xb10 at `0x005e6e30`, a fifth of them per step;
    the gang's tactic through `0x00306630`).
 5. With `0x005e535c`, the **brains** (`Brains_Update`, `0x00293b28`, [AI](ai/index.md#update)): each enabled brain
-   thinks on one step in five (brain *i* when *i* mod 5 = (`0x005104f4` >> 1) mod 5, confirmed (runtime)) and updates
-   every step. Brains write their human's **command** into its per-player record `+0x20`, as a pad would.
+   thinks on one step in five (brain *i* when *i* mod 5 = (`0x005104f4` >> 1) mod 5, confirmed (code) at
+   `0x00293b28`) and updates every step. Brains write their human's **command** into its per-player record `+0x20`,
+   as a pad would.
 6. With `0x005e5360`, each human's animation step (`0x0023bd78`), then `0x00105570` (refresh the playing anim ids).
 7. While the nearest pending world load (`WorldManager_NearestPendingDistance`, world manager `0x005147c4`) is under
    60 m, every player's stamina (record `+0x14a`, an s16) is set to 0: each human of the game state's player list
@@ -341,7 +344,7 @@ before on [Characters](characters/index.md#update):
    `0x4000`) with a player id (`DistortionMgr_SetHeatPosition`), `HUD_TagAddHuman` for a member of player 1's gang, and
    hint 6 the first time a player's gang is wanted (gang `+0x5e8` set; game state `+0x56e2` set, not an Armies level,
    hint 6 unlocked, game flag `0x80` not yet set). Confirmed (code) at `0x00249108`; the stamina was read before as an attack
-   spacing byte (issue #1584's list), which is the brain's `+0x14a`, not the record's.
+   spacing byte, which is the brain's `+0x14a`, not the record's.
 8. With `0x005e5364`, each human's **state update**: vtable `+0x13c` (the locomotion for a pad-controlled human,
    [Characters](characters-locomotion.md#locomotion)), unless `0x0023d790` says it is not ready.
 9. With `0x005e5368`, each human's **actions**, the order alternating (0 → 59, then 59 → 0) between steps:
@@ -353,7 +356,8 @@ before on [Characters](characters/index.md#update):
 10. The cameras (`0x0011e878`).
 
 So an AI human's command is written in step 5 and taken by the same dispatcher as the player's in step 9 of the same
-update; the player's pad command reaches the record in step 3. Confirmed (runtime) with a civilian fighting the player:
+update; the player's pad command reaches the record in step 3. Inferred from a PCSX2 watch of a civilian fighting the
+player, whose run record was not kept:
 the attack action's start (the call at `0x002fac98`) writes the command through `0x00147ef0`, the dispatcher
 (`Player_UpdateActions`, return addresses in `0x0027b5d0`-`0x0027c73c`) reads it through `0x00147ef8` in the same
 character step, and the next step's record update (`0x00146000`, the AI has no pad) has cleared it. The command is
