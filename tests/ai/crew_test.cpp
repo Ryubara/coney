@@ -271,6 +271,24 @@ TEST_CASE("a follower on a ledge within 9 m of its leader across the ground but 
     CHECK(above.findGoal(GoalType::FollowFormation) != nullptr);
 }
 
+TEST_CASE("a standing follower keeps its failed walk past the second's wait; it clears it only when it must follow",
+          "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002de7c0: the counter (+0x24) counts every update the
+    // failure (+0x284) is set, but is tested against 31, and the failure cleared, only on the path that follows
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 1, 3.0F, members);
+    follow(scene, gang);
+    scene.run(2);
+    Brain& follower = *members[0];
+    REQUIRE(follower.findGoal(GoalType::FollowFormation) == nullptr);
+
+    follower.setMoveFailure(coney::ai::MoveFailure::Stuck);
+    scene.run(40);
+    CHECK(follower.findGoal(GoalType::FollowFormation) == nullptr);
+    CHECK(follower.moveFailure() == coney::ai::MoveFailure::Stuck);
+}
+
 TEST_CASE("the chief's automatic commands: attack 1.5 s after his target is close while he has attackers, follow "
           "1.5 s after the fight",
           "[ai][crew]") {
