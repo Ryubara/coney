@@ -295,6 +295,11 @@ bool answerEvent(Brain& brain, const BrainEvent& event) {
             return true;
         }
         break;
+    case BrainType::Civilian:
+        if (civilianEvent(brain, event)) {
+            return true;
+        }
+        break;
     case BrainType::Dealer:
         if (dealerEvent(brain, event)) {
             return true;
