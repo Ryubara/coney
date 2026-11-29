@@ -8,10 +8,13 @@
 // hit that leaves it at 0 drops the bat and breaks it (`WorldObject_Break` `0x00393e20`, `MeleeWeapon_Break`
 // `0x003fd600`): at runtime six hits on a civilian broke a `dyn_bat`, the hand empty from the sixth (run
 // r-20261129-held-bat-wear). So the hand holds the bat through five landed hits and is empty, the bat's anim set gone,
-// from the sixth; the bat's object is gone the step after. It runs only when the environment variable CONEY_DISC names
-// the disc and skips otherwise; it prints counts only (LEGAL.md).
+// from the sixth; the bat's object is gone the step after. The break reads the bat's place after the drop
+// (`MeleeWeapon_Break` reads it when `WorldObject_Break`'s message 1 arrives, after `Human_DropHeld`, which may pull it
+// in to his capsule radius less 0.01 m), so it breaks where the drop left it. It runs only when the environment
+// variable CONEY_DISC names the disc and skips otherwise; it prints counts only (LEGAL.md).
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <optional>
@@ -19,6 +22,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "animation/anim_math.h"
 #include "fileio/wad.h"
 #include "gamemodes/gameplay_mode.h"
 #include "human/fighter.h"
@@ -51,6 +55,11 @@ constexpr std::uint32_t kAiSeed = 4;
 constexpr const char* kBat = "dyn_bat";
 constexpr int kBatSet = 3;
 constexpr int kBatHits = 6;
+// Coney's drop pulls a dropped object back across the ground to within this of his feet, on his scale
+// (play_level_objects.cpp's kDropReach less kDropReachLess; the original's pull-back to his capsule radius less 0.01
+// m).
+constexpr float kDropReach = 0.35F;
+constexpr float kDropReachLess = 0.01F;
 
 // The pad script: cross skips the intro, then square every kTapEvery frames to the end.
 std::string padScript() {
@@ -67,6 +76,8 @@ struct BreakRun {
     std::optional<int> brokeOnHit; // the landed hit whose step emptied the hand
     bool setAfter = true;          // the fighter still had the bat's anim set after
     bool objectAfter = true;       // the bat's spawn record still stood after
+    float brokeFromFeet = -1.0F;   // how far across the ground from his feet the bat broke
+    float reach = 0.0F;            // how far across the ground the drop leaves an object, on his scale
 };
 
 } // namespace
@@ -114,6 +125,12 @@ TEST_CASE("the disc's level99: a dyn_bat in the player's hand breaks on his sixt
         landed = now;
         if (player.human().script().heldObject == coney::world_objects::kNoObject) {
             result.brokeOnHit = result.hitsHeld;
+            // Where it broke: its record's place, written by the break, against his feet.
+            if (const coney::world_objects::SpawnRecord* broke = run.session().flow().spawnRecords().find(bat)) {
+                const coney::anim::Vec3 feet = player.human().position();
+                result.brokeFromFeet = std::hypot(broke->position[0] - feet.x, broke->position[1] - feet.y);
+            }
+            result.reach = (kDropReach * player.human().scale()) - kDropReachLess;
         }
     }
     run.run(2);
@@ -127,4 +144,6 @@ TEST_CASE("the disc's level99: a dyn_bat in the player's hand breaks on his sixt
     CHECK(result.brokeOnHit == kBatHits);
     CHECK_FALSE(result.setAfter);
     CHECK_FALSE(result.objectAfter);
+    CHECK(result.brokeFromFeet >= 0.0F);
+    CHECK(result.brokeFromFeet <= result.reach + 0.001F);
 }

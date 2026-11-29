@@ -98,6 +98,7 @@ add_library(coney_core STATIC
     gamemodes/level_flow_mode.cpp
     gamemodes/level_object_services.cpp
     gamemodes/level_items.cpp
+    gamemodes/landed_hits.cpp
     gamemodes/level_pickups.cpp
     gamemodes/level_start.cpp
     gamemodes/load_entry_mode.cpp

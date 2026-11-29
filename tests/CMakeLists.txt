@@ -109,6 +109,7 @@ add_executable(coney_tests
     gamemodes/hud_feed_test.cpp
     gamemodes/held_throws_test.cpp
     gamemodes/level_items_test.cpp
+    gamemodes/landed_hits_test.cpp
     gamemodes/level_pickups_test.cpp
     gamemodes/loading_screen_test.cpp
     gamemodes/pause_mode_test.cpp
