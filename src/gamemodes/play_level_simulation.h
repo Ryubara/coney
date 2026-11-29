@@ -37,6 +37,7 @@
 #include "fileio/wad.h"
 #include "gamemodes/game_mode.h"
 #include "gamemodes/gameplay_mode.h"
+#include "gamemodes/landed_hits.h"
 #include "gamemodes/level_pickups.h"
 #include "graphics/throw_arc.h"
 #include "hud/hud.h"
@@ -762,9 +763,8 @@ class PlayLevelSimulation : public GameMode, public ScriptedPlayer {
     std::vector<std::tuple<double, anim::Vec3, double>> m_runContacts;
     world_objects::LooseObjects m_looseObjects; // the dropped objects falling or settling
     std::vector<double> m_brokenThrown;         // thrown objects broken last step, removed this one
-    // The hits each human had landed at the last step (stepHeldWear()), by human as m_wearers is (ids not pointers
-    // once humans have ids, network-architecture.md#checklist).
-    std::map<const human::Human*, int> m_heldHits;
+    // The hits each human present had landed at the last step (stepHeldWear()), by his handle.
+    LandedHits m_heldHits;
     // The scripts' recorded calls (bindObjects(); null without them): the `CfgObj` values Coney's types do not keep.
     const script::RecordedCalls* m_recorded = nullptr;
     combat::CombatRandom m_throwRandom{0x7417U}; // a thrown object's spin (a fixed seed)

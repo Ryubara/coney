@@ -1180,18 +1180,25 @@ void PlayLevelSimulation::stepHeldWear() {
     if (m_records == nullptr || m_objectTypes == nullptr || m_pickups == nullptr || m_objects == nullptr) {
         return;
     }
-    std::vector<human::Human*> holders{&m_player->human()};
+    // Player 1 and the AI humans still in the level, each by his handle; a human gone takes his count with him.
+    std::vector<std::pair<human::Human*, double>> holders;
+    std::vector<double> handles;
+    const auto present = [this, &holders, &handles](human::Human& human) {
+        if (const double handle = handleOf(human); handle != world_objects::kNoObject) {
+            holders.emplace_back(&human, handle);
+            handles.push_back(handle);
+        }
+    };
+    present(m_player->human());
     for (const ai::AiHuman& fighter : m_ai->humans()) {
         if (!fighter.removed) {
-            holders.push_back(fighter.human.get());
+            present(*fighter.human);
         }
     }
-    for (human::Human* human : holders) {
+    m_heldHits.keepOnly(handles);
+    for (const auto& [human, handle] : holders) {
         // The hits he landed since the last step (none the first time he is seen).
-        const int landed = human->fighter().hitsLanded();
-        const auto [seen, first] = m_heldHits.try_emplace(human, landed);
-        const int hits = first ? 0 : landed - seen->second;
-        seen->second = landed;
+        const int hits = m_heldHits.since(handle, human->fighter().hitsLanded());
         const double held = human->script().heldObject;
         if (hits <= 0 || held == world_objects::kNoObject || !m_pickups->inHand(held)) {
             continue;
@@ -1241,16 +1248,10 @@ void PlayLevelSimulation::heldBreak(human::Human& human, double held, const worl
     // The contact: at the hand, along the way from the victim ahead of him back to him. Coney stand-in: the held
     // object's body is not swept, so the contact's own point and normal are not known.
     const anim::Vec3 feet = human.position();
-    const world_objects::WorldPose pose =
-        handPose(human, held)
-            .value_or(world_objects::WorldPose{.position = {feet.x, feet.y, feet.z + kDropHeight},
-                                               .rotation = record != nullptr
-                                                               ? anim::Quat{record->rotation[0], record->rotation[1],
-                                                                            record->rotation[2], record->rotation[3]}
-                                                               : anim::Quat{}});
+    const anim::Vec3 point = handPose(human, held)
+                                 .transform([](const world_objects::WorldPose& hand) { return hand.position; })
+                                 .value_or(anim::Vec3{feet.x, feet.y, feet.z + kDropHeight});
     const anim::Vec3 normal = anim::scale(human::facing(human.heading()), -1.0F);
-    m_print(std::format("objects: held object {:.0f} wore out at ({:.2f}, {:.2f}, {:.3f}){}\n", held, pose.position.x,
-                        pose.position.y, pose.position.z, heldObjectLogText(held)));
     // It is dropped first (Human_DropHeld): the style off, the hand empty, its holder cleared (MeleeWeapon_Detach).
     human::ScriptState& script = human.script();
     script.heldObject = world_objects::kNoObject;
@@ -1261,16 +1262,21 @@ void PlayLevelSimulation::heldBreak(human::Human& human, double held, const worl
     if (&human == &m_player->human()) {
         m_heldObject = world_objects::kNoObject;
     }
-    // Then message 1 with the contact's normal and point, kind -1; its body goes and it stays where it broke (velocity
-    // and spin 0), so it leaves the fall the drop began. Coney stand-ins: the holder's strike contacts are not cleared
-    // and a kind 8 object's blast is not built.
+    // Then message 1 with the contact's normal and point, kind -1. Its class breaks it where the drop left it (its
+    // record's pose, pulled in towards him): MeleeWeapon_Break reads the object's place when the message arrives, after
+    // Human_DropHeld. Its body goes and it stays where it broke (velocity and spin 0), so it leaves the fall the drop
+    // began. Coney stand-ins: the holder's strike contacts are not cleared and a kind 8 object's blast is not built.
     m_looseObjects.remove(held);
-    if (record != nullptr) {
-        record->position = {pose.position.x, pose.position.y, pose.position.z};
-        record->rotation = {pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w};
-    }
+    const world_objects::WorldPose pose =
+        record != nullptr
+            ? world_objects::WorldPose{.position = {record->position[0], record->position[1], record->position[2]},
+                                       .rotation = {record->rotation[0], record->rotation[1], record->rotation[2],
+                                                    record->rotation[3]}}
+            : world_objects::WorldPose{.position = point, .rotation = {}};
+    m_print(std::format("objects: held object {:.0f} wore out at ({:.2f}, {:.2f}, {:.3f}){}\n", held, pose.position.x,
+                        pose.position.y, pose.position.z, heldObjectLogText(held)));
     if (type.className == world_objects::kMeleeWeaponClass) {
-        meleeBreak(held, type, pose, normal, pose.position, world_objects::kNoObject);
+        meleeBreak(held, type, pose, normal, point, world_objects::kNoObject);
         return;
     }
     if (type.className == world_objects::kThrownWeaponClass) {
@@ -1278,7 +1284,7 @@ void PlayLevelSimulation::heldBreak(human::Human& human, double held, const worl
         m_brokenThrown.push_back(held);
         return;
     }
-    const world_objects::PropContact contact{.point = pose.position, .normal = normal, .vector = normal};
+    const world_objects::PropContact contact{.point = point, .normal = normal, .vector = normal};
     const world_objects::PropPose at{.position = pose.position, .rotation = pose.rotation};
     // Coney stand-in: another class's message 1 is not built; it lies where it broke, worn out.
     static_cast<void>(m_objects->props.breakFlying(held, type, contact, at, m_objects->world));
