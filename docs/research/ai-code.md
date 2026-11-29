@@ -676,7 +676,10 @@ or positive. Confirmed (code) at `0x00433fd8` unless a line says otherwise:
 So it is not stable from 7 entries: of seven equal keys the middle one comes first, of eight the last (the pivot's
 swap with the front), and in general which of equals comes first depends on the whole list. Confirmed (runtime),
 run r-20261128-sort-equal-keys (of eight entries with seven equal keys the last of them came first; three entries keyed
-2, 1, 1 kept the two equal keys in their order).
+2, 1, 1 kept the two equal keys in their order), and run r-20261129-scan-sort-lists (twenty entries, three farther ones
+first and seventeen at one key, came back with the twentieth first, then the seventeenth to nineteenth, the fourth to
+sixteenth and the three farther; fifty entries with five keys came back in the order Coney's port gives, the
+ninther's path).
 
 Its callers here: `SortByKeyAscending` (`0x003868d0`, 8-byte `{item, float key}` pairs with `Cmp_KeyAscending`
 `0x00386860`: −1 unless the second key is at most the first, then 1 unless the first is at most the second, else 0, so
