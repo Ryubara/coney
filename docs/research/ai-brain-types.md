@@ -3,10 +3,10 @@ kind: topic
 system: ai
 owns:
   functions: [
-    "0x0021c0a8", "0x0028af88", "0x002912b0", "0x00291960", "0x00292d80", "0x00293640", "0x00293768", "0x0029be58",
-    "0x0029c7e8", "0x0029ca28", "0x002b75b8", "0x002fef40", "0x002ffb30", "0x00300678", "0x00302340", "0x00302cd8",
-    "0x00303178", "0x00303260", "0x00303468", "0x003035d8", "0x00303e90", "0x00303f10", "0x00304228", "0x00304608",
-    "0x00304fa8", "0x003052f0", "0x00306040", "0x003063b0",
+    "0x0021c0a8", "0x0028ac80", "0x0028af88", "0x0028fae8", "0x002912b0", "0x00291960", "0x00292d80", "0x00293640",
+    "0x00293768", "0x0029be58", "0x0029c7e8", "0x0029ca28", "0x002b75b8", "0x002fef40", "0x002ffb30", "0x00300678",
+    "0x00302340", "0x00302cd8", "0x00303178", "0x00303260", "0x00303468", "0x003035d8", "0x00303e90", "0x00303f10",
+    "0x00304228", "0x00304608", "0x00304fa8", "0x003052f0", "0x00306040", "0x003063b0",
   ]
 ---
 # AI brain types: think and event handlers
@@ -262,7 +262,7 @@ shopkeeper's) is `Brain_MaybeSpotPlayers` (`0x0028fae8`), which runs the **spot 
 2. The interval is 1.5 s (`0x5dc` ms) times a factor: 4 in the fight stance (`Human_IsInFightStance`, state `0x3`),
    whatever the detail level; out of it, 4 when the human's detail level `+0x333` (read unsigned) is above 0, else 1.
    When the brain's last test (`+0x158`, 0 when the brain is made, `Brain_Init` `0x0028a754`, and written nowhere
-   else) plus the interval is below the game time, the test runs and the time is stored.
+   else) plus the interval is below the game time, the test runs and the time is stored (confirmed (code)).
 
 `Brain_SpotPlayers`, for each player of the game state (`+0x224` players, handles from `+0x228`) other than his own
 human:
@@ -287,11 +287,11 @@ human:
 4. Byte `+0x14e + i` takes the result and `+0x150 + i` is or-ed with it (seen at least once). A player already seen
    stays seen while step 1 passes, without step 2's tests. `Brain_SeesPlayer` (`0x0028bf40`) reads the first, for
    the patrol, the pedestrian path, the move-to-flag, the shopkeeper, the bum, the arrest and the goal move;
-   `Brain_HasSeenPlayer` (`0x0028bf88`) the second, for `FindEnemyGoal_PickPlayer`.
+   `Brain_HasSeenPlayer` (`0x0028bf88`) the second, for `FindEnemyGoal_PickPlayer` (confirmed (code)).
 
 The gang's two bytes are set when a gang is made (`Gang_Create` `0x0016cdf0`: `+0xd1` 0, `+0xd2` 1) and again by the
 start of a TacticWander, TacticTravelPath, TacticHanginOut or TacticUseFlag (`Tactic_Start` `0x00306690`, types
-`0x16`-`0x18` and `0x21`); `Gang_SaySpotLine` (`0x00165e60`) also clears `+0xd2` when it says its line.
+`0x16`-`0x18` and `0x21`); `Gang_SaySpotLine` (`0x00165e60`) also clears `+0xd2` when it says its line (confirmed (code)).
 
 Event 10 is what the scripted tactics turn into their code 4, `TacSeePlayer` ([The scripted
 tactics](ai-gangs.md#tactic-kinds)).

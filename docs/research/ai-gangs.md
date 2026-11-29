@@ -1478,9 +1478,8 @@ What Coney has of [the attack on sight](#aggro-on-sight) (checked 2026-11-23, `r
 - A scene's AI cast goes back to its idle with the idle's fade, so it stays out of the help calls of a fight that
   starts as the scene ends ([Scenes in Coney](scenes.md#release-idle)).
 - HanginOut's awareness (× 0.75, − 20° unless `fullAware`) is in `repo:src/ai/story_tactics.cpp`.
-- Event 10 comes from the spot test a cop's, a soldier's or a Warrior's think starts with (`Brain::spotPlayers`,
-  [Spotting players](ai-brain-types.md#spotting)), so code 4 fires for a member who newly sees a player. `level87`'s
-  presets ignore code 4.
+- Event 10 comes from the spot test that starts a cop's, soldier's or Warrior's think ([Spotting
+  players](ai-brain-types.md#spotting)): code 4 fires on a member newly seeing a player; `level87`'s presets ignore it.
 - How this plays at `level80` checkpoint 4, and the fight's ring there (#1663): [Scripts in
   Coney](scripting.md#level80-think-fight).
 
