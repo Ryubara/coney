@@ -403,10 +403,10 @@ bool WarriorFollowTactic::event(Gang& gang, Brain& member, const BrainEvent& eve
         onViolence(gang, member, event);
         return true;
     }
-    // 19: the member's follow goal given again, in mode 1. **Coney stand-in** (#677): it asks that the member has a
-    // goal and may act (canAct), where the original asks for an AI member of this gang but the leader, and it is taken
-    // where the original passes it on (nothing after the tactic answers 19).
-    if (event.id == kEventRegoal && member.handle() != m_chief && member.goalCount() > 0 && canAct(member)) {
+    // 19: the member's follow goal given again, in mode 1, for an AI member of this gang but its leader. **Coney
+    // stand-in** (#677): taken where the original passes it on (nothing after the tactic answers 19).
+    if (event.id == kEventRegoal && member.gang() == &gang && member.type() != BrainType::Player &&
+        gang.leader() != &member) {
         follow(member, kRegoalMode);
         return true;
     }
