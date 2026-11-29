@@ -751,8 +751,9 @@ the objects' search rather than among them by distance; the two-player swap is n
   (`ai::Gang::sortMembersNearest`) and keeps the [out-of-range flag](ai-gangs.md#warrior-range-flag) in
   `CharacterRules::crewOutOfRange`, which the Warrior command menu's text reads. The hostile counts are read from the
   lists (`ai::huntersOf`). **Coney's readings**: dead is a brain made dead or its human's health run out; every player
-  leads his crew. **Coney stand-ins**: distances are in plan (#1594); the radar's enemy marks are not built (#1011); of
-  equal distances in a crew of 7 or more the earlier slot stays first (#1597); only player 1's crew is checked (#548,
+  leads his crew. The sort is the original's own (`coney::bsdQsort()`, [The library sort](ai-code.md#library-sort)),
+  so of equal distances in a crew of 7 or more its partition decides, as in the original. **Coney stand-ins**:
+  distances are in plan (#1594); the radar's enemy marks are not built (#1011); only player 1's crew is checked (#548,
   #565). **Not built** (#1520): the TauntPlayer ring (nothing sets `+0x2e4` yet, and Coney has no TauntPlayer goal),
   the dispatcher's own range check, and the game-over check's read of the flag. Tests:
   `repo:tests/ai/player_brain_test.cpp`.

@@ -655,6 +655,42 @@ attack check read it; see [AI humans: steering round humans](ai-moving.md#steeri
 | `0x0029ecd8` | `Sectors_ResetAll` | helper | constructs all 60 sector records | confirmed (code) |
 | `0x0029ed38` | `Sectors_StaticInit` | helper | static initialiser calling ResetAll | confirmed (code) |
 
+### The library sort {#library-sort}
+
+Wherever the AI and the target searches sort a list nearest first, they call the C library's `qsort`
+(`Libc_QsortBsd` `0x00433fd8`), the 4.4BSD one (Bentley and McIlroy's), with a comparator that answers negative, 0
+or positive. Confirmed (code) at `0x00433fd8` unless a line says otherwise:
+
+- **Below 7 entries** an insertion sort: each entry moves back only past a greater one, so equal keys keep their order.
+- **From 7 entries** a pivot: the middle entry for 7; for 8 to 40 the median of the first, middle and last (each
+  median of three answered by up to three comparisons, which for three equal keys picks the third); past 40 the
+  median of three such medians, spaced an eighth of the list apart. The pivot is swapped to the front and the rest
+  partitioned: from the front, entries not greater than it are passed, and those equal to it swapped to a run behind
+  the pivot; from the back, entries not smaller are passed, and those equal swapped to a run at the end; then a
+  smaller one from the back and a greater one from the front swap, until the two scans meet.
+- **A partition that swapped nothing** (no equal key met and no pair crossed) ends the sort with the insertion sort
+  over the whole list.
+- **Otherwise** the two runs of equal keys are swapped into the middle, the part of keys smaller than the pivot is
+  sorted by a recursive call when it has 2 or more entries, and the part of greater keys by going round again.
+
+So it is not stable from 7 entries: of seven equal keys the middle one comes first, of eight the last (the pivot's
+swap with the front), and in general which of equals comes first depends on the whole list. Confirmed (runtime),
+run r-20261128-sort-equal-keys (of eight entries with seven equal keys the last of them came first; three entries keyed
+2, 1, 1 kept the two equal keys in their order).
+
+Its callers here: `SortByKeyAscending` (`0x003868d0`, 8-byte `{item, float key}` pairs with `Cmp_KeyAscending`
+`0x00386860`: −1 unless the second key is at most the first, then 1 unless the first is at most the second, else 0, so
+a NaN on either side answers −1), which the target searches and the enemy scan (`Brain_ScanEnemies` `0x0028b358`, past
+16 found) use; and `HandleArray16_SortByDistance` (`0x004edba8`, `{float key, handle}` pairs keyed by squared distance,
+with the comparator its caller gives: `HandleArray16_SortNearest` `0x004edd20` passes `0x0028a328`, which answers 1
+when the first key is greater, −1 when it is smaller, else 0). Confirmed (code) at those addresses.
+
+**Coney** (`repo:src/core/bsd_qsort.h`): `coney::bsdQsort()` ports `0x00433fd8` once, over any list and comparator,
+with `sortByKeyAscending()` and `compareKeyAscending()` for the keyed lists; the enemy scan
+(`ai::scanEnemies()`) and `Gang::sortMembersNearest()` sort with it. The target searches' nearest-wins loops
+(`combat::replacesKept()`) still keep the earlier of equals from 7 entries, a stand-in left for #1742. Tests:
+`repo:tests/core/bsd_qsort_test.cpp`.
+
 ### Pools and global state {#ai-pools}
 
 Boot and level resets of the AI pools, global clocks, and a few one-line game-state setters; see

@@ -2,8 +2,11 @@
 #include "ai/enemy_scan.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <optional>
+#include <span>
+#include <utility>
 #include <vector>
 
 #include "ai/fidget_action.h"
@@ -13,6 +16,8 @@
 #include "ai/script_services.h"
 #include "ai/targeting.h"
 #include "ai/threats.h"
+#include "animation/anim_math.h"
+#include "core/bsd_qsort.h"
 #include "human/human.h"
 #include "human/locomotion.h"
 
@@ -33,15 +38,35 @@ bool warriorThreat(const Brain& scanner, const Brain& member) {
     return member.type() != BrainType::Civilian && member.type() != BrainType::CivilianDi && isThreat(scanner, member);
 }
 
-// The near radius for `member` as `scanner` sees him: 1.5 m walking or standing, 5.2 m for a cop and a running member,
-// else 3 m.
+// The squared distance between two brains' humans, in three dimensions (Vec_DistSq): the scan's measure, in its range
+// tests and as its sort key.
 // @orig 0x0028b358 Brain_ScanEnemies (unknown)
-float nearRadius(const Brain& scanner, const Brain& member) {
+float scanDistanceSq(const Brain& scanner, const Brain& member) {
+    const anim::Vec3 to = anim::subtract(member.human().position(), scanner.human().position());
+    return anim::dot(to, to);
+}
+
+// The near radius for `member` as `scanner` sees him, squared: 27 for a cop and a running member, else 2.25 (1.5 m)
+// walking or standing, else 9 (3 m).
+// @orig 0x0028b358 Brain_ScanEnemies (unknown)
+float nearRadiusSq(const Brain& scanner, const Brain& member) {
     const human::Gait gait = member.human().gait();
     if (scanner.type() == BrainType::Cop && gait >= human::Gait::Run) {
-        return kScanNearCopRunning;
+        return kScanNearCopRunningSq;
     }
-    return gait < human::Gait::Jog ? kScanNearWalking : kScanNearRadius;
+    return gait < human::Gait::Jog ? kScanNearWalking * kScanNearWalking : kScanNearRadius * kScanNearRadius;
+}
+
+// Whether `member` is in `scanner`'s view cone: the direction to him (in three dimensions, of length 1) along the
+// scanner's facing more than the cosine of half his field of view. Two humans on one spot give the direction 0, as the
+// vector unit's reciprocal square root of 0 (its largest number, no infinity) times 0 does.
+// @orig 0x0028b358 Brain_ScanEnemies (unknown)
+bool inScanCone(const Brain& scanner, const Brain& member) {
+    const anim::Vec3 to = anim::subtract(member.human().position(), scanner.human().position());
+    const float lengthSq = anim::dot(to, to);
+    const anim::Vec3 facing = human::facing(scanner.human().heading());
+    const float along = lengthSq > 0.0F ? (facing.x * to.x + facing.y * to.y) / std::sqrt(lengthSq) : 0.0F;
+    return along > std::cos(scanner.fieldOfView() * 0.5F);
 }
 
 // Whether `brain`'s human is down or dead (`Human_IsDownOrDead`: dead, dying, knocked out or wounded): its list is
@@ -120,7 +145,9 @@ enum class BeforeRay : std::uint8_t {
 BeforeRay scanSeesBeforeRay(const Brain& scanner, const Brain& member) {
     const human::Human& eye = scanner.human();
     const human::Human& them = member.human();
-    if (&scanner == &member || scanner.distanceTo(member) > sightRangeOf(scanner)) {
+    const float range = sightRangeOf(scanner);
+    const float distanceSq = scanDistanceSq(scanner, member);
+    if (&scanner == &member || distanceSq > range * range) {
         return BeforeRay::NotSeen;
     }
     // 1. Hidden in shadow: beyond 2 m never, within it only from shadow ground.
@@ -145,10 +172,8 @@ BeforeRay scanSeesBeforeRay(const Brain& scanner, const Brain& member) {
         return BeforeRay::Seen;
     }
     const bool sneaking = them.hidden() && !them.onShadowGround();
-    if (scanner.distanceTo(member) > nearRadius(scanner, member) || sneaking) {
-        if (!inFieldOfView(scanner.fieldOfView(), eye, them.position())) {
-            return BeforeRay::NotSeen;
-        }
+    if ((distanceSq > nearRadiusSq(scanner, member) || sneaking) && !inScanCone(scanner, member)) {
+        return BeforeRay::NotSeen;
     }
     return BeforeRay::RayDecides;
 }
@@ -157,6 +182,33 @@ BeforeRay scanSeesBeforeRay(const Brain& scanner, const Brain& member) {
 // @orig 0x0028b358 Brain_ScanEnemies (unknown)
 bool scanLineClear(const Brain& scanner, const Brain& member) {
     return lineOfSight(scanner.collision(), scanner.human().position(), member.human().position()).clear;
+}
+
+// Whether `listed` holds `brain` (`KeyList_Contains`: any pair whose item is he).
+// @orig 0x00386950 KeyList_Contains (unknown)
+bool holds(const std::vector<KeyedItem<Brain*>>& listed, const Brain& brain) {
+    return std::ranges::find(listed, &brain, &KeyedItem<Brain*>::item) != listed.end();
+}
+
+// Whether two of the 17 smallest keys of `listed` are equal: the sort's order among them, and so which 16 it keeps
+// first, then depends on every entry, the members whose rays were skipped too.
+// @coney-only the ray skipping's check (#1555): the original casts every ray, so it never asks
+bool equalKeysDecide(const std::vector<KeyedItem<Brain*>>& listed) {
+    if (listed.size() <= kScanMaxEnemies) {
+        return false;
+    }
+    std::vector<float> keys;
+    keys.reserve(listed.size());
+    for (const KeyedItem<Brain*>& entry : listed) {
+        keys.push_back(entry.key);
+    }
+    std::ranges::sort(keys);
+    for (std::size_t k = 1; k <= kScanMaxEnemies; ++k) {
+        if (keys[k - 1] == keys[k]) {
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace
@@ -209,8 +261,12 @@ int scanEnemies(const Gangs& gangs, Brain& scanner) {
         }
         return 0;
     }
-    // 1. The enemy gangs' members it sees, gang by gang: each member's tests before the line of sight, then the lines
-    // nearest first (nearestSeen()), leaving out the ones that cannot change the list.
+    const Gang* own = scanner.gang();
+    Brain* shared = own != nullptr ? own->chosenTarget() : nullptr;
+    // 1. The enemy gangs' members it sees, gang by gang, keyed by squared distance: each member's tests before the line
+    // of sight, then the lines nearest first (nearestSeen()) until 17 are found, leaving out the farther ones, which
+    // cannot change the list unless equal keys make the sort's order depend on them (below). The shared target and
+    // the ones the scanner refers to are always cast: a shared target found here keeps his own key.
     std::vector<Brain*> members;
     std::vector<SightCandidate> candidates;
     for (int id = 0; id < static_cast<int>(kGangSlots); ++id) {
@@ -225,56 +281,80 @@ int scanEnemies(const Gangs& gangs, Brain& scanner) {
             const BeforeRay before = scanSeesBeforeRay(scanner, *member);
             if (before != BeforeRay::NotSeen) {
                 members.push_back(member);
-                candidates.push_back(SightCandidate{.distance = scanner.distanceTo(*member),
+                candidates.push_back(SightCandidate{.distance = scanDistanceSq(scanner, *member),
                                                     .needsRay = before == BeforeRay::RayDecides,
-                                                    .referred = scanner.refersTo(*member)});
+                                                    .referred = member == shared || scanner.refersTo(*member)});
             }
         }
     }
-    const std::vector<bool> sighted = nearestSeen(candidates, kScanMaxEnemies, [&scanner, &members](std::size_t k) {
-        return scanLineClear(scanner, *members[k]);
-    });
-    std::vector<Brain*> found;
-    for (std::size_t k = 0; k < members.size(); ++k) {
-        if (sighted[k]) {
-            found.push_back(members[k]);
+    std::vector<bool> cast(members.size(), false);
+    std::vector<bool> sighted =
+        nearestSeen(candidates, kScanMaxEnemies + 1, [&scanner, &members, &cast](std::size_t k) {
+            cast[k] = true;
+            return scanLineClear(scanner, *members[k]);
+        });
+    const auto foundInOrder = [&members, &candidates, &sighted] {
+        std::vector<KeyedItem<Brain*>> found;
+        for (std::size_t k = 0; k < members.size(); ++k) {
+            if (sighted[k]) {
+                found.push_back(KeyedItem<Brain*>{.item = members[k], .key = candidates[k].distance});
+            }
         }
+        return found;
+    };
+    std::vector<KeyedItem<Brain*>> listed = foundInOrder();
+    // 2. The gang's shared target, when valid and not found: filed at key 0, so a sort puts him first.
+    std::vector<KeyedItem<Brain*>> later;
+    if (shared != nullptr && shared != &scanner && validEnemy(scanner, *shared) && !holds(listed, *shared)) {
+        later.push_back(KeyedItem<Brain*>{.item = shared, .key = 0.0F});
     }
-    // 2. The gang's shared target, when valid. **Coney stand-in** (#1597): the original files him at distance 0, so
-    // he sorts first in step 4 and is always kept; here his own distance places him.
-    if (const Gang* own = scanner.gang(); own != nullptr && own->chosenTarget() != nullptr) {
-        Brain* shared = own->chosenTarget();
-        if (shared != &scanner && validEnemy(scanner, *shared) && std::ranges::find(found, shared) == found.end()) {
-            found.push_back(shared);
-        }
-    }
-    // 3. Old entries not found again: kept while in range, valid, and near or in sight; the rest dropped.
-    const std::vector<Brain*> old = scanner.enemies();
-    for (Brain* enemy : old) {
-        if (std::ranges::find(found, enemy) != found.end()) {
+    // 3. Old entries not listed: kept while in range, valid, and near or in sight, with their key; the rest dropped.
+    const float range = sightRangeOf(scanner);
+    std::vector<Brain*> dropped;
+    for (Brain* enemy : scanner.enemies()) {
+        if (holds(listed, *enemy) || holds(later, *enemy)) {
             continue;
         }
-        const bool keep = scanner.distanceTo(*enemy) <= sightRangeOf(scanner) && validEnemy(scanner, *enemy) &&
-                          (scanner.distanceTo(*enemy) <= kScanNearRadius || scanner.hasLineOfSight(*enemy));
+        const float distanceSq = scanDistanceSq(scanner, *enemy);
+        const bool keep = distanceSq <= range * range && validEnemy(scanner, *enemy) &&
+                          (distanceSq <= kScanNearRadius * kScanNearRadius || scanner.hasLineOfSight(*enemy));
         if (keep) {
-            found.push_back(enemy);
+            later.push_back(KeyedItem<Brain*>{.item = enemy, .key = distanceSq});
         } else {
-            scanner.forget(*enemy);
+            dropped.push_back(enemy);
         }
     }
-    // 4. The nearest 16; the ones beyond leave the list. **Coney stand-in** (#1597): the original sorts only when
-    // more than 16 were found, so 16 or fewer keep the gangs' order (the list's and the events'). Fixing it must
-    // also change nearestSeen(), which stops casting at 16 found: it must cast until 17 are found, or otherwise know
-    // whether more than 16 would be, or a scan that skipped rays would keep the wrong order.
-    std::ranges::stable_sort(
-        found, [&scanner](const Brain* a, const Brain* b) { return scanner.distanceTo(*a) < scanner.distanceTo(*b); });
-    for (std::size_t k = kScanMaxEnemies; k < found.size(); ++k) {
-        scanner.forget(*found[k]);
+    // Rays skipped and two of the 17 smallest keys equal: which of them the sort keeps first depends on every entry,
+    // so the skipped lines are cast after all, as the original casts every one. (Skipped members are none of the
+    // above: the shared target and the old entries are always cast.)
+    listed.insert(listed.end(), later.begin(), later.end());
+    if (std::ranges::find(cast, false) != cast.end() && equalKeysDecide(listed)) {
+        for (std::size_t k = 0; k < members.size(); ++k) {
+            if (candidates[k].needsRay && !cast[k]) {
+                sighted[k] = scanLineClear(scanner, *members[k]);
+            }
+        }
+        listed = foundInOrder();
+        listed.insert(listed.end(), later.begin(), later.end());
     }
-    found.resize(std::min(found.size(), kScanMaxEnemies));
-    // Each new one is added and told to the scanner (event 0xb).
+    // 4. More than 16: sorted by key with the library's sort (sortByKeyAscending()), the first 16 kept; 16 or fewer
+    // stay in the order filed.
+    if (listed.size() > kScanMaxEnemies) {
+        sortByKeyAscending(std::span<KeyedItem<Brain*>>(listed));
+        for (std::size_t k = kScanMaxEnemies; k < listed.size(); ++k) {
+            dropped.push_back(listed[k].item);
+        }
+        listed.resize(kScanMaxEnemies);
+    }
+    // The dropped leave the list. **Coney stand-in** (#1743): forget() also clears the scanner's target, attack slot,
+    // sectors and detour for each, where the original only clears his slot of the list.
+    for (const Brain* enemy : dropped) {
+        scanner.forget(*enemy);
+    }
+    // Each new one, in the list's order, is added and told to the scanner (event 0xb).
     int added = 0;
-    for (Brain* enemy : found) {
+    for (const KeyedItem<Brain*>& entry : listed) {
+        Brain* enemy = entry.item;
         if (std::ranges::find(scanner.enemies(), enemy) != scanner.enemies().end()) {
             continue;
         }
@@ -286,6 +366,15 @@ int scanEnemies(const Gangs& gangs, Brain& scanner) {
         }
         ++added;
     }
+    // The list rewritten in that order. **Coney's choice**: one a handler took off the list meanwhile stays off (the
+    // original's rewrite would list him again), so a human a handler deleted is never listed.
+    std::vector<Brain*> rewritten;
+    for (const KeyedItem<Brain*>& entry : listed) {
+        if (std::ranges::find(scanner.enemies(), entry.item) != scanner.enemies().end()) {
+            rewritten.push_back(entry.item);
+        }
+    }
+    scanner.setEnemies(std::move(rewritten));
     return added;
 }
 

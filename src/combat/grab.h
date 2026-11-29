@@ -53,8 +53,8 @@ inline constexpr std::size_t kNoTarget = std::numeric_limits<std::size_t>::max()
 /// first, strictly nearer after it. Of equal distances the first in list order stays, as the original's sort leaves it:
 /// a BSD `qsort` that below 7 entries moves an entry back only past a greater key
 /// (docs/research/combat-targets.md#searches-coney).
-/// **Coney stand-in** for its lists of 7 or more, which that `qsort` partitions unstably: left for #1597, whose enemy
-/// scan needs the same sort past 16 entries.
+/// **Coney stand-in** for its lists of 7 or more, which that `qsort` partitions unstably: left for #1742, which sorts
+/// the searches' lists with the port of that sort (coney::sortByKeyAscending(), docs/research/ai-code.md#library-sort).
 /// @orig 0x003868d0 SortByKeyAscending (unknown)
 [[nodiscard]] bool replacesKept(float distance, float kept, bool any);
 

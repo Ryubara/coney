@@ -2942,19 +2942,37 @@ coney = "src/ai/attack_places.h:attackableGapMs"
 status = "legacy"
 
 [[function]]
+address = 0x00386860
+name = "Cmp_KeyAscending"
+page = "ai-code.md#library-sort"
+role = "The keyed lists' comparator: smallest key first, 0 for equal keys, and a NaN key on either side sorts first."
+level = "confirmed-code"
+coney = "src/core/bsd_qsort.h:compareKeyAscending"
+status = "compared"
+
+[[function]]
 address = 0x003868d0
 name = "SortByKeyAscending"
-page = "combat-targets.md#searches-coney"
-role = "Sorts a list of item and key pairs by the key, smallest first, with the library's BSD `qsort`: the target searches' nearest-first order, the earlier of equal keys first below 7 entries."
+page = "ai-code.md#library-sort"
+role = "Sorts a list of item and key pairs by the key, smallest first, with the library's BSD `qsort`: the target searches' and the enemy scan's nearest-first order, the earlier of equal keys first below 7 entries."
 level = "confirmed-code"
-coney = "src/combat/grab.h:replacesKept"
+coney = "src/core/bsd_qsort.h:sortByKeyAscending"
 status = "compared"
 
 [[function.gaps]]
-what = "the earlier of equal distances is kept in lists of 7 or more too, where the qsort's partition may put a later one first"
+what = "the target searches' nearest-wins loops (combat::replacesKept()) keep the earlier of equal distances in lists of 7 or more too, where the qsort's partition may put a later one first"
 relation = "stand-in"
-issue = 1597
+issue = 1742
 question = "combat-targets.md#q-tie-long-lists"
+
+[[function]]
+address = 0x00386950
+name = "KeyList_Contains"
+page = "ai-fights.md#enemy-scan"
+role = "Whether a list of item and key pairs holds an item: the enemy scan's test before it files the shared target or an old entry."
+level = "confirmed-code"
+coney = "src/ai/enemy_scan.cpp:holds"
+status = "compared"
 
 [[function]]
 address = 0x00392b88

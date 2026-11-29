@@ -162,10 +162,9 @@ class Gang {
     /// The members (`+0x48`), in the order of the 16 slots they hold: a member joining takes the first free slot.
     [[nodiscard]] const std::vector<Brain*>& members() const { return m_members; }
     /// Sorts the member slots in place by squared distance to `point`, nearest first, packed at the front with the free
-    /// slots after them (`HandleArray16_SortNearest`, run by Gang_FindNearestOtherMember `0x0016c078`). Of equal
-    /// distances the earlier slot stays first, as the original's BSD `qsort` keeps them below 7 members. **Coney
-    /// stand-in** from 7 members, where that `qsort` may put a later equal first (#1597, the port of the sort itself;
-    /// docs/research/combat-targets.md#searches-coney).
+    /// slots after them (`HandleArray16_SortNearest`, run by Gang_FindNearestOtherMember `0x0016c078`), with the
+    /// original's own sort (coney::bsdQsort()): of equal distances the earlier slot stays first below 7 members, and
+    /// from 7 the sort's partition decides (docs/research/ai-code.md#library-sort).
     /// @orig 0x004edba8 HandleArray16_SortByDistance (unknown)
     void sortMembersNearest(anim::Vec3 point);
     /// The member count `Gang_AddMember` tests: kGangMemberSlots for the police kinds, else kGangMembers. The original
