@@ -1,0 +1,9 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level99 checkpoint 2, the flash dealer with his
+# dealer goal punched twice by player 1. For a change to a dealer's answer to a hit (DealerBrain_OnHit,
+# docs/research/ai-scripting.md#dealer-buy) and to what his gang and the crew do after it.
+description = "level99 checkpoint 2: the flash dealer punched twice by player 1"
+level = "level99"
+input = "tools/clips/level99-dealer-hit.txt"
+checkpoint = 2
+start_frame = 120
+seconds = 10
