@@ -202,8 +202,8 @@ Combatant* nearestFightable(const FighterInput& input, float along, float reach,
 
 // The nearest of `input.objects` of `kind` between `nearest` and `reach` metres that `accepts` takes, or null: one
 // object list's search with its filter, up to 32 filed, then the sort by distance and its first. The lists skip what
-// lies nearer than record `+0xd8`
-// (`nearest`: 0 for the pick and the attack search, the attack's reach for the charge's and the dive's).
+// lies nearer than record `+0xd8` (`nearest`: 0 for the pick and the attack search, the attack's reach for the
+// charge's and the dive's).
 // @orig 0x0027a6c0 Player_PickTarget (unknown)
 // @orig 0x0027a4b0 Player_FindAttackTarget (unknown)
 // @orig 0x0027b058 Attack_FindNearestInReach (unknown)
