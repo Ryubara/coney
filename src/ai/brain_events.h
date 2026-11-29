@@ -6,10 +6,10 @@
 #include "ai/goal.h"
 
 // How a brain answers its human's events once the gang has passed on them (handler C of `Brain_OnEvent`): its type's
-// handler (gang soldiers and Warriors), then the shared one every type falls back on. A hit, a new enemy or an attack
-// warning sends a help call: violence (`0x14`) to every human in reach, which a gang soldier or a Warrior answers by
-// taking a side, fighting him and walking over (HelpRespondGoal).
-// Research: docs/research/ai-brain-types.md#shared-events, docs/research/ai-brain-types.md#think-gang,
+// handler (players, gang soldiers and Warriors), then the shared one every type falls back on. A hit, a new enemy or an
+// attack warning sends a help call: violence (`0x14`) to every human in reach, which a gang soldier or a Warrior
+// answers by taking a side, fighting him and walking over (HelpRespondGoal). Research:
+// docs/research/ai-brain-types.md#shared-events, docs/research/ai-brain-types.md#think-gang,
 // docs/research/ai-brain-types.md#help-calls, docs/research/ai-goals.md#goal-help-respond
 
 namespace coney::ai {
@@ -34,8 +34,10 @@ inline constexpr float kHelpCallBusy = 30.0F;   ///< A busy gang soldier hit by 
 /// @orig 0x00292d80 Brain_DefaultOnEvent (unknown)
 void gloatOver(Brain& downed);
 
-/// `brain`'s answer to `event` (dead brains are left out by the caller): the type's handler, then the shared one for
-/// the ids the type did not take. Returns whether it was used.
+/// `brain`'s answer to `event` (dead brains are left out by the caller): the type's handler (a player's, a gang
+/// soldier's or a Warrior's; the other types' are not built and take the shared one), then the shared one for the ids
+/// the type did not take. Returns whether it was used.
+/// @orig 0x00303e90 PlayerBrain_OnEvent (unknown)
 /// @orig 0x00304fa8 GangBrain_OnEvent (unknown)
 /// @orig 0x003063b0 WarriorBrain_OnEvent (unknown)
 /// @orig 0x00292d80 Brain_DefaultOnEvent (unknown)

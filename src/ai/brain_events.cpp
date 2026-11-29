@@ -109,7 +109,6 @@ bool gangEvent(Brain& brain, const BrainEvent& event) {
 // Returns whether the id was taken (the shared handler is then skipped).
 // @orig 0x003063b0 WarriorBrain_OnEvent (unknown)
 bool warriorEvent(Brain& brain, const BrainEvent& event) {
-    constexpr int kEventIgnored = 0x0c;
     switch (event.id) {
     case kEventDamaged:
         // A stranger's hit that hurts (+0x11): the gangs made enemies and, unless his state is in the mask
@@ -128,6 +127,24 @@ bool warriorEvent(Brain& brain, const BrainEvent& event) {
     case kEventViolence:
         onViolenceSeen(brain, event);
         return false;
+    default:
+        return false;
+    }
+}
+
+// The player's handler (`PlayerBrain_OnEvent`): a new enemy (0xb, his near-enemy scan's), event 0xc and violence
+// (0x14, a help call among them) are taken with no other work, so the shared handler's 20 m help call for a new enemy
+// never runs for him; every other id goes on to the shared handler. **Not built** (#550): the prompt (event 0,
+// PlayerBrain_OnPrompt 0x00303468, the two-player swap); Coney's player 1 swap is asked outside the events
+// (PlayLevelSimulation::trySwap), so event 0 goes on to the shared handler, which has nothing for it.
+// Returns whether the id was taken (the shared handler is then skipped).
+// @orig 0x00303e90 PlayerBrain_OnEvent (unknown)
+bool playerEvent(const BrainEvent& event) {
+    switch (event.id) {
+    case kEventEnemyAdded:
+    case kEventIgnored:
+    case kEventViolence:
+        return true;
     default:
         return false;
     }
@@ -273,9 +290,8 @@ bool answerEvent(Brain& brain, const BrainEvent& event) {
         }
         break;
     case BrainType::Player:
-        // The player drops violence.
-        if (event.id == kEventViolence) {
-            return false;
+        if (playerEvent(event)) {
+            return true;
         }
         break;
     default:

@@ -144,6 +144,9 @@ inline constexpr int kDefaultBaseBlockChance = 60;
 inline constexpr int kEventDamaged = 1;
 inline constexpr int kEventReset = 2;
 inline constexpr int kEventEnemyAdded = 0x0b;
+/// Event `0xc`, whose sender and meaning are not known yet: the player's (PlayerBrain_OnEvent 0x00303e90) and the
+/// Warrior's (WarriorBrain_OnEvent 0x003063b0) handlers take it with no work, so it never reaches the shared handler.
+inline constexpr int kEventIgnored = 0x0c;
 /// The goals ran out (`0xd`): sent by a pop that empties the stack, about the human himself (Brain::popGoal()).
 inline constexpr int kEventGoalsRanOut = 0x0d;
 inline constexpr int kEventAttackWarning = 0x10;

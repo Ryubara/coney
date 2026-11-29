@@ -136,6 +136,22 @@ TEST_CASE("a player's near-enemy scan leaves out a hidden hostile beyond 2 m", "
     CHECK_FALSE(lists(scene.player(), near));
 }
 
+TEST_CASE("a player's near-enemy scan tells his brain of a new enemy, which calls no one for help", "[ai][player]") {
+    // Expected: ai-brain-types.md#think-player, confirmed (code): PlayerBrain_ScanNearEnemies 0x0028af88 sends event
+    // 0xb to the player's human; PlayerBrain_OnEvent 0x00303e90 takes it before the shared handler's 20 m help call
+    coney::test::AiScene scene;
+    Brain& ahead = scene.add(Vec3{40.0F, 45.0F, 0.0F}, 180.0F); // 5 m ahead, in his view
+    const int warriors = makeSides(scene, {&ahead});
+    Brain& mate = scene.add(Vec3{44.0F, 40.0F, 0.0F}, 0.0F); // 4 m off: within the call's reach
+    scene.brains.gangs().addMember(warriors, mate);
+    std::vector<Brain*> all = everyone(scene);
+
+    CHECK(coney::ai::scanNearEnemies(all, scene.player()) == 1);
+    CHECK(lists(scene.player(), ahead));
+    CHECK(scene.player().helpCalls() == 0);
+    CHECK(mate.target() == nullptr);
+}
+
 TEST_CASE("a player's brain notes his heading every update", "[ai][player]") {
     // Expected: ai-brain-types.md#think-player, confirmed (code)
     coney::test::AiScene scene;

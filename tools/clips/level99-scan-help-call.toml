@@ -1,0 +1,12 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level99's street, the player walking up to a
+# hostile who stands still, with an idle Warrior of a gang friendly to his beside him. When the hostile comes within
+# the player's near-enemy scan (7.5 m, in his view) the scan sends the player event 0xb. The original's player brain
+# takes it (PlayerBrain_OnEvent 0x00303e90, docs/research/ai-brain-types.md#think-player), so nobody answers; a build
+# that passes it on to the shared handler sends the 20 m help call, and the Warrior takes a side and walks over to the
+# hostile (HelpRespond). For a change to what the player's brain does with the scan's new enemy.
+description = "level99 street: a hostile comes into the player's view beside an idle friendly Warrior"
+level = "level99"
+input = "tools/clips/level99-scan-help-call.txt"
+checkpoint = 2
+start_frame = 290
+seconds = 8

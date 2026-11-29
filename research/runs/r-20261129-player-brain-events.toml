@@ -1,0 +1,41 @@
+version = 1
+id = "r-20261129-player-brain-events"
+date = "2026-11-29"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "0c1314f24c19db9f9d47238c2f22342b3bd27503ed62824812403e4537416994"
+
+[who]
+agent = "a0f11c81f231cf99b"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "human-event recipe sent events 0xb, 0xc, 0x14 and 0xd to the player's human (record at 0xc8000); conditional breakpoints (a1 = 0xc8000) at the return from the brain handler in Brain_OnEvent and at Brain_DefaultOnEvent, and one at Gang_BroadcastHelpCall. For 0xb, 0xc and 0x14 the return from the brain handler was reached with v0 = 1 and neither the shared handler nor the help call ran; for 0xd the shared handler's breakpoint hit."
+
+[values]
+event_0xb_v0 = 1
+event_0xc_v0 = 1
+event_0x14_v0 = 1
+event_0xb_default_hits = 0
+event_0xc_default_hits = 0
+event_0x14_default_hits = 0
+event_0xd_default_hits = 1
+help_call_hits = 0
+
+[addresses]
+PlayerBrain_OnEvent = 0x00303e90
+Brain_OnEvent_return = 0x0028f974
+Brain_DefaultOnEvent = 0x00292d80
+Gang_BroadcastHelpCall = 0x00293640
+Human_OnEvent = 0x0021d480
