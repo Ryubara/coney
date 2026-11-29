@@ -434,13 +434,11 @@ TEST_CASE("a view's rain camera has its window's forward axis and its left, righ
                                .window = ViewWindow{.tanHalfWidth = 1.0F, .nearClip = 0.1F}};
     const auto camera = coney::effects::rainCameraOf(viewer);
     REQUIRE(camera.has_value());
-    if (!camera) {
-        return; // REQUIRE does not guard the optional to clang-tidy (clang-tidy.md#differences)
-    }
-    const auto& rain = *camera;
-    CHECK(near(rain.forward, {0.0F, 1.0F, 0.0F}));
-    const auto side = [&rain](std::size_t plane, Vec3 p) {
-        const ClipPlane& c = rain.planes.at(plane);
+    // REQUIRE stops the test but does not guard the optional to clang-tidy (clang-tidy.md#differences).
+    // NOLINTNEXTLINE(bugprone-unchecked-optional-access)
+    CHECK(near(camera->forward, {0.0F, 1.0F, 0.0F}));
+    const auto side = [&camera](std::size_t plane, Vec3 p) {
+        const ClipPlane& c = camera->planes.at(plane);
         return (c.normal.x * p.x) + (c.normal.y * p.y) + (c.normal.z * p.z) - c.distance;
     };
     CHECK(side(0, {0.0F, 1.0F, 0.0F}) > 0.0F);
