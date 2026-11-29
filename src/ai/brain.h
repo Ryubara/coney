@@ -152,6 +152,20 @@ inline constexpr int kEventDown = 18;
 /// Put on the ground (`0x15`): sent to a man as he comes to lie there after a knockdown, a throw, a grab or a mount
 /// (docs/research/gang-fights.md#waiting rule 5); his attackers gloat (ai::gloatOver()).
 inline constexpr int kEventPutDown = 0x15;
+/// A player spotted (10): sent by the spot test to the spotter about himself (`+0x24`), as a player comes into his
+/// sight (Brain::spotPlayers()); a tactic reads it as its code 4 (docs/research/ai-brain-types.md#spotting).
+inline constexpr int kEventSpottedPlayer = 10;
+
+/// The spot test's interval, ms, and the factor in the fight stance (`Brain_MaybeSpotPlayers`).
+inline constexpr std::uint64_t kSpotIntervalMs = 1500;
+inline constexpr std::uint64_t kSpotStanceFactor = 4;
+/// The spot test's sight (`Human_CanSeeHuman` with 3 m near and 2 m for a hidden player, squared).
+inline constexpr float kSpotNearSquared = 9.0F;
+inline constexpr float kSpotShadowSquared = 4.0F;
+/// The players the spot test keeps flags for (`+0x14e` and `+0x150`, one byte each).
+inline constexpr std::size_t kSpotPlayers = 2;
+/// The gang's spot line: speech command 22 `spot`.
+inline constexpr int kSpotLine = 22;
 
 /// One event to a human: its id, the other human it is about (null for none) and a value; for violence (`0x14`, a
 /// help call among them) the victim who called (`+0x24`) and the new-enemy flag (`+0x0c`); for a hit (event 1) whether
@@ -335,11 +349,43 @@ class Brain {
     /// @orig 0x0028fbb0 Brain_UpdateGoals (unknown)
     void update(std::uint64_t nowMs);
     /// One think (handler B), one update in five: it counts (a dead brain's too, whose handler B is a stub), then a
-    /// cop, a gang soldier or a Warrior starts a fight on an enemy listed (thinkFightOnSight()) and keeps the tackle
-    /// meter, and a Warrior offers the swap prompt. **Coney's stand-in**: the scene gate, the perception update, the
-    /// flee from hurt and the types' other think steps are not built (#1662).
+    /// cop, a gang soldier or a Warrior runs the spot test (maybeSpotPlayers()), starts a fight on an enemy listed
+    /// (thinkFightOnSight()) and keeps the tackle meter, and a Warrior offers the swap prompt. **Coney's stand-in**:
+    /// the scene gate, the perception update, the flee from hurt and the types' other think steps are not built
+    /// (#1662).
     /// @orig 0x0028f6c0 Brain_Think (unknown)
     void think(std::uint64_t nowMs);
+    /// The spot test as a cop's, a gang soldier's or a Warrior's think starts (step 1 of each): while his own state is
+    /// one that drops a target (`0x1f80874000`: wounded, cuffed, knocked out, dying, dead, taken away, in the air)
+    /// the target is dropped; then, once kSpotIntervalMs has passed since the last test (× kSpotStanceFactor in the
+    /// fight stance; brain `+0x158`, 0 when made), spotPlayers() and the time noted. **Coney stand-ins**: the drop's
+    /// state is Coney's states for those bits (ownStateDropsTarget()), and the human's detail level `+0x333` is
+    /// taken as 0, so the interval out of the stance is never slowed. Research:
+    /// docs/research/ai-brain-types.md#spotting
+    /// @orig 0x0028fae8 Brain_MaybeSpotPlayers (unknown)
+    void maybeSpotPlayers();
+    /// The spot test (`Brain_SpotPlayers`): for each player but his own human, in the players' order, whether he sees
+    /// him now (`Human_CanSeeHuman` with his field of view, his sight range, 3 m near and 2 m hidden). A player he
+    /// did not see at the last test must also pass the spectate test (maySpectate()), and, hidden in shadow, be
+    /// within 2 m with both of them on shadow ground or both off it, and, hidden but off shadow ground (the grace),
+    /// be in his field of view; then he is spotted: his gang's first spot (Gang::spottedPlayer()) says the spot line
+    /// (kSpotLine, at the player) when the gang has no tactic, the switch is on (ScriptServices::enemySpotting()),
+    /// the line is armed and the player's gang is an enemy, unless he is a cop, busy (humanBusy()) or has his actions
+    /// blocked (actionsBlocked()), and the line is spent either way; and he is sent kEventSpottedPlayer about
+    /// himself (deliverEvent()). The player's seen flag (seesPlayer()) is set to the result and the sticky one
+    /// (hasSeenPlayer()) or-ed with it. **Coney stand-ins**: a player's slot is his order among the scene's player
+    /// brains (human `+0x380` is not kept), the line's volume (1.5) and cutting are the sound's, and a brain with no
+    /// gang says no line. Research: docs/research/ai-brain-types.md#spotting
+    /// @orig 0x0028ac80 Brain_SpotPlayers (unknown)
+    void spotPlayers();
+    /// Whether the last spot test saw player slot `slot` (`Brain_SeesPlayer`, `+0x14e + slot`); false past
+    /// kSpotPlayers.
+    [[nodiscard]] bool seesPlayer(std::size_t slot) const { return slot < kSpotPlayers && m_seesPlayer.at(slot); }
+    /// Whether any spot test has seen player slot `slot` (`Brain_HasSeenPlayer`, `+0x150 + slot`); false past
+    /// kSpotPlayers.
+    [[nodiscard]] bool hasSeenPlayer(std::size_t slot) const { return slot < kSpotPlayers && m_seenPlayer.at(slot); }
+    /// The game time of the last spot test, ms (`+0x158`); 0 before any.
+    [[nodiscard]] std::uint64_t lastSpotMs() const { return m_lastSpotMs; }
     /// Updates and thinks so far (`+0x34`, `+0x38`).
     [[nodiscard]] std::uint64_t updates() const { return m_updates; }
     /// Thinks so far (`+0x38`).
@@ -723,6 +769,10 @@ class Brain {
     [[nodiscard]] bool refersTo(const Brain& other) const;
 
   private:
+    // The spot test's first spot of the gang (spotPlayers()): marks it (+0xd1) and says the spot line at `player` when
+    // the rules allow, spending it (+0xd2).
+    // @orig 0x0028ac80 Brain_SpotPlayers (unknown)
+    void saySpotLine(const Brain& player);
     // Hands the fight stance to the fighter as the current target, or none (setFightStance()).
     void handFightStance();
     // The peer standing at an announced attack's position (the warning's attacker); null when none.
@@ -786,10 +836,13 @@ class Brain {
 
     human::Human* m_human;
     std::uint64_t m_nowMs = 0;
-    std::uint64_t m_lastUpdateMs = 0; // +0x30
-    std::uint64_t m_updates = 0;      // +0x34
-    std::uint64_t m_thinks = 0;       // +0x38
-    std::unique_ptr<Goal> m_reaction; // +0x3c
+    std::uint64_t m_lastUpdateMs = 0;              // +0x30
+    std::uint64_t m_updates = 0;                   // +0x34
+    std::uint64_t m_thinks = 0;                    // +0x38
+    std::uint64_t m_lastSpotMs = 0;                // +0x158
+    std::array<bool, kSpotPlayers> m_seesPlayer{}; // +0x14e
+    std::array<bool, kSpotPlayers> m_seenPlayer{}; // +0x150
+    std::unique_ptr<Goal> m_reaction;              // +0x3c
     // The goal stack, the top at the back, which tells the run log of each goal pushed on it, so pushGoal() stays the
     // original's push (docs/guides/run-log.md#events). It holds the vector privately and gives out only the reads and
     // the pop, so push_back() is the one way a goal gets onto it and none lands without its log line.

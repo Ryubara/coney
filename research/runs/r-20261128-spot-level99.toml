@@ -1,0 +1,41 @@
+version = 1
+id = "r-20261128-spot-level99"
+date = "2026-11-28"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "eb952c418ecf4cf4eee9cc910b0a091aa5aad9a764cdedfc9370a43b96a6a05e"
+
+[who]
+agent = "aca4ce18feea8516c"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2-b"
+
+[start]
+state = "street-end-run"
+patches = []
+
+[run]
+name = ""
+method = "On copy pcsx2 (claim since released) from the same state: a breakpoint at 0x0028fb88 (Brain_MaybeSpotPlayers calling Brain_SpotPlayers) with the brain in s1; at each hit the game time (*(0x0050b734)+0x48) and the brain's last spot time +0x158 read; Ash's brain bytes +0x14e and +0x150, his human's detail level +0x333, his gang's +0x40, +0xd1 and +0xd2 read; Vermin's brain +0x158 and think handler +0x20 read. Only Ash's brain (0x006d5cc0) reached the call; Vermin's think handler is the dead brain's stub."
+
+[values]
+ash_brain_type = 3
+ash_sees_player0 = 1
+ash_seen_player0 = 1
+ash_detail_level = 2
+ash_spot_interval_ms = 6307
+ash_gang_tactic = 0
+ash_gang_spotted_d1 = 1
+ash_gang_line_armed_d2 = 1
+vermin_last_spot_ms = 0
+
+[addresses]
+spot_call = 0x0028fb88
+ash_brain = 0x006d5cc0
+vermin_brain = 0x006d53f0
+dead_think_stub = 0x004edd40

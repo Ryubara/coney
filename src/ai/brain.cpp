@@ -9,6 +9,7 @@
 
 #include "ai/attack_views.h"
 #include "ai/brain_events.h"
+#include "ai/enemy_scan.h"
 #include "ai/face_mood.h"
 #include "ai/fight_goal.h"
 #include "ai/gangs.h"
@@ -200,9 +201,10 @@ void Brain::think(std::uint64_t nowMs) {
     m_nowMs = nowMs;
     // Every think counts, a dead brain's too (only its handler is a stub).
     ++m_thinks;
-    // The cop's, the gang soldier's and the Warrior's think handlers start a fight on an enemy listed, then keep the
-    // tackle meter.
+    // The cop's, the gang soldier's and the Warrior's think handlers run the spot test, start a fight on an enemy
+    // listed, then keep the tackle meter.
     if (!m_dead && (m_type == BrainType::Cop || m_type == BrainType::Gang || m_type == BrainType::Warrior)) {
+        maybeSpotPlayers();
         thinkFightOnSight();
         thinkTackle(*this);
     }
@@ -227,6 +229,106 @@ void Brain::thinkFightOnSight() {
     if (m_threatResponse != 0 && !hasFightGoal() && !m_enemies.empty()) {
         pushFightGoals(kNoFightLimit);
     }
+}
+
+namespace {
+
+// Whether `human`'s own state drops his target at the spot test (the state mask 0x1f80874000): wounded (0x10000),
+// cuffed (0x20000), knocked out (0x40000), his health run out (dying 0x80000000, dead 0x100000000) and in the air
+// (0x1c00000000); the bits 0x4000, 0x800000 and taken away (0x200000000) are not modelled.
+// Coney stand-in: these Coney states stand in for the original's state word.
+// @orig 0x0028fae8 Brain_MaybeSpotPlayers (unknown)
+bool ownStateDropsTarget(const human::Human& human) {
+    return human.script().wounded || human.script().arrested || human.knockedOut() ||
+           human.fighter().health().depleted() || human.airborne();
+}
+
+} // namespace
+
+void Brain::maybeSpotPlayers() {
+    // 1. A state that drops the target drops it, at every think.
+    if (ownStateDropsTarget(*m_human)) {
+        const TargetCauseScope cause(*this, TargetCause::Reaction);
+        setTarget(nullptr);
+    }
+    // 2. The test's interval: four times as long in the fight stance. Coney stand-in: out of the stance the original
+    // also slows it for a detail level (+0x333) above 0, which Coney does not keep (taken as 0).
+    const std::uint64_t interval =
+        m_human->fighter().inFightStance() ? kSpotIntervalMs * kSpotStanceFactor : kSpotIntervalMs;
+    if (m_lastSpotMs + interval < m_nowMs) {
+        spotPlayers();
+        m_lastSpotMs = m_nowMs;
+    }
+}
+
+void Brain::spotPlayers() {
+    if (m_peers == nullptr) {
+        return;
+    }
+    // Coney stand-in: a player's slot (+0x380) is his order among the scene's player brains.
+    std::size_t slot = 0;
+    for (const std::unique_ptr<Brain>& peer : *m_peers) {
+        if (peer->type() != BrainType::Player) {
+            continue;
+        }
+        const std::size_t playerSlot = slot++;
+        if (playerSlot >= kSpotPlayers) {
+            break;
+        }
+        if (peer.get() == this) {
+            continue;
+        }
+        const human::Human& player = peer->human();
+        bool sees = canSeeHumanWithin(m_collision, *m_human, player,
+                                      SightRules{.fieldOfView = m_fieldOfView,
+                                                 .range = sightRangeOf(*this),
+                                                 .nearSquared = kSpotNearSquared,
+                                                 .shadowSquared = kSpotShadowSquared});
+        // A player not seen at the last test is spotted only past the spectate test and the shadow's own rules.
+        if (sees && !m_seesPlayer.at(playerSlot)) {
+            if (!maySpectate(*this, *peer)) {
+                sees = false;
+            }
+            // Hidden in shadow: within 2 m, and only when both stand on shadow ground or neither does.
+            const anim::Vec3 between = anim::subtract(player.position(), m_human->position());
+            if (player.hidden() && (anim::dot(between, between) > kSpotShadowSquared ||
+                                    m_human->onShadowGround() != player.onShadowGround())) {
+                sees = false;
+            }
+            // Hidden but off shadow ground (the grace, Human_IsHiddenFromBrain): only in the field of view.
+            if (player.hidden() && !player.onShadowGround() &&
+                !inFieldOfView(m_fieldOfView, *m_human, player.position())) {
+                sees = false;
+            }
+            if (sees) {
+                saySpotLine(*peer);
+                deliverEvent(*this, BrainEvent{.id = kEventSpottedPlayer, .victim = this});
+            }
+        }
+        m_seesPlayer.at(playerSlot) = sees;
+        m_seenPlayer.at(playerSlot) = m_seenPlayer.at(playerSlot) || sees;
+    }
+}
+
+void Brain::saySpotLine(const Brain& player) {
+    // Coney stand-in: a brain with no gang has no flags to keep and says nothing.
+    if (m_gang == nullptr || m_gang->spottedPlayer()) {
+        return;
+    }
+    // The gang's first spot is marked. The line needs no tactic on the gang, the switch on, the line armed and the
+    // player's gang an enemy; when all four hold it is spent, said or not.
+    m_gang->setSpottedPlayer(true);
+    const bool spotting = m_services == nullptr || m_services->enemySpotting();
+    if (m_gang->tactic() != nullptr || !spotting || !m_gang->spotLineArmed() ||
+        !Gangs::enemies(m_gang, player.gang())) {
+        return;
+    }
+    // A cop, or a human busy or with his actions blocked, keeps quiet. Coney stand-in: the line's volume (1.5) and
+    // its cutting are the sound's.
+    if (m_type != BrainType::Cop && !humanBusy(*m_human) && !actionsBlocked(*m_human) && m_services != nullptr) {
+        m_services->say(*this, kSpotLine, true, player.handle());
+    }
+    m_gang->setSpotLineArmed(false);
 }
 
 void Brain::setDead(bool dead) {

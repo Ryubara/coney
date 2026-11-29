@@ -86,4 +86,21 @@ inline constexpr float kHiddenSightRange = 2.0F;
 [[nodiscard]] bool canSeeHuman(const raycast::CollisionMesh* mesh, const human::Human& viewer,
                                const human::Human& other, float range);
 
+/// The arguments of `Human_CanSeeHuman`: the field of view, the range and the near and shadow squared distances.
+struct SightRules {
+    float fieldOfView = 0.0F;   ///< The full view angle, radians (brain `+0x12c`).
+    float range = 0.0F;         ///< Nothing farther is seen, m.
+    float nearSquared = 0.0F;   ///< Within this squared distance the field of view is not asked, m².
+    float shadowSquared = 0.0F; ///< A human hidden in shadow is seen only below this squared distance, m².
+};
+
+/// `Human_CanSeeHuman(fov, range, near², shadow², viewer, other)` with every argument: `other` within `rules.range`
+/// in 3D; when `other` hides in shadow (Human::hidden(), brain `+0x2d4`), only below `rules.shadowSquared`; within
+/// `rules.nearSquared` all round, else in `viewer`'s field of view (inFieldOfView()); then the line of sight decides.
+/// Unlike canSeeHuman() above, the hidden test does not ask where the viewer stands. Research:
+/// docs/research/ai-fights.md#sight
+/// @orig 0x002223e8 Human_CanSeeHuman (unknown)
+[[nodiscard]] bool canSeeHumanWithin(const raycast::CollisionMesh* mesh, const human::Human& viewer,
+                                     const human::Human& other, const SightRules& rules);
+
 } // namespace coney::ai

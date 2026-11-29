@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Human_Init's class steps (docs/research/human-init.md) on the disc's level99 at checkpoint 2, the scenario the
 // original was read in (run r-20261029-class-size-vermin): Vermin, of class 26 that the type scale does not list and a
-// Warrior the random size skips, is made at 1.0, and his power class (7) sets none of the eight switch bits.
+// Warrior the random size skips, is made at 1.0, and his power class (7) sets none of the eight switch bits; and the
+// spot test (docs/research/ai-brain-types.md#spotting): Ash, the Warrior who thinks, tests on his own and does not see
+// player 1 standing at the start behind him, as the original's first test there found (run
+// r-20261128-spot-level99-start).
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -29,6 +32,9 @@ namespace flag = coney::human::flag;
 constexpr std::string_view kPad = "100 tap cross\n";
 // The frame of play the humans are looked at: they are made, and nothing in the lesson has scaled them yet.
 constexpr std::uint64_t kLookAt = 30;
+// The frame of play the spot test is looked at: 20 s in, the player standing at the start (Brain_SpotPlayers every
+// 1.5 s, the first after 1.5 s).
+constexpr std::uint64_t kSpotLookAt = 600;
 // The eight bits the power class's switches set or clear (human-init.md#class-switches).
 constexpr std::uint64_t kSwitchBits = flag::kUngroundable | flag::kHardToStun | flag::kNoEscape |
                                       flag::kBlockFromReact | flag::kReducedReact | flag::kComboStrength |
@@ -82,4 +88,31 @@ TEST_CASE("the disc's level99: checkpoint 2's Vermin is made at his class's size
     report("Vermin", *vermin);
     CHECK(vermin->human().scale() == 1.0F);
     CHECK((vermin->human().flags() & kSwitchBits) == 0);
+}
+
+TEST_CASE("the disc's level99: checkpoint 2's Ash runs the spot test and does not see player 1 behind him",
+          "[disc][story][spot]") {
+    // Expected: ai-brain-types.md#spotting, confirmed (runtime), run r-20261128-spot-level99-start
+    std::optional<coney::io::Wad> wad = coney::test::openDisc();
+    if (!wad) {
+        SKIP("CONEY_DISC is not set: no disc to check");
+    }
+    coney::test::DiscSession run(*wad, kPad);
+    run.session().startAtLevel("level99", 2);
+    REQUIRE(run.runUntilPlay());
+    REQUIRE(run.runToPlayFrame(kSpotLookAt));
+    coney::platform::PlayLevelMode* play = run.session().play();
+    REQUIRE(play != nullptr);
+    const coney::CreatedHumans& humans = run.session().flow().humans();
+
+    // Ash stands at (66.2, 52.7) facing -125 degrees and player 1 at the start, 19.5 m off and outside his field of
+    // view: the original's first test found him unseen (+0x14e and +0x150 both 0).
+    const coney::ai::Brain* ash = brainNamed(*play, humans, "Ash");
+    REQUIRE(ash != nullptr);
+    std::printf("  level99 checkpoint 2: Ash's last spot test at %llu ms, sees player 1 %d, has seen him %d\n",
+                static_cast<unsigned long long>(ash->lastSpotMs()), ash->seesPlayer(0) ? 1 : 0,
+                ash->hasSeenPlayer(0) ? 1 : 0);
+    CHECK(ash->lastSpotMs() > 0);
+    CHECK_FALSE(ash->seesPlayer(0));
+    CHECK_FALSE(ash->hasSeenPlayer(0));
 }

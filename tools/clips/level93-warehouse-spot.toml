@@ -1,0 +1,11 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level93 checkpoint 2, the warehouse's second
+# Destroyer group (WarehouseDestroyers2) hanging out east of the warehouse. The input script skips the opening scene
+# and puts the player about 8 m south of the group through the developer console's `lua` (`Teleport`), where he
+# stands. The chapter's script answers the group's first spot (message 10) with a confront and two lines, so for a
+# change to the AI's spot test (`Brain_SpotPlayers`, docs/research/ai-brain-types.md#spotting).
+description = "level93 checkpoint 2: the warehouse Destroyers spot the player standing near and confront him"
+level = "level93"
+checkpoint = 2
+input = "tools/clips/level93-warehouse-spot.txt"
+start_frame = 600
+seconds = 10

@@ -104,4 +104,20 @@ bool canSeeHuman(const raycast::CollisionMesh* mesh, const human::Human& viewer,
     return lineOfSight(mesh, viewer.position(), other.position()).clear;
 }
 
+bool canSeeHumanWithin(const raycast::CollisionMesh* mesh, const human::Human& viewer, const human::Human& other,
+                       const SightRules& rules) {
+    // The squared distance between the two bodies, in 3D.
+    const anim::Vec3 between = anim::subtract(other.position(), viewer.position());
+    const float squared = anim::dot(between, between);
+    // Out of range, or hidden in shadow and not near enough for that.
+    if (squared > rules.range * rules.range || (other.hidden() && squared >= rules.shadowSquared)) {
+        return false;
+    }
+    // Beyond the near distance he must be in the field of view.
+    if (squared >= rules.nearSquared && !inFieldOfView(rules.fieldOfView, viewer, other.position())) {
+        return false;
+    }
+    return lineOfSight(mesh, viewer.position(), other.position()).clear;
+}
+
 } // namespace coney::ai

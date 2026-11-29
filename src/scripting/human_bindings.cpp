@@ -733,11 +733,14 @@ NativeFunction makeCfgSetDefaultFollowSlotSet(const BindingContext& context) {
     };
 }
 
-// `CfgSetEnemySpotting(enabled)`: true when omitted.
+// `CfgSetEnemySpotting(enabled)`: true when omitted. The AI, which reads it at each spot, is told too.
 // @orig 0x0041d738 Cfg_SetEnemySpotting (unknown)
 NativeFunction makeCfgSetEnemySpotting(const BindingContext& context) {
-    return rulesCall(context, [](CharacterRules& rules, std::span<const Value> args) {
+    return rulesCall(context, [context = &context](CharacterRules& rules, std::span<const Value> args) {
         rules.enemySpotting = boolArgOr(args, 0, true);
+        if (context->ai != nullptr) {
+            context->ai->setEnemySpotting(rules.enemySpotting);
+        }
     });
 }
 

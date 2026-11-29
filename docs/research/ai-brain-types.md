@@ -3,10 +3,10 @@ kind: topic
 system: ai
 owns:
   functions: [
-    "0x0021c0a8", "0x0028af88", "0x002912b0", "0x00291960", "0x00292d80", "0x00293640", "0x00293768", "0x0029be58",
-    "0x0029c7e8", "0x0029ca28", "0x002b75b8", "0x002fef40", "0x002ffb30", "0x00300678", "0x00302340", "0x00302cd8",
-    "0x00303178", "0x00303260", "0x00303468", "0x003035d8", "0x00303e90", "0x00303f10", "0x00304228", "0x00304608",
-    "0x00304fa8", "0x003052f0", "0x00306040", "0x003063b0",
+    "0x0021c0a8", "0x0028ac80", "0x0028af88", "0x0028fae8", "0x002912b0", "0x00291960", "0x00292d80", "0x00293640",
+    "0x00293768", "0x0029be58", "0x0029c7e8", "0x0029ca28", "0x002b75b8", "0x002fef40", "0x002ffb30", "0x00300678",
+    "0x00302340", "0x00302cd8", "0x00303178", "0x00303260", "0x00303468", "0x003035d8", "0x00303e90", "0x00303f10",
+    "0x00304228", "0x00304608", "0x00304fa8", "0x003052f0", "0x00306040", "0x003063b0",
   ]
 ---
 # AI brain types: think and event handlers
@@ -41,6 +41,7 @@ gangs' tactics on [AI gangs](ai-gangs.md).
 | A help call | `0x00293640` `Gang_BroadcastHelpCall`, `0x00293768` `AI_AlertNearby` | [Help calls](#help-calls) |
 | Taking a side | `0x002912b0` `Brain_PickSideInFight` | [Help calls](#help-calls) |
 | Every type's fallback | `0x00292d80` `Brain_DefaultOnEvent` | [The shared event handler](#shared-events) |
+| Spotting players | `0x0028fae8` `Brain_MaybeSpotPlayers`, `0x0028ac80` `Brain_SpotPlayers` | [Spotting players](#spotting) |
 | Cops | `0x00300678` `CopBrain_Think`, `0x00302340` `CopBrain_OnEvent` | [Cops](#think-cop) |
 | Gang soldiers | `0x00304608` `GangBrain_Think`, `0x00304fa8` `GangBrain_OnEvent` | [Gang soldiers](#think-gang) |
 | Violence seen by a soldier or a Warrior | `0x00291960` `Brain_OnViolenceSeen` | [Gang soldiers](#think-gang) |
@@ -62,6 +63,8 @@ The handlers read the brain ([the brain](ai/index.md#brain)) and the event recor
 | Field | Meaning | Evidence |
 | --- | --- | --- |
 | brain `+0x38` | the think counter: "every *n* thinks" below counts it (`Brain_Think` `0x0028f6c0`) | confirmed (code) |
+| brain `+0x14e`, `+0x150` | per player: seen at the last spot test, and seen at least once ([Spotting players](#spotting)) | confirmed (code) |
+| brain `+0x158` | the game time of the last spot test (`Brain_MaybeSpotPlayers` `0x0028fae8`) | confirmed (code) |
 | brain `+0x148` | the pursuit (tackle) meter, kept by the cop, gang and Warrior thinks (`CopBrain_Think` `0x00300678`) | confirmed (code) |
 | brain `+0x200` | attack warnings since the last update, raised by the event handlers (`Brain_DefaultOnEvent` `0x00292d80`) | confirmed (code) |
 | human `+0x1b2` | the swap prompt string, set by the Warrior think (`WarriorBrain_Think` `0x003052f0`) | confirmed (code) |
@@ -89,7 +92,7 @@ inferred from the readers below.
 | 2 | reset: target, actions, goals and enemies cleared | shared (cops ignore it) |
 | 6, 7 | an object taken or a theft (offender at `+0x24` for 7; inferred) | cop and civilian (7), shopkeeper (6, 7) |
 | 9, `0x11` | (not read by any brain type; cops drop them) | cop |
-| 10 | a shopkeeper's customer check (inferred) | shopkeeper; cops drop it |
+| 10 | a player spotted (`+0x24` himself), sent by [the spot test](#spotting) | the tactics (code 4), shopkeeper; cops drop it |
 | `0xb` | a new enemy, sent by [the enemy scan](ai-fights.md#enemy-scan) | shared, Warrior; player and shopkeeper drop it |
 | `0xc` | (dropped by the player, the Warriors and cops) | — |
 | `0xd` | the goal stack became empty ([Brain_UpdateGoals](ai/index.md#update-goals)) | goals and tactics |
@@ -245,13 +248,81 @@ Event `0x15` is sent to a man as he is put on the ground: by `HitReact_OnSpecial
 knock-down clip) and by `Throw_ClearVictimLink` (`0x0022bdc0`, a throw, grab or mount putting its victim down).
 Confirmed (code); the detail is in [Gang fights](gang-fights.md#waiting) rule 5.
 
+### Spotting players {#spotting}
+
+Step 1 of the cop's, the gang soldier's and the Warrior's thinks (and of the civilian's, the dealer's and the
+shopkeeper's) is `Brain_MaybeSpotPlayers` (`0x0028fae8`), which runs the **spot test** `Brain_SpotPlayers`
+(`0x0028ac80`). Confirmed (code) at those addresses unless a line says otherwise.
+
+`Brain_MaybeSpotPlayers`, at every think:
+
+1. While his own state holds any of `0x1f80874000` (wounded `0x10000`, cuffed `0x20000`, knocked out `0x40000`, dying
+   `0x80000000`, dead, taken away, the three airborne bits, and `0x4000` and `0x800000`), his target is dropped
+   (`Human_DropTarget`): the own-state row of [What each set-target caller means](gang-fights.md#set-target-causes).
+2. The interval is 1.5 s (`0x5dc` ms) times a factor: 4 in the fight stance (`Human_IsInFightStance`, state `0x3`),
+   whatever the detail level; out of it, 4 when the human's detail level `+0x333` (read unsigned) is above 0, else 1.
+   When the brain's last test (`+0x158`, 0 when the brain is made, `Brain_Init` `0x0028a754`, and written nowhere
+   else) plus the interval is below the game time, the test runs and the time is stored (confirmed (code)).
+
+`Brain_SpotPlayers`, for each player of the game state (`+0x224` players, handles from `+0x228`) other than his own
+human:
+
+1. **Seen now**: `Human_CanSeeHuman(fov +0x12c, Brain_GetSightRange, 9, 4)`: within the sight range, a hidden player
+   only below 2 m, within 3 m all round, beyond it in the field of view, then the line of sight
+   ([Sight](ai-fights.md#sight)).
+2. **Newly seen** (the player's byte `+0x14e + i` clear, `i` his player index, human `+0x380`), three more tests:
+   `Human_MaySpectate` (the scan's height rule, [the enemy scan](ai-fights.md#enemy-scan)); a player hidden in shadow
+   (his brain `+0x2d4`) is seen only within 2 m (squared distance at most 4) and only when the spotter's
+   shadow-ground byte (`+0x2d5`) equals the player's; and a player hidden off shadow ground (`Human_IsHiddenFromBrain`,
+   the grace) only in the field of view.
+3. **Spotted**: when a newly seen player passes, the spotter's gang (brain `+0x20c`) is asked once: on its first spot
+   (gang `+0xd1` clear) `+0xd1` is set, and when the gang has no tactic (`+0x40`), the enemy-spotting switch is on
+   (game state `+0x56f8`, `CfgSetEnemySpotting`), the spot line is armed (gang `+0xd2`) and the player's gang is an
+   enemy (`Gang_IsEnemyOf`), the spotter says line 22 `spot` at the player (1.5, interrupting, cutting, looking at
+   him; [Speech the game says](sound-events.md#speech)) unless he is a cop or busy (`Human_IsBusy`,
+   `HumanRecord_AreActionsBlocked`), and `+0xd2` is cleared whether he says it or not; when any of those four tests
+   fails `+0xd2` is left as it is. Then he is sent **event 10** about himself: the
+   record's id `+0x20` = 10 and `+0x24` his own human; `+0x00` and `+0x04` are left as the stack holds them (the
+   player is not named).
+4. Byte `+0x14e + i` takes the result and `+0x150 + i` is or-ed with it (seen at least once). A player already seen
+   stays seen while step 1 passes, without step 2's tests. `Brain_SeesPlayer` (`0x0028bf40`) reads the first, for
+   the patrol, the pedestrian path, the move-to-flag, the shopkeeper, the bum, the arrest and the goal move;
+   `Brain_HasSeenPlayer` (`0x0028bf88`) the second, for `FindEnemyGoal_PickPlayer` (confirmed (code)).
+
+The gang's two bytes are set when a gang is made (`Gang_Create` `0x0016cdf0`: `+0xd1` 0, `+0xd2` 1) and again by the
+start of a TacticWander, TacticTravelPath, TacticHanginOut or TacticUseFlag (`Tactic_Start` `0x00306690`, types
+`0x16`-`0x18` and `0x21`); `Gang_SaySpotLine` (`0x00165e60`) also clears `+0xd2` when it says its line (confirmed (code)).
+
+Event 10 is what the scripted tactics turn into their code 4, `TacSeePlayer` ([The scripted
+tactics](ai-gangs.md#tactic-kinds)).
+
+In level99's street at checkpoint 2 (state `street-end-run`), Ash, a Warrior of the player's gang at detail
+level 2, held `+0x14e` and `+0x150` = 1 for player 1, and his tests came 6,307 ms apart (the × 4 of a detail level
+above 0); the gang (no tactic) held `+0xd1` = 1 and `+0xd2` = 1, the line kept because the player is no enemy.
+Vermin, made dead by the script, never tested (`+0x158` = 0; his think handler is the dead brain's stub `0x004edd40`).
+Confirmed (runtime), run r-20261128-spot-level99. Reloaded at checkpoint 2 with the intro scene left to play, the
+brains counted their thinks from the start but Ash's first test came only at 45,715 ms of game time (inferred:
+the scene gate of `Brain_Think`, which counts first and then skips the handler), and found player 1, standing behind
+him at the start, unseen (`+0x14e` and `+0x150` 0); his gang still held `+0xd1` = 0, `+0xd2` = 1, and Vermin, dead by
+then, had never tested. Confirmed (runtime), run r-20261128-spot-level99-start.
+
+Scripts answer event 10 through their message handlers (`SetMsgHandler(human, 10, ...)` and `GangSetMsgHandler(gang,
+10, ...)`): in `level14.lua` (`SecuritySeePlayer`), `level20_marketplace.lua` (`P3.AccountantDonePlayer`),
+`level87_chap4_street2.lua` (`ch4.StopPornoChat`), `level92_chapter2.lua` (`PlumbBackupTalk1`, `VoodooBackupTalk1`),
+`level93_chapter2.lua` (`WarehouseDestroyerTalk1`) and `level95_coney.lua` (`coney.SeePlayer`), each a line or a
+dialogue as the human first sees the player. The registrations are confirmed (code) in the scripts; what each handler
+does is inferred from the natives it calls (`HuSpeak`, `HuSpeakNI`, `TacticAttack`). In Coney, level93's
+(`WarehouseDestroyerTalk1`) runs on the spot of player 1 put 8 m south of `WarehouseDestroyers2` at checkpoint 2,
+confronts him and clears itself (`repo:tests/platform/disc_level93_warehouse_spot_test.cpp`, the
+`level93-warehouse-spot` clips); the original was not run there.
+
 ### Cops (type 1) {#think-cop}
 
 Confirmed (code) at the cited addresses unless a line says otherwise.
 
 **Think** (`CopBrain_Think` `0x00300678`):
 
-1. `Brain_MaybeSpotPlayers` (`0x0028fae8`).
+1. `Brain_MaybeSpotPlayers` (`0x0028fae8`, [Spotting players](#spotting)).
 2. The radar blip: mode 2 when a player (player 2 too in co-op) is in his enemy list, 3 while his top goal is
    CallForBackup (`0x79`), else 0; kept in human `+0x19e` and brain `+0x28c`.
 3. Threat response set, no fight goal, no Chase goal (`0xc`) and a non-empty enemy list: brain `+0x28f` = 1 and
@@ -635,15 +706,27 @@ gang clip table's names and the event sent as a man comes to lie on the ground
   counted before the friendly test, the answers; #636) are listed at `gangEvent`, `warriorEvent` and `sharedEvent`
   (`repo:src/ai/brain_events.cpp`).
 
-A think counts; for a cop, a gang soldier or a Warrior it first turns a non-empty enemy list into a fight
-(`Brain::thinkFightOnSight`, `repo:src/ai/brain.cpp`: the cop's and the soldier's step 3, the Warrior's step 1, with a
-threat response and no fight goal, `Brain::pushFightGoals` with no time limit; **Coney's stand-ins**: the cop's test
-for a Chase goal always passes, Coney having none, and his flag `+0x28f` is not kept), then keeps the tackle meter, and
-for a Warrior runs step 7, [the swap
-prompt](#think-warrior) (`repo:src/ai/swap_prompt.h`): talkable (`ScriptState::talkable`) with `GSTRING.HUD` 0xc, 0xd
-or 0xe while a player of his gang within 1.5 m, below a jog, has him standing in front, nobody attacks him and one
-of the two holds an object (**Coney's reading**: the hand's object, `+0x338`); the blocked and held-flag tests, the
-sparring byte and `+0x121` are not modelled, nor the two-player prompt. The other steps are not built. **The swap**
+**Spotting** (`Brain::maybeSpotPlayers`, `Brain::spotPlayers`, `repo:src/ai/brain.cpp`) is step 1 of the cop's, the
+soldier's and the Warrior's think as above, with the seen bytes (`Brain::seesPlayer`, `Brain::hasSeenPlayer`), the
+gang's two bytes (`Gang::spottedPlayer`, `Gang::spotLineArmed`, reset by `Gangs::create` and `Tactic::process`) and
+`CfgSetEnemySpotting` handed by its binding to the level's AI and read through `ScriptServices::enemySpotting` (on
+until a script sets it). **Coney's stand-ins**: the drop's states are
+Coney's (wounded, cuffed, knocked out, health run out, airborne; `0x4000`, `0x800000` and taken away are not
+modelled); the detail level is taken as 0, so a distant brain tests every 1.5 s where the original's tests every 6 s;
+`Brain_Think`'s scene gate is not built (#1662), so a brain in a scene tests during it, where the original's skips
+its handler then (inferred from the code); a player's index is his order among the scene's player brains; the line's
+volume and cutting are the sound's; a brain with no gang says no line. The civilian's, the dealer's and the
+shopkeeper's thinks, whose step 1 it is too, are not built.
+
+A think counts; for a cop, a gang soldier or a Warrior it first runs the spot test, then turns a non-empty enemy list
+into a fight (`Brain::thinkFightOnSight`, `repo:src/ai/brain.cpp`: the cop's and the soldier's step 3, the Warrior's
+step 1, with a threat response and no fight goal, `Brain::pushFightGoals` with no time limit; **Coney's stand-ins**:
+the cop's test for a Chase goal always passes, Coney having none, and his flag `+0x28f` is not kept), then keeps the
+tackle meter, and for a Warrior runs step 7, [the swap prompt](#think-warrior) (`repo:src/ai/swap_prompt.h`):
+talkable (`ScriptState::talkable`) with `GSTRING.HUD` 0xc, 0xd or 0xe while a player of his gang within 1.5 m, below a
+jog, has him standing in front, nobody attacks him and one of the two holds an object (**Coney's reading**: the hand's
+object, `+0x338`); the blocked and held-flag tests, the sparring byte and `+0x121` are not modelled, nor the two-player
+prompt. The other steps (#1662) are not built. **The swap**
 (`PlayLevelSimulation::trySwap`, `ai::swapHeldObjects`): player 1's triangle, after the dealers' offers, asks the Warriors
 ahead of him within 1.5 m nearest first; one that is talkable, not grabbed, with a clear line to him and both of them
 in the free combat mode (**Coney's stand-in** for the blocked and held-flag tests) clears his actions and turns to
@@ -671,6 +754,9 @@ the objects' search rather than among them by distance; the two-player swap is n
   `0xf` (the tag-spot message); what reads the pursuit meter brain `+0x148` besides the fight goal, and what brain
   `+0x28f` controls. A search of the stores of those ids, as was done for `0x15`
   ([Gang fights](gang-fights.md#waiting)), would answer it.
+- **The spot line's sound**{#q-spotting}: Coney's AI speech takes no volume or cutting flag, so the spot line's 1.5
+  and its cutting are the sound's defaults; whether a soldier with no gang can spot at all (the original reads his
+  gang without a test) is not checked at runtime.
 - **The think handlers of types 2, 3 and 5 in detail**{#q-thinks}: which goals the Warriors' think pushes for an ally.
 - **The gloat in Coney's sparring fight**{#q-gloat}: the original queued one gloat in a run of level99's sparring fight
   and Coney none ([How this was checked](#runtime-gloat)); comparing the put-downs in both would show why.

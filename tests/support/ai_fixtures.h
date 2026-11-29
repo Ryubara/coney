@@ -91,6 +91,7 @@ class KeepingServices final : public ai::ScriptServices {
     void say(ai::Brain& human, int command, bool /*interrupt*/, double /*target*/) override {
         said.emplace_back(&human, static_cast<std::uint32_t>(command));
     }
+    [[nodiscard]] bool enemySpotting() const override { return spotting; }
 
     /// One addRadarIcon() call.
     struct RadarIcon {
@@ -107,6 +108,8 @@ class KeepingServices final : public ai::ScriptServices {
     bool callResult = false;
     std::vector<std::pair<ai::Brain*, ai::BrainEvent>> humanEvents; // offered to a human's own handlers
     bool humanEventTaken = false;
+    /// What enemySpotting() answers (`CfgSetEnemySpotting`).
+    bool spotting = true;
     std::vector<std::pair<int, std::string>> scenes;
     bool sceneOver = false;
     std::vector<int> stopped;

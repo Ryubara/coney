@@ -83,6 +83,9 @@ TEST_CASE("TacticVandalize does not finish while its zone has objects, and answe
     // ObjZone_HasObjects (0x0039a580) finds nothing left, checked every 3 s; codes 5 and 6 come only from events 1
     // and 16 (VandalizeTactic_OnEvent 0x0031eaf0).
     AiScene scene;
+    // The player stands beyond the looters' sight: a looter who spots him gets event 10, which the tactic answers with
+    // code 4 (VandalizeTactic_OnEvent 0x0031eaf0, confirmed (code); Brain_SpotPlayers 0x0028ac80).
+    scene.player().human().spawn(scene.mesh.get(), Vec3{79.0F, 79.0F, 0.0F}, 0.0F);
     Brain& first = scene.add(Vec3{20.0F, 20.0F, 0.0F}, 0.0F);
     Brain& second = scene.add(Vec3{22.0F, 20.0F, 0.0F}, 0.0F);
     FakeItems items;
@@ -90,7 +93,7 @@ TEST_CASE("TacticVandalize does not finish while its zone has objects, and answe
     items.add(601, Vec3{24.0F, 30.0F, 0.0F});
     const int gang = startLooters(scene, items, {&first, &second});
 
-    // 20 s with the objects whole and nobody attacking: no code at all.
+    // 20 s with the objects whole, nobody attacking and nobody in sight: no code at all.
     scene.run(60 * 20);
     CHECK(codes(scene).empty());
     CHECK(first.findGoal(GoalType::Destroy) != nullptr);

@@ -148,6 +148,8 @@ class AiBindingHost {
     virtual void brFlush(double /*human*/) {}
     /// `BrDead(human, dead)`.
     virtual void brDead(double /*human*/, bool /*dead*/) {}
+    /// `CfgSetEnemySpotting(enabled)`: whether the AI says the spot line on spotting a player (game state `+0x56f8`).
+    virtual void setEnemySpotting(bool /*on*/) {}
     /// `BrSuspend(human, suspended)`.
     virtual void brSuspend(double /*human*/, bool /*suspended*/) {}
     /// `BrSetThreatResponse(human, response)`.

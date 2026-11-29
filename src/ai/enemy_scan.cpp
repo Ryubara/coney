@@ -74,6 +74,8 @@ bool mayStartFight(const Brain& brain) {
     return (gang == nullptr || gang->alertState() != kGangFighting) && !fight;
 }
 
+} // namespace
+
 // Whether `scanner` may list `member` before the filter and sight (step 1.2): always for a Warrior; for a brain that
 // may not start a fight unless his class role is 10; else only when he is a pad player or `member` stands less than
 // 1.9 m above him.
@@ -94,6 +96,8 @@ bool maySpectate(const Brain& scanner, const Brain& member) {
     return scanner.type() == BrainType::Player ||
            member.human().position().z < scanner.human().position().z + kScanHeightLimit;
 }
+
+namespace {
 
 // Whether `member` is in a gang `scanner`'s gang has as an enemy, both in use.
 // @orig 0x0028b358 Brain_ScanEnemies (unknown)
