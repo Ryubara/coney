@@ -332,6 +332,9 @@ void LooseObjects::update(LooseObject& object, const RayTest& ray, std::optional
     }
 }
 
+// The world object's contact handler for a loose object's move: the wear, the break, the impact, the settle and the
+// bounce, in its order.
+// @orig 0x00394050 WorldObject_OnContact (unknown)
 void LooseObjects::contact(LooseObject& object, anim::Vec3 point, const RayContact& contact, float dt,
                            std::optional<LooseImpact>& impact) {
     const anim::Vec3 n = anim::normalise(contact.normal);
