@@ -436,7 +436,9 @@ std::array<std::uint32_t, 4> rainColourArg(std::span<const Value> args, std::siz
         colour.at(c) = binding::toUnsigned(table.get(Value(static_cast<double>(c + 1))).number().value_or(0.0));
     }
     for (std::size_t c = 0; c < colour.size(); ++c) {
-        static_cast<void>(table.set(Value(static_cast<double>(c + 1)), Value(static_cast<double>(colour.at(c)))));
+        if (!table.set(Value(static_cast<double>(c + 1)), Value(static_cast<double>(colour.at(c))))) {
+            break; // a whole-number key is always set
+        }
     }
     return colour;
 }

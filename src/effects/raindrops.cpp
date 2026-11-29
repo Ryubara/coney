@@ -378,6 +378,7 @@ void Raindrops::spawnSplash(anim::Vec3 point) {
     const float size = drawBetween(kSplashMin, kSplashMax) * m_size;
     m_drops.push_back(RainDrop{.kind = RainDrop::Kind::Splash,
                                .position = anim::Vec3{point.x, point.y, point.z + kSplashLift},
+                               .normal = anim::Vec3{},
                                .previousColour = m_colour,
                                .colour = m_colour,
                                .previousSize = size,
