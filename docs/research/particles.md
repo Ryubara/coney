@@ -485,10 +485,10 @@ unless a line says otherwise.
 - **A splash** (`SubSplash_Init`, `0x003f2f40`, `SubSplash_Update`, `0x003f3038`): 0.05 m above the point, the
   colour as both its colours, a size of the scale × 2.5-3.75 (`Random_FloatRange2` on the particles' stream,
   `0x006eb8b8`) as both its sizes, sprite word `0x10033` (batch 1, `part_page1`, rectangle 51), flags `0x400000`
-  and an update every 15 ticks. Before each update the shared step copies the current colour and size into the
-  previous ones ([Drifting fog](#fog)); the first two updates set the current colour to `0xffffff00` (white at alpha
-  0) and the current size to twice the previous one; the third ends the task. So it shows at its size for 15 ticks,
-  then grows to twice that while it fades out over 15 more, and lives 15 more, unseen. Confirmed (code).
+  and an update every 15 ticks; confirmed (code). Before each update the shared step copies the current colour and
+  size into the previous ones ([Drifting fog](#fog)); the first two updates set the current colour to `0xffffff00`
+  (white at alpha 0) and the current size to twice the previous one; the third ends the task. So it shows at its size
+  for 15 ticks, then grows to twice that while it fades out over 15 more, and lives 15 more, unseen.
 - **A ripple** (`SubRipple_Init`, `0x003f2d70`, `SubRipple_Update`, `0x003f2ea0`): 0.01 m above the point, turned to
   lie in the triangle's plane (`Vec_PickConstant`, `0x003a4d90`: a basis from the normal and the x or z axis), the
   colour as both colours, its previous size 0 and its current size the scale × 0.09-0.15 (the particles' stream),
