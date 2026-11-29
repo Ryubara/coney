@@ -369,7 +369,9 @@ class StoryBindingHost {
     virtual void setReactToViolence(double /*human*/, bool /*reacts*/) {}
     /// `BrSetPedType(human, type)`: the low 16 bits kept.
     virtual void setPedType(double /*human*/, std::uint16_t /*type*/) {}
-    /// `HuSetWounded(human, on)`: wounding also flushes the brain's goals and actions.
+    /// `HuSetWounded(human, on)`: every wound, a second one included, also ends the brain's goals and actions and
+    /// drops its target but keeps its enemies, leaves a brain a knock-out stopped stopped, and sends event 18
+    /// (docs/research/characters-script.md#hu-wounded).
     virtual void setWounded(double /*human*/, bool /*wounded*/) {}
     /// `HuTagColor`: the human's `+0x640` bytes as the binding writes them (human::tagColourFromScript()).
     virtual void setTagColour(double /*human*/, const std::array<std::uint8_t, 4>& /*bytes*/) {}

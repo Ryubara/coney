@@ -310,13 +310,19 @@ the enemy list and is the one step that clears the brain's enabled byte `+0x08`,
 so it is skipped: the enemies stay and the brain's enabled byte is left as it was. Event `0x12` about his foe is sent
 (it is skipped only for a human both knocked out and wounded). Every wound runs this, a second one included.
 
-So a human knocked out (by a script or by his health) and then wounded keeps his brain stopped, confirmed (code): only
-`Human_WakeUp(h, 0)` enables it again (`Brain_EnableAndResume`, `0x0028c488`, its only caller), and its callers
-`Human_Heal` (`0x0022eb40`) and the rise's end (`Human_EndDownState`, `0x0025e250`) call it only while state `0x40000`
-holds, which the wound cleared; `HuSetConscious(true)` (`Human_SetConscious`, `0x00237778`) calls it whatever the
-state. **In Coney** (`ai::ScriptedStory::setWounded`): each wound calls `Brain::knockOut(false)` and sends event 18;
-a brain stopped before keeps the mark `Brain::stoppedPastKnockOut()`, so his health back does not wake it
-(`ai::Brains::reportDowns`, Coney's stand-in for the wake of a health knock-out) and only `Brain::wakeUp()` does.
+So a human knocked out (by a script or by his health) and then wounded keeps his brain stopped, confirmed (code): for a
+human who has his model, only `Human_WakeUp(h, 0)` enables it again (`Brain_EnableAndResume`, `0x0028c488`, its only
+caller), and its callers `Human_Heal` (`0x0022eb40`) and the rise's end (`Human_EndDownState`, `0x0025e250`) call it
+only while state `0x40000` holds, which the wound cleared; `HuSetConscious(true)` (`Human_SetConscious`, `0x00237778`)
+calls it whatever the state. The one other write of 1 to `+0x08` is `Brain_Enable` (`0x0028c380`), whose only caller is
+`Human_AttachInstance` (`0x00217a98`, which also calls `Human_WakeUp` with 1, no brain wake): it gives a human whose
+character instance (`+0xd8`) is still 0 his model, from `Human_Init` (`0x00218008`) or from the resource manager's
+nearest-model load for a human still waiting for his (`ResourceManager_LoadNearestModel`, `0x001897a8`), confirmed
+(code). A wounded human on screen already has his instance, so it does not reach him; whether a human can lose his
+instance and be given one again while alive is not traced (inferred: no). **In Coney**
+(`ai::ScriptedStory::setWounded`): each wound calls `Brain::knockOut(false)` and sends event 18; a brain stopped before
+keeps the mark `Brain::stoppedPastKnockOut()`, so his health back does not wake it (`ai::Brains::reportDowns`, Coney's
+stand-in for the wake of a health knock-out) and only `Brain::wakeUp()` does.
 
 `Human_EndWounded` (`0x0022fc00`): state `0x10000` cleared, push weight 1.0, style `0xd` popped when on top (else
 removed), and the body's capsule switched on again, as `Human_WakeUp` does. It does not give `BLOCKHUMANS` back.

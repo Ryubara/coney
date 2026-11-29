@@ -233,7 +233,9 @@ void GameplayMode::updateUncuff() {
 }
 
 // Uncuff_MashSuccess: the cuffed human thanks the freer and is released (and brought round when knocked out and
-// revivable), each playing his end.
+// revivable), each playing his end. Not ported (#664, research/functions/crimes.toml): hint 19's count, the 0.01 s
+// blend-outs and held flags 0x2000000 and 0x10000 on the end clips, the push spheres, the stop calls and the records'
+// +0x18.
 // @orig 0x002606e8 Uncuff_MashSuccess (unknown)
 void GameplayMode::uncuffSucceeded(human::Human& freer, ai::Brain& cuffed) {
     m_log(std::format("uncuff: freed human {:.0f}\n", cuffed.handle()));

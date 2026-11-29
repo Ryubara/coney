@@ -1,0 +1,12 @@
+# level34 checkpoint 5 for the `level34-park-wound` clips pair scenario (tools/clips/level34-park-wound.toml): cross
+# every second skips the park scene `l34_c4`, whose end (`P3.EndParkScene`) wounds the two Rogues by `HuSetWounded`;
+# then the pad stays idle. Frames are 1/30 s from the level's first frame of play.
+0 stick left 0 0
+30 tap cross
+60 tap cross
+90 tap cross
+120 tap cross
+150 tap cross
+180 tap cross
+210 tap cross
+240 tap cross

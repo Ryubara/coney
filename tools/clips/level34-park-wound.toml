@@ -1,0 +1,10 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level34 checkpoint 5, the park scene's end.
+# The input script skips the scene `l34_c4` with cross; its end (`P3.EndParkScene`) wounds the two Rogues by
+# `HuSetWounded`, makes them enemies of the park Furies and leaves the player standing. For a change to a script
+# wound (docs/research/characters-script.md#hu-wounded) or to the Furies' fight with the hurt Rogues.
+description = "level34 checkpoint 5: the park scene's end wounds the Rogues, whom the Furies set on"
+level = "level34"
+input = "tools/clips/level34-park-wound.txt"
+checkpoint = 5
+start_frame = 0
+seconds = 10

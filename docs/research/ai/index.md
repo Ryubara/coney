@@ -1268,21 +1268,23 @@ with the weapon's damage and wear it is not checked, and the kind 4 / 6 drop is 
 
 **The fourth mission's brain and human calls** (`src/scripting/mission4_bindings.*`, for `level34`). `BrSetPedType`
 keeps the low 16 bits at the brain (**stand-in**: neither the civilian brain nor the mugging reads it yet).
-`HuSetWounded` wounds once: the fight, grab or throw ends, health drops to a quarter and the brain is flushed; healing
-clears the mark (**stand-in**: no wounded clips, and nothing reads the 14 s stamp). `ChangeBlocker` sets or clears flag
-8 on the path polygon holding the point whose bounding box's middle is nearest (**Coney choice** for the centre).
-`GoalStationaryThrower` (`0x8c`, `src/ai/riot_goals.*`) walks back within 0.5 m of where the goal began, turns to the
-nearest hostile within three quarters of its sight range, plays clip `0x225` and waits 1000 × delay to 1000 × delay +
-1000 ms (**stand-ins**: nothing is thrown, the eight object types are kept; the one wait in five with another idle is
-not built). `GoalRiot` (84) follows [GoalRiot](../ai-scripting.md#riot): the free act at Init, the turf gate on the nearest
-player (`pointInTurf` over the gang's turf volume boxes), the one-draw decision, the roam (toward the player every 27th
-destination, the turf every 79th, else the 10 m wander, else a point 5 m away; arrival 0.5 m, gait 4, the move deadline
-rolling over each second, 30 failed moves to leave), the acts counting down, the fight pick (gang soldiers only, the
-sixth argument letting the player be picked) and the exit flag in the gang's turf at gait 4. **Stand-ins**: the
-smash and loot searches find nothing (no vandalisable objects or store loot are hooked), so an act only counts down;
-a turf box's centre and radius are its middle and half its diagonal; "on an area" and "reached in
-a straight line" are both the planner's straight-line test and no point is dropped to the ground; human `+0x333` is
-0; a running move is replaced rather than retargeted; the shouts, taunt and head glances are not made.
+`HuSetWounded` wounds once (the fight, grab or throw ends and health drops to a quarter), but its brain part runs on
+every call: the goals, actions and target go, the enemies stay, a brain a knock-out stopped stays stopped and event 18
+is sent ([HuSetWounded](../characters-script.md#hu-wounded)); healing clears the mark (**stand-in**: no wounded clips,
+and nothing reads the 14 s stamp). `ChangeBlocker` sets or clears flag 8 on the path polygon holding the point whose
+bounding box's middle is nearest (**Coney choice** for the centre). `GoalStationaryThrower` (`0x8c`,
+`src/ai/riot_goals.*`) walks back within 0.5 m of where the goal began, turns to the nearest hostile within three
+quarters of its sight range, plays clip `0x225` and waits 1000 × delay to 1000 × delay + 1000 ms (**stand-ins**: nothing
+is thrown, the eight object types are kept; the one wait in five with another idle is not built). `GoalRiot` (84)
+follows [GoalRiot](../ai-scripting.md#riot): the free act at Init, the turf gate on the nearest player (`pointInTurf`
+over the gang's turf volume boxes), the one-draw decision, the roam (toward the player every 27th destination, the turf
+every 79th, else the 10 m wander, else a point 5 m away; arrival 0.5 m, gait 4, the move deadline rolling over each
+second, 30 failed moves to leave), the acts counting down, the fight pick (gang soldiers only, the sixth argument
+letting the player be picked) and the exit flag in the gang's turf at gait 4. **Stand-ins**: the smash and loot searches
+find nothing (no vandalisable objects or store loot are hooked), so an act only counts down; a turf box's centre and
+radius are its middle and half its diagonal; "on an area" and "reached in a straight line" are both the planner's
+straight-line test and no point is dropped to the ground; human `+0x333` is 0; a running move is replaced rather than
+retargeted; the shouts, taunt and head glances are not made.
 
 **The story's tactics** (`src/ai/story_tactics.*`; Attack and Confront are the Rumble's above). Group moves give the
 leader the moving goal and have the others track him (3, 1, 0.75 and 4 m; **stand-in** for `Goal_FollowPlayer` in
