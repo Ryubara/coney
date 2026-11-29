@@ -1293,11 +1293,6 @@ what = "the hostile counts (Brain_CountHostile, Brain_UncountHostile) are not ke
 relation = "not-ported"
 issue = 1011
 
-[[function.gaps]]
-what = "a dropped enemy is forgotten (Brain::forget(): the target, attack slot, sectors and detour cleared too); the original only clears his slot of the list"
-relation = "stand-in"
-issue = 1743
-
 [[function]]
 address = 0x0028bbf0
 name = "Brain_UpdateAlertness"
