@@ -193,13 +193,13 @@ void FollowPlayerGoal::fight(Brain& brain, Brain& leader) {
         brain.setFightStance(false);
         return;
     }
-    // In the fight stance (Brain::setFightStance()), so the band move's walk strafes while he faces the target. The
-    // range: the far melee range, the near one when the target is busy. **Coney stand-in**: "busy" is not standing,
-    // for his actions blocked or `Human_IsBusy`. Within it in 3D (the squared distance against the range squared,
-    // `0x002deb68`), it backs off with the band-keeping move (he is inside its near edge); at or beyond it, it only
-    // turns to him (`0x002deb74`).
+    // In the fight stance (Brain::setFightStance()), so the band move's walk strafes while he faces the target.
     brain.setFightStance(true);
+    // The range: the far melee range, the near one when the target is busy. **Coney stand-in**: "busy" is not
+    // standing, for his actions blocked or `Human_IsBusy`.
     const float range = target->human().state() == human::TargetState::Standing ? brain.meleeFar() : brain.meleeNear();
+    // Within it in 3D (the squared distance against the range squared, `0x002deb68`), it backs off with the
+    // band-keeping move (he is inside its near edge); at or beyond it, it only turns to him (`0x002deb74`).
     if (distanceSquared(brain, *target) < range * range) {
         brain.queueAction(
             std::make_unique<MoveToHumanAction>(kCrewMoveMs, range + kCrewBackOffNear, range + kCrewBackOffFar));
