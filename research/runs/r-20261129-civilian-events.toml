@@ -1,0 +1,36 @@
+version = 1
+id = "r-20261129-civilian-events"
+date = "2026-11-29"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "069c66accfaedc3a7d4911695c60b61e12cbc2268afa1317998a07784d763532"
+
+[who]
+agent = "a6762919e70f0c39c"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "human-event recipe sent events to Civilians0 (brain type 4, handler 0x002ffb30, goals Pedestrian 0x69 under MoveToUseFlag 4) with the player (Rembrandt) as the causer; the brain recipe read his goal stack before and after. Event 0xb: consumed 1, the stack unchanged (top index 1: 0x69, 4). Event 0x10: consumed 1, MoveToUseFlag popped and PedReaction 0x6b pushed (stack 0x69, 0x6b, then 2 pushed by the reaction). Breakpoints were not usable: setting one reset the debug server connection and closed PCSX2 twice."
+
+[values]
+event_0xb_consumed = 1
+event_0xb_goal_top_after = 1
+event_0x10_consumed = 1
+event_0x10_goal_1_after = 107
+goal_1_before = 4
+
+[addresses]
+CivilianBrain_OnEvent = 0x002ffb30
+CivilianBrain_OnAttackWarning = 0x002ff898
+Human_OnEvent = 0x0021d480

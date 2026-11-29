@@ -502,7 +502,9 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
 dead (`Human_IsDownOrDead`), and either an empty goal stack or a top goal other than PedReaction, MoveToExitFlag (2),
 CallPolice, CallGang, ThrowObject (`0x5d`), `0x11`, Peddler and StationaryThrower (`0x8c`) with no fight goal and no
 gang tactic; under BumLogic the answer is the bum's own (`Bum_IsBusy`, a deal under way). Every civilian distance above
-is a squared distance against 225 (`Vec_DistSq`). Confirmed (code) at `0x002ffb30`, `0x002ff898` and `0x002ff198`.
+is a squared distance against 225 (`Vec_DistSq`). Confirmed (code) at `0x002ffb30`, `0x002ff898` and `0x002ff198`. That
+a civilian's handler takes `0xb` with no work, and answers `0x10` from the player by popping MoveToUseFlag and
+pushing PedReaction: confirmed (runtime), run r-20261129-civilian-events.
 
 ### Dealers (type 5) {#think-dealer}
 
