@@ -150,9 +150,9 @@ route without the kill.
 
 `level34-park-wound` is the scenario for a script wound: from level34's checkpoint 5 cross skips the park scene
 `l34_c4`, whose end (`P3.EndParkScene`) wounds the two Rogues with `HuSetWounded`, makes them the park Furies' enemies
-and leaves the player standing, the pad idle; the clip starts as the scene ends. Where a change to what a wound does to
-the brain or the body ([HuSetWounded](../research/characters-script.md#hu-wounded)) or to the Furies' fight with the
-hurt Rogues shows.
+and leaves the player standing, the pad idle; the clip starts at the level's first frame, so its first two to three
+seconds are the scene, which ends about frame 70-90. Where a change to what a wound does to the brain or the body
+([HuSetWounded](../research/characters-script.md#hu-wounded)) or to the Furies' fight with the hurt Rogues shows.
 
 `level80-uncuff-knocked-out` is the scenario for the uncuff's success on a knocked-out human: at level80's
 checkpoint 2 the developer console's `lua` takes Vermin's health to 0, which knocks him out as a beating would, and
