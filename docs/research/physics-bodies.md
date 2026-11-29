@@ -2251,11 +2251,10 @@ bodies' contacts in the same sorted list as the mesh's), and the general shape q
 option bit it reads. All confirmed (code) at the cited addresses, read in the disassembly on 2026-10-12, unless a line
 says otherwise; no runtime claims.
 
-- **Coney** (issue #377): `repo:src/physics/shape_sweeps.h` holds the pair functions and their kernels, which fill
-  the world's sweep table (`PhysicsWorld::sweepTest`); `PhysicsWorld::sweepBodyPass` is the body pass and
-  `PhysicsWorld::collideShape` the shape query (`repo:src/physics/physics_world.h`). `human::sweepCapsules`
-  (`repo:src/human/human_contacts.h`) is `PhysicsSweep_CapsuleCapsule` for Coney's humans, whose upright capsules are
-  in no physics world yet; what is left is in [Where Coney differs today](#u11-coney-differs).
+- **Coney:** `src/physics/sweeps.*` for the pair functions and kernels; `src/human/human_contacts.h` moves onto
+  `PhysicsSweep_CapsuleCapsule` as specified here (four differences from it today: [below](#u11-coney-differs));
+  `PhysicsBody_SweepHumanMask` replaces `Human::meetHumans`, so a pass's human and wall contacts are sorted together
+  by fraction (today a marked Coney choice).
 - **Tests:** [Test ideas](#u11-tests): every number there was computed from this spec (a Python model of it), with
   the original's quirks pinned: start-of-move normals, swapped heights, unsorted capsule roots, the missed vertical
   drop onto a capsule, the inward sphere-capsule normal.
