@@ -1,0 +1,36 @@
+version = 1
+id = "r-20261129-rain-level93"
+date = "2026-11-29"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "8f8f308c4eb66c4e56e689871beae4554f0a02e820fa4a105a7cd4144e058db3"
+
+[who]
+agent = "a5b99ced81d8fca5a"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "Level93 checkpoint 2 loaded with the load-checkpoint recipe (the alley, the crew facing down it), then StartRain with level93.lua's drizzle3 values and CfgRaindrops({255, 255, 255, 64}, 2, 1) through the lua recipe. The raindrops at *0x005971a8 read on, view index 1, count 2, size 1.0, colour 0xffffff40; the first list held 49 ground triangles (+0x6428). Screenshots: small splash crowns and faint flat ripple rings on the floor; with the count raised to 30 for a moment the crowns and their rings are clear, the crowns about 18 px across at 960 x 720 in the near half of the floor."
+
+[values]
+on = 1
+view = 1
+count = 2
+size = 1
+colour = 4294967104
+ground = 49
+
+[addresses]
+raindrops = 0x005971a8
+update = 0x00184568

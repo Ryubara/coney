@@ -422,6 +422,88 @@ the world's effects ([A frame](world.md#a-frame), step 10). Confirmed (code) at 
 - **The end** (`Embers_Term`, `0x001797e8`, and the level's unload): `Embers_Destroy` (`0x001790a8`) deletes the
   object with every ember in flight. Confirmed (code).
 
+### Rain splashes and ripples {#rain}
+
+The splashes rain makes on the ground. [`StartRain`](../references/bindings/effects.md#startrain) switches on the
+rain layer (screen-effects layer 0, [Graphics](graphics.md#code-overlay-effects)) and with it one object of its own,
+the raindrops (`RainDrops.cpp`, `0x005971a8`, 0x6430 bytes, made once at start by `Raindrops_Create`, `0x00183510`);
+[`CfgRaindrops`](../references/bindings/config.md#cfgraindrops) sets it up and
+[`EndRain`](../references/bindings/effects.md#endrain) switches it off. The levels that rain are `level51`, `level82`
+and `level93` (their `drizzle1`-`drizzle6` functions, started by `rainSlowStart` from a chapter), and `level118`,
+`level61_hihats`, `level64_*` and the three `level130_*_init` rumble arenas. Confirmed (code) at each address below
+unless a line says otherwise.
+
+- **The object** (`Raindrops_Construct`, `0x001835d8`): off (`+0x00`), view 0 (`+0x04`), 2 splashes an update
+  (`+0x08`), a size of 0.6 (`+0x0c`, `0x3f19999a`) and the colour `0xffffff40` (`+0x10`, white at alpha 64). Then
+  per view (two), two lists of up to 100 ground triangles of 64 bytes (`+0x20` and `+0x3220`, each view `0x1900` on),
+  which list is being filled (`+0x6420`) and its count (`+0x6428`). A triangle record is its unit normal (w 1) and
+  its three corners. The running game shows the defaults, and after `StartRain` and `CfgRaindrops({255, 255, 255,
+  64}, 2, 1)` on the level99 street the switch on, the size 1.0 and 53 triangles in the first list; confirmed
+  (runtime), run r-20261129-rain-splashes.
+- **On and off**: `ScreenFx_StartLayer` (`0x0018bae0`) for layer 0 makes the rain layer, or hands a running one the
+  new settings, and then switches the raindrops on (`Raindrops_Enable`, `0x00183618`); `ScreenFx_EndLayer`
+  (`0x0018bd48`) for layer 0 deletes the layer and switches them off (`Raindrops_Disable`, `0x00183628`), as
+  `UnloadLevel` (`0x001607b8`) also does. `StartRain` and `EndRain` act on both views' managers
+  (`ScreenFx_StartRain`, `0x0018dda0`, packs each colour table into four bytes `r, g, b, a`; `ScreenFx_EndRain`,
+  `0x0018deb0`). The settings are not reset by the switch: they stay until the next `CfgRaindrops`. Confirmed (code).
+- **The settings** (`ScreenFx_SetRaindrops`, `0x0018dd58`, then `Raindrops_Configure`, `0x00183630`): the colour
+  word `r << 24 | g << 16 | b << 8 | a`, the count and the size. `lua_CfgRaindrops` (`0x00368550`) reads the count and
+  the colour's four numbers with the saturating unsigned conversion (`Float64_ToUInt32Saturating`) and writes the
+  table back; confirmed (code).
+- **Each update** (`Raindrops_Update`, `0x00184568`), from `Humans_Update` (`0x00249108`, line 5 of its study, before
+  the embers) on every second tick, so 30 a second: nothing while off or while the task clock is paused. The view
+  index goes back to 0 when it is not below the number of views; the ground is gathered under that view's player
+  camera (below); then, once for each view, while fewer than `count` splashes are made and the particle manager has
+  more than 512 tasks free (`ParticlePool_HasRoom`, `0x003a5a50`), one splash, each drawing from the ambient stream
+  (`0x006eb8a8`, [Maths](maths.md#random)): a triangle of the current view's list (`Random_IntBelow(count)`, which
+  draws nothing and gives 0 when the list is empty, so the record at the list's first place is used whatever it
+  holds), then two units `a` and `b` (`Random_Unit`), folded to `1 - a`, `1 - b` when they add to more than 1. The
+  point is `a × corner0 + b × corner1 + (1 - a - b) × corner2`. A `sub_splash` is made there with the colour and the
+  size, and when the point is within 15 m of the camera across the ground (`Vec_DistSq2D`, `0x00336c98`, below 225)
+  a `sub_ripple` too, with the triangle's normal. Last the view index goes up by one, so with two views each update
+  gathers for one. Confirmed (code).
+- **The gather** (`Raindrops_GatherGround`, `0x00183f48`): the view's list is emptied and the first list made the
+  one filled. The camera's matrix (`Quat_ToMatrix`, `0x00336500`, of its orientation, vtable `+0x224`) gives its row
+  1 (the forward axis, inferred) with z set to 0 and normalised, the up axis `(0, 0, 1)` (`0x00511740`) and the right
+  axis `forward × up`. The volume (`Raindrops_BuildVolume`, `0x00183c58`) is the eight corners of a box from the
+  camera's position (vtable `+0x21c`): 5 m either way along the right axis, 0 or 20 m along the forward axis, 5 m
+  down or up; its bounds are their lowest and highest coordinates. The two bounds go through the collision mesh's grid
+  matrix, are clamped to its box and truncated (as the mesh's own queries do, [Collision](collision.md)), and every
+  cell from the low one to the high one is walked, x outermost, then y, then z. Each triangle a cell lists is looked
+  at once (the mesh's checked bits, cleared first) and kept when it is enabled (flag bit 0), lacks flag `0x20`, and
+  its unit normal `(v1 - v0) × (v2 - v0)` has a z of 0.9 or more (it faces up within about 26°). A kept triangle is
+  clipped to the view's near plane (vtable `+0x174(2)`), then the list is clipped again into the second list against
+  the left plane (`+0x174(0)`), then back into the first against the right plane (`+0x174(1)`)
+  ([Camera](camera.md#rail-frame) names the planes). A full list (100) ends the gather there.
+- **A clip** (`Raindrops_CollectTriangle`, `0x00183b88`): each corner's distance to the plane, `n · p - d`, is taken
+  as 0 within 0.001 (`Raindrops_ClassifyTriangle`, `0x00183640`). A triangle wholly on the plane, or wholly behind it,
+  is dropped; one with no corner behind is kept whole (`Raindrops_AddTriangle`, `0x00183760`); one across the plane is
+  cut (`Raindrops_ClipTriangle`, `0x00183838`) at the edge whose two corners lie on opposite sides, the first of
+  0-1, 2-0 and 1-2, into the one or two triangles on the plane's front (`Raindrops_AddClippedTriangle`, `0x001837c8`),
+  each keeping the whole triangle's normal. A store into a full list fails, and the failure ends the gather.
+  Confirmed (code).
+- **A splash** (`SubSplash_Init`, `0x003f2f40`, `SubSplash_Update`, `0x003f3038`): 0.05 m above the point, the
+  colour as both its colours, a size of the scale × 2.5-3.75 (`Random_FloatRange2` on the particles' stream,
+  `0x006eb8b8`) as both its sizes, sprite word `0x10033` (batch 1, `part_page1`, rectangle 51), flags `0x400000`
+  and an update every 15 ticks; confirmed (code). Before each update the shared step copies the current colour and
+  size into the previous ones ([Drifting fog](#fog)); the first two updates set the current colour to `0xffffff00`
+  (white at alpha 0) and the current size to twice the previous one; the third ends the task. So it shows at its size
+  for 15 ticks, then grows to twice that while it fades out over 15 more, and lives 15 more, unseen.
+- **A ripple** (`SubRipple_Init`, `0x003f2d70`, `SubRipple_Update`, `0x003f2ea0`): 0.01 m above the point, turned to
+  lie in the triangle's plane (`Vec_PickConstant`, `0x003a4d90`: a basis from the normal and the x or z axis), the
+  colour as both colours, its previous size 0 and its current size the scale × 0.09-0.15 (the particles' stream),
+  sprite word `0x27` (batch 0, `part_page1`, rectangle 39), flags 1 and an update every 30 ticks. Its first two
+  updates set the current colour to `0xffffff00` and the current size to three times the previous one; the third ends
+  it. So it grows from nothing to its size over 30 ticks, then to three times that while it fades over 30 more.
+  Confirmed (code).
+- **The draw** of both (`ParticleTask_Draw`, `0x0039b020`): the colour and the size blend from the previous to the
+  current over the update interval (`Colour_LerpRatio`, `0x00338240`: each byte `c1 × (1 - t) + c2 × t`, truncated,
+  `t` the time since the last update over the interval), and the sprite is twice the blended size across. With flag
+  `0x400000` (the splash) its width is that times its rectangle's width as a share of the sheet, and its height that
+  times the rectangle's height share × 0.925 × the texture's height over its width (`+0xc8` is 1.0, so nothing is
+  cropped). Batch 0 draws by a matrix (format 2), so the ripple lies flat; batch 1 faces the camera (inferred from
+  the format branch).
+
 ## Coney's implementation {#coneys-implementation}
 
 `effects::ParticleSystems` (`repo:src/effects/particles.h`) is the particle manager: a pool of 1,400 systems spawned
@@ -487,6 +569,26 @@ effects are made; each is drawn as a camera-facing square 0.05 m across, as Cone
 the original draws a card fixed in the world; with no sheet loaded the squares draw untextured, where the original
 skips the draw.
 
+**Rain splashes** (`repo:src/effects/raindrops.h`, the rain layer and the raindrops of the level's effects, drawn by
+`PlayLevelEffects` after the embers) follow [Rain splashes and ripples](#rain) to the draw: `StartRain` and `EndRain`
+switch the layer and the raindrops, `CfgRaindrops` sets the colour, count and size, and each 30 Hz update gathers the
+ground under player 1's camera from the level's collision with the original's box, flags, normal test, three clips and
+lists of 100, then drops the splashes and ripples with the original's draws, sizes, lifts, intervals, fades and growth,
+drawn with the blend and the doubled size of the particle draw (a splash sized by its rectangle). The lists of 100 stay
+as a ceiling ([The original's fixed limits](../guides/conventions.md#original-limits)), because what a player sees
+inside the range depends on them: a gather stops at the first store into a full list, which decides the triangles the
+splashes fall on, and a splash's triangle is drawn from the count the list reached. **Not ported** (#1740): the rain
+layer's drawing (its two sheets of streaks over the view and on the rain planes, `OE_Rain`), so `StartRain` keeps its
+settings and switches the splashes but draws no streaks. **Coney's stand-ins**: only the rain draws from its ambient
+and particles' indices, which start at 0 with the level's effects ([open question](#open-questions)); the drops are
+kept by the raindrops, not as particle tasks, and count against the particle manager's 1,400 for the room test; one
+view; a set of the gather's own marks the triangles looked at, a degenerate triangle is skipped and a camera looking
+straight down keeps a zero forward axis ([open question](#open-questions)); the ripple faces the camera, where the
+original lays it in the ground's plane (format 2 of `ParticleTask_Draw`, `0x0039b020`; confirmed (code)); every drop
+draws, where the original's batch drops the sprites past its room (its size for the rain batches is not traced); a drop
+draws untextured while no sheet is loaded, where the original draws nothing until its instance is ready; the settings
+are the level's, as the level's effects are made with each level (the original keeps them across levels).
+
 **Light types** (`repo:src/effects/light_tasks.h`, lit by `GameplayMode` in the level's [light
 manager](lighting.md#record)) follow [How a light type lights](script-types.md#light-type-lights): a point light with
 no corona at its system, lighting objects and humans and, with flag `0x08`, the world, whose colour cross-fades from
@@ -525,6 +627,21 @@ are dropped at once rather than at their next update, and their draws come from 
   embers' cards face (inferred along y from `Embers_Render`'s identity matrix); Coney draws them facing the camera.
   To answer: a GS dump in PCSX2 of a frame with the embers running, reading the four corners one ember's quad is
   drawn with, or the format-2 branch of the resource instances' draw read in Ghidra.
+- **The rain's shared random streams**{#q-rain-streams}: the update draws on the ambient stream (`0x006eb8a8`) right
+  before the embers in the same characters' step, and the drops' sizes on the particles' stream (`0x006eb8b8`) with
+  every particle; Coney gives the rain indices of its own, starting at 0. To answer: as for the embers' stream below,
+  list every caller of both indices and decide which share one generator in Coney.
+- **The gather's edge cases**{#q-rain-gather}: whether a degenerate collision triangle (whose normal the original
+  normalises to not-a-number, passing the 0.9 test) or a camera looking straight down (a zero forward axis) ever
+  occurs in a level. To answer: count the degenerate triangles of every level's collision mesh with a disc check, and
+  read the camera's lowest pitch on the rainy levels in PCSX2.
+- **The splashes' size on the screen**{#q-rain-splash-size}: in the original at level93's checkpoint 2 the splash
+  crowns look about 18 px across at 960 x 720 in the near half of the floor (run r-20261129-rain-level93), Coney's
+  about 12 px in the after clip of [`clips pair level93-rain`](repo:tools/clips/level93-rain.toml); speculative,
+  since the two cameras look different ways down the alley, so the distances are not the same. The size path
+  (`sub_splash`'s size times the configured one, doubled and scaled by the rectangle in `ParticleTask_Draw`) reads
+  the same in both. To answer: read one live splash's sizes (task `+0xbc`,
+  `+0xc0`) and its sprite's corners in a GS dump in PCSX2, and Coney's quad for the same size, from one camera.
 - **The embers' shared random stream**{#q-embers-stream}: the ambient stream (`0x006eb8a8`) is shared with the lights,
   the fog and smoke, the cars and some gameplay, so the embers' draws depend on theirs; Coney gives the embers an index
   of their own, starting at 0 with the level's effects. To answer: list every caller that draws from `0x006eb8a8` in

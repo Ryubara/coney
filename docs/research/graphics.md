@@ -1486,16 +1486,16 @@ at each address.
 | `0x00183038` | `Instance_AddSpriteFormat` | the same into whichever arrays the format has (glass panes, [World objects](objects.md)) | confirmed (code) |
 | `0x001831c0` | `Instance_DrawOneSpriteIm3D` | [World objects](objects.md) | confirmed (code) |
 | `0x00183510` | `Raindrops_Create` | makes the splash object (`0x005971a8`, 0x6430 bytes) at start | confirmed (code) |
-| `0x001835d8` | `Raindrops_Construct` | off; defaults: alpha 0.6, colour `0xffffff40` | confirmed (code) |
+| `0x001835d8` | `Raindrops_Construct` | off; defaults: 2 splashes an update, size 0.6, colour `0xffffff40` ([Particles](particles.md#rain)) | confirmed (code) |
 | `0x00183618`, `0x00183628` | `Raindrops_Enable`, `Raindrops_Disable` | on with the rain layer ([`StartRain`](../references/bindings/effects.md#startrain)), off with it and at level unload | confirmed (code) |
-| `0x00183630` | `Raindrops_Configure` | `CfgRaindrops`: count per update, sprite, size | confirmed (code) |
+| `0x00183630` | `Raindrops_Configure` | `CfgRaindrops`: count per update, colour, size | confirmed (code) |
 | `0x00183640` | `Raindrops_ClassifyTriangle` | which side of the view's splash volume each corner of a ground triangle is on | confirmed (code) |
 | `0x00183760`, `0x001837c8` | `Raindrops_AddTriangle`, `Raindrops_AddClippedTriangle` | store a ground triangle (64 bytes) in the view's list of up to 100 | confirmed (code) |
 | `0x00183838` | `Raindrops_ClipTriangle` | cuts a triangle on the volume's plane and stores the pieces | confirmed (code) |
 | `0x00183b88` | `Raindrops_CollectTriangle` | classify, then keep, clip or drop | confirmed (code) |
-| `0x00183c58` | `Raindrops_BuildVolume` | the splash volume in front of the camera (10 m and 20 m spans) | confirmed (code) |
+| `0x00183c58` | `Raindrops_BuildVolume` | the splash volume in front of the camera: 10 m across, 20 m ahead, 10 m high | confirmed (code) |
 | `0x00183f48` | `Raindrops_GatherGround(rd, camera)` | walks the world sectors under the volume and collects their upward-facing triangles | confirmed (code) |
-| `0x00184568` | `Raindrops_Update` | per update, from `Humans_Update`, while on and the game runs: for each view, gathers the ground and spawns the count of splash particles at random points of random triangles | confirmed (code) |
+| `0x00184568` | `Raindrops_Update` | per update, from `Humans_Update`, while on and the game runs: gathers one view's ground, then for each view spawns the count of splashes (and ripples within 15 m) at random points of random triangles ([Particles](particles.md#rain)) | confirmed (code) |
 | `0x00184890` | `ResourceMgr_CompareOverlayKeys` | [GUI](gui.md#draw-order) | confirmed (code) |
 | `0x001848d0` | `ResourceMgr_RoundSize(size)` | rounds a size up to its power of two, at least 32 KB (the heap's block) | confirmed (code) |
 

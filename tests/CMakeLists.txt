@@ -75,6 +75,7 @@ add_executable(coney_tests
     effects/light_tasks_test.cpp
     effects/motion_blur_test.cpp
     effects/particles_test.cpp
+    effects/raindrops_test.cpp
     effects/room_smoke_test.cpp
     effects/screen_tint_test.cpp
     effects/water_test.cpp

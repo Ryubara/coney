@@ -20,6 +20,7 @@
 #include "effects/ground_fog.h"
 #include "effects/level_effects.h"
 #include "effects/particles.h"
+#include "effects/raindrops.h"
 #include "effects/screen_tint.h"
 #include "gui/global_strings.h"
 #include "scripting/lua_value.h"
@@ -219,6 +220,54 @@ TEST_CASE("InitFallingEmbers reads its rates as the original's saturating unsign
     REQUIRE(h.effects.embers.running());
     CHECK(h.effects.embers.minSpawns() == 0);
     CHECK(h.effects.embers.maxSpawns() == 0);
+}
+
+TEST_CASE("StartRain starts the rain layer with both layers' settings and the raindrops, EndRain ends them",
+          "[effects_bindings]") {
+    // Expected: particles.md#rain, confirmed (code)
+    // lua_StartRain (0x00368670): the sprites and repeats as unsigned integers (the repeats kept as bytes), the
+    // scrolls as floats, each colour's four numbers as unsigned bytes, written back saturated; ScreenFx_StartRain
+    // (0x0018dda0) starts layer 0, which switches the raindrops on. level93.lua's drizzle3 values, with layer 2's
+    // repeats down past 255 (260, kept as a byte) and the second colour's alpha negative. lua_EndRain (0x00368970)
+    // ends it.
+    Harness h;
+    const Value colour1 = list({190, 190, 190, 80});
+    const Value colour2 = list({190, 190, 190, -5});
+    h.first("StartRain", {Value(34996224.0), Value(1.0), Value(4.0), Value(0.015), Value(0.042 * 1.6), colour1,
+                          Value(35192832.0), Value(260.0), Value(8.0), Value(0.01), Value(0.18), colour2});
+    REQUIRE(h.effects.rainLayer.running());
+    CHECK(h.effects.raindrops.enabled());
+    const coney::effects::RainLayerSettings& settings = h.effects.rainLayer.settings();
+    CHECK(settings.layers[0].sprite == 34996224U);
+    CHECK(settings.layers[0].tilesV == 1);
+    CHECK(settings.layers[0].tilesU == 4);
+    CHECK(settings.layers[0].driftU == 0.015F);
+    CHECK(settings.layers[0].fallV == static_cast<float>(0.042 * 1.6));
+    CHECK(settings.layers[0].colour == std::array<std::uint8_t, 4>{190, 190, 190, 80});
+    CHECK(settings.layers[1].sprite == 35192832U);
+    CHECK(settings.layers[1].tilesV == 4); // 260 kept as a byte
+    CHECK(settings.layers[1].colour == std::array<std::uint8_t, 4>{190, 190, 190, 0});
+    // The negative alpha comes back as the 0 it was read as.
+    CHECK(colour2.table()->get(Value(4.0)).number().value_or(-1.0) == 0.0);
+    h.first("EndRain");
+    CHECK_FALSE(h.effects.rainLayer.running());
+    CHECK_FALSE(h.effects.raindrops.enabled());
+}
+
+TEST_CASE("CfgRaindrops sets the splashes' colour packed r, g, b, a, their count and their size",
+          "[effects_bindings]") {
+    // Expected: particles.md#rain, confirmed (code)
+    // lua_CfgRaindrops (0x00368550): the count and colour numbers as saturating unsigned integers, the size as a
+    // float; ScreenFx_SetRaindrops (0x0018dd58) packs r << 24 | g << 16 | b << 8 | a. level51.lua's drizzle1 values.
+    Harness h;
+    h.first("CfgRaindrops", {list({255, 255, 255, 64}), Value(3.0), Value(1.0)});
+    CHECK(h.effects.raindrops.colour() == 0xFFFFFF40U);
+    CHECK(h.effects.raindrops.count() == 3);
+    CHECK(h.effects.raindrops.size() == 1.0F);
+    h.first("CfgRaindrops", {list({1, 2, 3, 4}), Value(-2.0), Value(0.75)});
+    CHECK(h.effects.raindrops.colour() == 0x01020304U);
+    CHECK(h.effects.raindrops.count() == 0);
+    CHECK(h.effects.raindrops.size() == 0.75F);
 }
 
 TEST_CASE("CfgSteam configures a steam vent with the colour packed r, g, b, a", "[effects_bindings]") {

@@ -419,6 +419,47 @@ coney = "src/world_objects/pickups.h:pickable"
 status = "legacy"
 
 [[function]]
+address = 0x003f2d70
+name = "SubRipple_Init"
+page = "script-types.md#rain"
+role = "a ripple 0.01 m up in the ground's plane, growing from 0 to the scale × 0.09-0.15, every 30 ticks"
+level = "confirmed-code"
+coney = "src/effects/raindrops.h:Raindrops::spawnRipple"
+status = "compared"
+
+[[function.gaps]]
+what = "drawn facing the camera, where the original's matrix batch lays it in the ground's plane"
+relation = "stand-in"
+issue = 1740
+
+[[function]]
+address = 0x003f2ea0
+name = "SubRipple_Update"
+page = "script-types.md#rain"
+role = "twice: fades to white at alpha 0 while it triples; the third update ends it"
+level = "confirmed-code"
+coney = "src/effects/raindrops.h:Raindrops::advance"
+status = "compared"
+
+[[function]]
+address = 0x003f2f40
+name = "SubSplash_Init"
+page = "script-types.md#rain"
+role = "a splash 0.05 m up, the scale × 2.5-3.75, every 15 ticks"
+level = "confirmed-code"
+coney = "src/effects/raindrops.h:Raindrops::spawnSplash"
+status = "compared"
+
+[[function]]
+address = 0x003f3038
+name = "SubSplash_Update"
+page = "script-types.md#rain"
+role = "twice: fades to white at alpha 0 while it doubles; the third update ends it"
+level = "confirmed-code"
+coney = "src/effects/raindrops.h:Raindrops::advance"
+status = "compared"
+
+[[function]]
 address = 0x003f6b40
 name = "Steam_OnMessage"
 page = "script-types.md#type-table"

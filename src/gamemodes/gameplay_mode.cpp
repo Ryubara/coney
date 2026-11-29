@@ -583,6 +583,8 @@ void GameplayMode::enter() {
         return effects::LitterHit{.point = anim::add(from, anim::scale(d, hit->t / length)),
                                   .normal = anim::Vec3{hit->normal.x, hit->normal.y, hit->normal.z}};
     };
+    // The rain's ground is the level's collision, once the level has given the objects theirs.
+    m_effects->rainGround = [this] { return m_objects.world.collision; };
     m_effects->particles.setLocator([scripted = m_scripted.get()](double handle) -> std::optional<anim::Vec3> {
         const std::optional<world_objects::Placement> placement = scripted->humanPlacement(handle);
         if (!placement) {

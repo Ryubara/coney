@@ -30,6 +30,9 @@ struct Particle {
     float gravity = 0.0F;               ///< Metres a second², pulling down.
     std::uint32_t colour = 0xFFFFFFFFU; ///< `0xRRGGBBAA` at birth; the alpha fades to 0 over the life when `fades`.
     std::uint16_t rect = 0;             ///< The rectangle of the system's sheet it shows.
+    /// The task flag `0x400000` (a rain splash): the square is `size` times its rectangle's share of the sheet wide,
+    /// and its height share × 0.925 × the texture's height over its width high (docs/research/particles.md#rain).
+    bool sizeByRect = false;
     bool fades = true;
     /// A steam puff's own update (`sub_smoke`, docs/research/particles.md#steam); unset for every other sprite.
     struct SteamPuff {

@@ -283,7 +283,7 @@ weather.
 - **Wrapper** `0x00368970` (registered by `RegisterBindings`); **calls** `0x0018deb0` `ScreenFx_EndRain`
 - **Used by** 43 of 467 script chunks (45 references); boot to menu: yes; mission 1: no; result used: no
 - **Later in the story:** 5 of 28 levels, first [`level93`](story.md#level93) (mission 10)
-- **Coney:** not implemented
+- **Coney:** implemented
 
 ## EndRoomSmoke {#endroomsmoke}
 
@@ -1061,14 +1061,14 @@ fall and slant. It also switches on the ground splashes that CfgRaindrops config
 
 **Notes.** Scrolling is per rendered frame, not per second. The sheet's size follows a fixed field-of-view scale (1.7,
 2.0 in one display mode, times 1.15 in one game state, 0x0019a8e0). EndRain stops it. The colour tables are written back
-as read.
+as read. The ground splashes it switches on, in full: [Particles](../../research/particles.md#rain).
 
 - **Evidence:** confirmed (code) at `0x0018dda0`, `0x0018bae0`, `0x00199ba8`, `0x00199e50`, `0x0019a8e0`; detail: traced
 - **Wrapper** `0x00368670` (registered by `RegisterBindings`); **calls** `0x0018dda0` `ScreenFx_StartRain`,
   `0x0018bae0`, `0x00199ba8`, `0x00199e50`, `0x0019a8e0`
 - **Used by** 10 of 467 script chunks (22 references); boot to menu: no; mission 1: no; result used: no
 - **Later in the story:** 5 of 28 levels, first [`level93`](story.md#level93) (mission 10)
-- **Coney:** not implemented
+- **Coney:** implemented
 
 ## StartRoomSmoke {#startroomsmoke}
 

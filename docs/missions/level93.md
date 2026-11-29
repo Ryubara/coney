@@ -28,7 +28,7 @@ summary is still to be written from the script.
 
 ## What it needs {#needs}
 
-Its scripts can call 295 script bindings. 24 of them are new, which no earlier level of the story calls: 7 are
+Its scripts can call 295 script bindings. 24 of them are new, which no earlier level of the story calls: 10 are
 implemented in Coney and 24 are traced. The full list is on [the coverage
 page](../references/bindings/story.md#level93).
 
@@ -38,11 +38,11 @@ page](../references/bindings/story.md#level93).
 | [AI](../references/bindings/ai.md) | 2 | 0 |
 | [Gangs](../references/bindings/gang.md) | 4 | 1 |
 | [Cameras](../references/bindings/camera.md) | 1 | 1 |
-| [Effects and lighting](../references/bindings/effects.md) | 6 | 2 |
+| [Effects and lighting](../references/bindings/effects.md) | 6 | 4 |
 | [HUD and menus](../references/bindings/hud.md) | 1 | 0 |
 | [Scenes and movies](../references/bindings/scene.md) | 1 | 1 |
 | [Script flow](../references/bindings/script.md) | 1 | 0 |
-| [Configuration (Cfg)](../references/bindings/config.md) | 1 | 0 |
+| [Configuration (Cfg)](../references/bindings/config.md) | 1 | 1 |
 | [Utilities](../references/bindings/util.md) | 1 | 1 |
 
 Research:

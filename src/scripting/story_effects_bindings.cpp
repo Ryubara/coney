@@ -20,6 +20,7 @@
 #include "effects/ground_fog.h"
 #include "effects/level_effects.h"
 #include "effects/particles.h"
+#include "effects/raindrops.h"
 #include "gamemodes/system_music.h"
 #include "scripting/binding_args.h"
 #include "scripting/level_bindings.h"
@@ -421,6 +422,87 @@ NativeFunction makeTermFallingEmbers(const BindingContext& context) {
     };
 }
 
+// The four numbers of the colour table argument `i` as the rain's wrappers read them (field `c` as a number, 0 when
+// missing, through the saturating unsigned conversion), written back into the table as read. Nothing to write back
+// when the argument is not a table (all four 0). Both wrappers' colour steps, shared.
+// @orig 0x00368670 lua_StartRain (unknown)
+// @orig 0x00368550 lua_CfgRaindrops (unknown)
+std::array<std::uint32_t, 4> rainColourArg(std::span<const Value> args, std::size_t i) {
+    std::array<std::uint32_t, 4> colour{};
+    if (i >= args.size() || args[i].table() == nullptr) {
+        return colour;
+    }
+    Table& table = *args[i].table();
+    for (std::size_t c = 0; c < colour.size(); ++c) {
+        colour.at(c) = binding::toUnsigned(table.get(Value(static_cast<double>(c + 1))).number().value_or(0.0));
+    }
+    for (std::size_t c = 0; c < colour.size(); ++c) {
+        if (!table.set(Value(static_cast<double>(c + 1)), Value(static_cast<double>(colour.at(c))))) {
+            break; // a whole-number key is always set
+        }
+    }
+    return colour;
+}
+
+// `StartRain(texture1, tilesV1, tilesU1, driftU1, fallV1, colour1, texture2, tilesV2, tilesU2, driftU2, fallV2,
+// colour2)`: each layer's sprite and repeats as unsigned integers (the repeats kept as bytes), its scrolls as floats
+// and its colour's four numbers as bytes, the tables written back as read; then the rain layer started with them, which
+// switches the raindrops on.
+// @orig 0x00368670 lua_StartRain (unknown)
+NativeFunction makeStartRain(const BindingContext& context) {
+    return [context = &context](std::span<const Value> args) {
+        // The layers' arguments come six to a layer.
+        constexpr std::size_t kPerLayer = 6;
+        effects::RainLayerSettings settings;
+        for (std::size_t layer = 0; layer < settings.layers.size(); ++layer) {
+            const std::size_t at = layer * kPerLayer;
+            effects::RainLayerSettings::Layer& out = settings.layers.at(layer);
+            out.sprite = binding::unsignedArg(args, at);
+            out.tilesV = static_cast<std::uint8_t>(binding::unsignedArg(args, at + 1));
+            out.tilesU = static_cast<std::uint8_t>(binding::unsignedArg(args, at + 2));
+            out.driftU = binding::floatArg(args, at + 3);
+            out.fallV = binding::floatArg(args, at + 4);
+            const std::array<std::uint32_t, 4> colour = rainColourArg(args, at + 5);
+            for (std::size_t c = 0; c < colour.size(); ++c) {
+                out.colour.at(c) = static_cast<std::uint8_t>(colour.at(c));
+            }
+        }
+        if (context->effects != nullptr) {
+            context->effects->rainLayer.start(settings, context->effects->raindrops);
+        }
+        return binding::none();
+    };
+}
+
+// `EndRain()`: the rain layer ended and the raindrops switched off.
+// @orig 0x00368970 lua_EndRain (unknown)
+NativeFunction makeEndRain(const BindingContext& context) {
+    return [context = &context](std::span<const Value> /*args*/) {
+        if (context->effects != nullptr) {
+            context->effects->rainLayer.end(context->effects->raindrops);
+        }
+        return binding::none();
+    };
+}
+
+// `CfgRaindrops(colour, count, scale)`: the count and the colour's four numbers as unsigned integers (the table
+// written back as read), the scale as a float; the colour packed `r << 24 | g << 16 | b << 8 | a` from the whole
+// numbers, so one past 255 spills into the next byte up, as the original's does.
+// @orig 0x00368550 lua_CfgRaindrops (unknown)
+// @orig 0x0018dd58 ScreenFx_SetRaindrops (ScreenEffectsManager.cpp)
+NativeFunction makeCfgRaindrops(const BindingContext& context) {
+    return [context = &context](std::span<const Value> args) {
+        const std::uint32_t count = binding::unsignedArg(args, 1);
+        const float scale = binding::floatArg(args, 2);
+        const std::array<std::uint32_t, 4> c = rainColourArg(args, 0);
+        if (context->effects != nullptr) {
+            const std::uint32_t packed = (c[0] << 24U) | (c[1] << 16U) | (c[2] << 8U) | c[3];
+            context->effects->raindrops.configure(scale, count, packed);
+        }
+        return binding::none();
+    };
+}
+
 // `CfgSteam(object, colour, interval, puffInterval, size, growth, life, speed, rise, dragH, dragV, still)`: message
 // `0x27` to a steam vent (the colour table is left as it is).
 // @orig 0x0039be28 Steam_Configure (unknown)
@@ -522,15 +604,18 @@ void addStoryEffectsBindings(LuaVm& vm, const BindingContext& context, std::func
     vm.registerFunction("CamGhostDoor", makeCamGhostDoor(context));
     vm.registerFunction("CameraGetActive", makeCameraGetActive(context));
     vm.registerFunction("CameraSetClipping", makeCameraSetClipping(context));
+    vm.registerFunction("CfgRaindrops", makeCfgRaindrops(context));
     vm.registerFunction("CfgSteam", makeCfgSteam(context));
     vm.registerFunction("CfgTagSettings", makeCfgTagSettings(context));
     vm.registerFunction("ProcessTag", makeProcessTag(context));
     vm.registerFunction("EndGarbage", makeGarbage(context, false));
+    vm.registerFunction("EndRain", makeEndRain(context));
     vm.registerFunction("End3DFog", makeEnd3DFog(context));
     vm.registerFunction("InitFallingEmbers", makeInitFallingEmbers(context));
     vm.registerFunction("MaxFogParticles", makeMaxFogParticles(context));
     vm.registerFunction("Start3DFog", makeStart3DFog(context));
     vm.registerFunction("StartGarbage", makeGarbage(context, true));
+    vm.registerFunction("StartRain", makeStartRain(context));
     vm.registerFunction("CamGetPos", makeCamGetPos(context));
     vm.registerFunction("CamSetFollowPos", makeCamSetFollowPos(context));
     vm.registerFunction("CamSetupPoizo", makeCamSetupPoizo(context, std::move(nextHandle)));
