@@ -235,7 +235,7 @@ TEST_CASE("the disc's level34 checkpoint 5: the Furies hit no Warrior until the 
                 firstHit ? static_cast<long long>(*firstHit) : -1LL);
 }
 
-TEST_CASE("the disc's level34 checkpoint 5: the AI Warriors hold their ground at a walk until the player is hit",
+TEST_CASE("the disc's level34 checkpoint 5: the AI Warriors walk and hold until anyone in the gang is hit",
           "[disc][story][level34]") {
     // Expected: scripting.md#level34-fixes, confirmed (runtime) (item 16: until a Fury's first hit, neither AI Warrior
     // goes above gait 2 or more than 4.68 m from where the scene left him; he turns to a Fury beyond his melee range
