@@ -415,6 +415,31 @@ TEST_CASE("an AI human who lets go of a two-handed object by script goes back to
     CHECK(thrower.human().fighter().animSet() == 0);
 }
 
+TEST_CASE("an AI whose bat a script drops fights unarmed again: no held set, no bat style, an empty hand",
+          "[ai][scripted][move_styles]") {
+    // Expected: objects.md#drop-weapon and #two-handed, confirmed (code): HuDropWeapon (0x002994b8) drops through
+    // Human_DropHeld (0x00257f38), which removes the held object's set (a bat's is 3, CLUB_WEAPON_SET) from the style
+    // stack and empties the hand; the attack pick, the counter and the grabs read the human as armed only while his
+    // anim set is 1-3 (combat-throws.md#armed-moves), so with set 0 he fights as unarmed. Not message 7: that is a
+    // breaking weapon's word to its holder (MeleeWeapon_Break 0x003fd600, #1745).
+    Level level;
+    Brain& fury = level.add({44.0F, 40.0F, 0.0F});
+    coney::human::Human& human = fury.human();
+    constexpr int kClubSet = 3;
+    human.script().heldObject = 50.0;
+    human.script().heldObjectName = "dyn_bat_tuff";
+    human.takeHeldStyle(kClubSet);
+    human.fighter().setAnimSet(kClubSet);
+    human.fighter().setHoldingObject(true);
+    REQUIRE(human.animator().moveStyle() == kClubSet);
+    level.call("HuDropWeapon", {Value(fury.handle())});
+    CHECK(human.script().heldObject == 0.0);
+    CHECK(human.script().heldObjectName.empty());
+    CHECK(human.fighter().animSet() == 0);
+    CHECK(human.animator().moveStyle() == coney::human::kStyleNone);
+    CHECK(level.call("HuGetHeldObject", {Value(fury.handle())}).number() == 0.0);
+}
+
 TEST_CASE("Virgil's throw goal throws as soon as he faces the target, off the 30-update beat", "[ai][scripted]") {
     // Expected: ai-goals.md#goal-throw-object, confirmed (code): class 0xb2 (Virgil) throws at once, not only on a
     // brain update that is a multiple of 30
