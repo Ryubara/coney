@@ -797,7 +797,7 @@ weapon's holder ([Combat: a bat in hand](combat-throws.md#bat)); confirmed (code
 script's drop, `ObjDestroy` of a held object, the swap and a world object's break (`WorldObject_Break` `0x00393e20`)
 all drop through `Human_DropHeld` above, and a throw lets go through `Human_ReleaseThrow` (confirmed (code) at those
 addresses). Other senders of message 7 to a human were not searched for beyond these. **Coney** models no weapon
-break, so it has no message 7 yet (#1745); its drops and throws remove or pop the style as the two functions above do
+break, so it has no message 7 yet; its drops and throws remove or pop the style as the two functions above do
 (`human::Human::letGoOfHeld`, [Two-handed objects](#two-handed)).
 
 The release runs in the human's own event handler, so an AI human's throw lets go of his object as player 1's does,
