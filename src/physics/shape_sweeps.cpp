@@ -31,23 +31,23 @@ constexpr Vec3 kSlideFallback{0.0F, 1.0F, 0.0F};
 // The capsule pair's start-case normal (`0x00511740`).
 constexpr Vec3 kUp{0.0F, 0.0F, 1.0F};
 
-// The VU0 dot product as the original sums it: (x·x + y·y) + z·z.
+// @coney-only helper: the VU0 dot product as the original sums it, (x·x + y·y) + z·z.
 float dot3(Vec3 a, Vec3 b) { return ((a.x * b.x) + (a.y * b.y)) + (a.z * b.z); }
 
-// `v` times rsqrt(v·v). Coney's choice: a zero vector gives (0, 0, 0), where the EE's rsqrt of 0 gives 0 × FLT_MAX.
+// @coney-only `v` times rsqrt(v·v). Coney's choice: a zero vector gives (0, 0, 0); the EE's gives 0 × FLT_MAX.
 Vec3 unitOrZero(Vec3 v) {
     const float lengthSq = dot3(v, v);
     return lengthSq > 0.0F ? anim::scale(v, 1.0F / std::sqrt(lengthSq)) : Vec3{};
 }
 
-// `v` with w 1, as the sweeps write their normals and points.
+// @coney-only helper: `v` with w 1, as the sweeps write their normals and points.
 Vec4 withW1(Vec3 v) { return pointW1(v); }
 
-// The negation of x, y and z, as the mirrors pass the move.
+// @coney-only helper: the negation of x, y and z, as the mirrors pass the move.
 Vec3 negated(Vec3 v) { return Vec3{-v.x, -v.y, -v.z}; }
 
-// Stores one root of a kernel. Coney's choice: the original also stores a vector per root, always (0, 0, 0, 1) from
-// 0x005116c0, which nothing reads; it is not kept.
+// @coney-only helper: stores one root of a kernel. Coney's choice: the original also stores a vector per root,
+// always (0, 0, 0, 1) from 0x005116c0, which nothing reads; it is not kept.
 void append(SweepRoots& hits, float t) {
     hits.t.at(static_cast<std::size_t>(hits.count)) = t;
     ++hits.count;

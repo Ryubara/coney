@@ -515,9 +515,7 @@ What a walking human meets of another human, confirmed (code) at the cited addre
   (`PhysicsSweep_CapsuleCapsule` `0x00343cd8`) uses each capsule's own radius (shape `+0x40`, 0.35 × the class
   scale, already scaled by `PhysicsBody_ApplyHumanScale`), **without** body `+0x60` or a second scale: centres meet at
   the sum of the radii (about 0.69 m for the player and a man of scale 1), and the two vertical ranges must overlap
-  during the move, tested with the heights swapped and the normal taken at the start
-  ([PhysicsSweep_CapsuleCapsule](physics-bodies.md#u11-capsule-capsule)). The level's sphere radius
-  ([Characters](characters-ground.md#walls)) plays no part.
+  during the move. The level's sphere radius ([Characters](characters-ground.md#walls)) plays no part.
 - **Who is skipped.** A candidate without `BLOCKHUMANS` (`0x4`) in its body flags, one sharing the mover's non-zero
   group, and a disabled capsule. Human owners never refuse (owner vtable `+0x110` is `0x004dac30`, which returns 1),
   and the brain is not read, so a scripted or `BrDead` human is met like any other.
@@ -846,6 +844,11 @@ replace once a level owns a world (#379): for a human and the punch bag, the wal
 for an object, `world_objects::ObjectBodies`; for a car, the hit volumes of `repo:src/world_objects/car_hits.h`; for a
 pane, the pane test of `repo:src/world_objects/glass.h`. `Human::struckCapsule` is posed by `physics::poseCapsule` with
 a standing human's state.
+
+Unit 11 (issue #377): what stays Coney's is listed in [Where Coney differs
+today](physics-bodies.md#u11-coney-differs); the capsule pair's start-case slide waits for the airborne pass (#102),
+humans and walls sorted in one pass is #371's, running the body pass in the world's update sweep is #1763's, and the
+mesh sweep entries the shape query asks are filled once a level owns a world (#379).
 
 A level owning a world is Unit 15's (#379). The human body's grab partner is passed in by the caller. Coney's choices, each
 marked in the code: an ownerless candidate of the filtered query has state 0 (the original calls through its null
