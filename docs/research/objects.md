@@ -789,6 +789,17 @@ in message `0x1c` **detach** with the thrower, the thrower becomes its last hold
 the human's target is warned (`0x0021d5c0`). The removal time is the game setting `0x0051489c` `+0x26c` for every model
 but four (`0x03c5256c` gets none; three others keep theirs). The details are in [Throws](#throws).
 
+<span id="held-broken"></span>**Broken** (the human's message 7, `Human_HandleMessage` `0x00245920`, its case 7;
+confirmed (code)): the hand is emptied (`Human_SetHeldObject(0)`), the top move style is popped when it is 1-5 (not 6,
+and whatever the held set was), state `0x20000000` is set whatever the set, and the hidden loop sound is updated. Its
+one sender found is a melee weapon's break (`MeleeWeapon_Break` `0x003fd600`, its message 1), which sends it to the
+weapon's holder ([Combat: a bat in hand](combat-throws.md#bat)); confirmed (code). No release path uses it: the
+script's drop, `ObjDestroy` of a held object, the swap and a world object's break (`WorldObject_Break` `0x00393e20`)
+all drop through `Human_DropHeld` above, and a throw lets go through `Human_ReleaseThrow` (confirmed (code) at those
+addresses). Other senders of message 7 to a human were not searched for beyond these. **Coney** models no weapon
+break, so it has no message 7 yet (#1745); its drops and throws remove or pop the style as the two functions above do
+(`human::Human::letGoOfHeld`, [Two-handed objects](#two-handed)).
+
 The release runs in the human's own event handler, so an AI human's throw lets go of his object as player 1's does,
 and his take sends him message 3 the same way (inferred: neither path tests for a player; the handler is
 `0x00245920` for every human). Coney: the play's AI step releases an AI human's held object at his throw
