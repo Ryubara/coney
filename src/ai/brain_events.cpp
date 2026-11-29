@@ -109,7 +109,6 @@ bool gangEvent(Brain& brain, const BrainEvent& event) {
 // Returns whether the id was taken (the shared handler is then skipped).
 // @orig 0x003063b0 WarriorBrain_OnEvent (unknown)
 bool warriorEvent(Brain& brain, const BrainEvent& event) {
-    constexpr int kEventIgnored = 0x0c;
     switch (event.id) {
     case kEventDamaged:
         // A stranger's hit that hurts (+0x11): the gangs made enemies and, unless his state is in the mask
@@ -141,7 +140,6 @@ bool warriorEvent(Brain& brain, const BrainEvent& event) {
 // Returns whether the id was taken (the shared handler is then skipped).
 // @orig 0x00303e90 PlayerBrain_OnEvent (unknown)
 bool playerEvent(const BrainEvent& event) {
-    constexpr int kEventIgnored = 0x0c;
     switch (event.id) {
     case kEventEnemyAdded:
     case kEventIgnored:

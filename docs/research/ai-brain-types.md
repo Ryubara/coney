@@ -93,7 +93,7 @@ inferred from the readers below.
 | 6, 7 | an object taken or a theft (offender at `+0x24` for 7; inferred) | cop and civilian (7), shopkeeper (6, 7) |
 | 9, `0x11` | (not read by any brain type; cops drop them) | cop |
 | 10 | a player spotted (`+0x24` himself), sent by [the spot test](#spotting) | the tactics (code 4), shopkeeper; cops drop it |
-| `0xb` | a new enemy, sent by [the enemy scan](ai-fights.md#enemy-scan) | shared, Warrior; player and shopkeeper drop it |
+| `0xb` | a new enemy, sent by [the enemy scan](ai-fights.md#enemy-scan) | shared, Warrior; player, civilian, dealer and shopkeeper take it with no work (the cop leaves it to the shared handler) |
 | `0xc` | (dropped by the player, the Warriors and cops) | — |
 | `0xd` | the goal stack became empty ([Brain_UpdateGoals](ai/index.md#update-goals)) | goals and tactics |
 | `0xf` | "use this flag" (a free tag spot nearby; inferred) | sent by the gang think to itself |
@@ -593,7 +593,7 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
    into the list's free slots. In both a hostile hidden in shadow (his brain `+0x2d4`) is kept only within 2 m and only
    while the player stands on shadow ground (`+0x2d5`), the [shadow's rule](stealth.md#seen). Each one the first pass
    keeps that was not on the old list is sent to the player's human as event `0xb` (`Human_OnEvent`: his script
-   handlers, his gang, then `PlayerBrain_OnEvent`, which drops it), and any list entry that event made is removed
+   handlers, his gang, then `PlayerBrain_OnEvent`, which takes it with no work), and any list entry that event made is removed
    again. The list becomes the result; each listed AI human's hostile count `+0x152` goes up by one (the old list's
    were counted down first, `Brain_UncountAllEnemies`), and the radar marks them (`HUD_RadarMarkEnemies`,
    `0x001b3610`). Confirmed (code) at the addresses given.
@@ -702,7 +702,9 @@ gang clip table's names and the event sent as a man comes to lie on the ground
   (`Brain_PickSideInFight`), fights him and pushes HelpRespond. A player's brain takes `0xb`, `0xc` and `0x14` and
   does nothing with them ([The player](#think-player)), so his near-enemy scan calls no one. **Coney stand-ins**: the
   threat test is the enemy list or an enemy gang; the cop's, civilian's, dealer's and shopkeeper's handlers are not
-  built (they take the shared one, so a new enemy, `0xb`, which each of them takes, sends its help call); the top
+  built (they take the shared one); the civilian's, dealer's and shopkeeper's take a new enemy (`0xb`) with no work,
+  so in Coney it sends their shared 20 m help call, a gap left for [#1749](issue:1749), while the cop's sends `0xb` on
+  to the shared handler in the original as well, so its help call is faithful; the top
   goals' own hit handlers, the Mark goal's noise reaction and the look-around are not built. A hit whose hurt flag
   (`+0x11`) is clear (an object's hit on a friend of its thrower,
   [Combat: an object's hit](combat-throws.md#object-hits)) starts no fight and calls no one, as in the original. A
