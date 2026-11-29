@@ -36,7 +36,8 @@ class PlayLevelEffects {
     /// glass after the see-through ones; through the current camera, each part lit and drawn by `render`
     /// (drawObject()).
     void drawCars(const std::function<void(const ObjectDraw&)>& render, graphics::CarPass pass);
-    /// Draws the particle systems through the current camera at `view` (RenderWare's axes), after everything solid.
+    /// Draws the particle systems, the ground fog and the falling embers through the current camera at `view`
+    /// (RenderWare's axes), after everything solid.
     void drawInScene(const world::CameraPose& view);
     /// Draws the glints of the pickups and lock-pickable doors (effects::Triglints::sprites()) through the current
     /// camera at `view`, blended by their alpha, after the particle systems.
@@ -59,6 +60,8 @@ class PlayLevelEffects {
   private:
     // Draws the ground fog's wisps (effects::GroundFog::drawn()) through the current camera at `view`.
     void drawFog(const world::CameraPose& view);
+    // Draws the falling embers (effects::FallingEmbers::sprites()) through the current camera at `view`.
+    void drawEmbers(const world::CameraPose& view);
 
     RenderEngine& m_engine;
     const effects::LevelEffects* m_effects;

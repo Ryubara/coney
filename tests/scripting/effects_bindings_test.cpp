@@ -27,6 +27,7 @@
 #include "scripting/script_bindings.h"
 #include "scripting/script_system.h"
 #include "warriors/game_state.h"
+#include "world_objects/flags.h"
 #include "world_objects/radios.h"
 #include "world_objects/tag_spots.h"
 
@@ -58,6 +59,7 @@ struct Harness {
     coney::effects::LevelEffects effects;
     coney::world_objects::Radios radios;
     coney::world_objects::TagSpots tagSpots;
+    coney::world_objects::WorldFlags flags;
     coney::script::BindingContext context;
     ScriptSystem scripts;
 
@@ -73,6 +75,7 @@ struct Harness {
         context.effects = &effects;
         context.radios = &radios;
         context.tagSpots = &tagSpots;
+        context.flags = &flags;
         scripts.create();
     }
 
@@ -184,6 +187,38 @@ TEST_CASE("Start3DFog, MaxFogParticles, End3DFog, StartGarbage and EndGarbage re
     CHECK(h.effects.litter.kind() == 0U);
     h.first("EndGarbage");
     CHECK_FALSE(h.effects.litter.kind().has_value());
+}
+
+TEST_CASE("InitFallingEmbers starts the embers at the object's position and TermFallingEmbers ends them",
+          "[effects_bindings]") {
+    // Expected: particles.md#embers, confirmed (code)
+    // Embers_Init (0x00179758): a bad handle does nothing; the flag's position is the centre, the rates over 30 the
+    // spawns an update (level93_chapter6.lua passes 80 and 110). Embers_Term (0x001797e8) deletes them.
+    Harness h;
+    h.first("InitFallingEmbers", {Value(99.0), Value(80.0), Value(110.0)});
+    CHECK_FALSE(h.effects.embers.running());
+    static_cast<void>(h.flags.add(7.0, "fEmber01", {1.0F, 2.0F, 3.0F}, 0.0F));
+    h.first("InitFallingEmbers", {Value(7.0), Value(80.0), Value(110.0)});
+    REQUIRE(h.effects.embers.running());
+    CHECK(h.effects.embers.centre().x == 1.0F);
+    CHECK(h.effects.embers.centre().y == 2.0F);
+    CHECK(h.effects.embers.centre().z == 3.0F);
+    CHECK(h.effects.embers.minSpawns() == 2);
+    CHECK(h.effects.embers.maxSpawns() == 3);
+    h.first("TermFallingEmbers");
+    CHECK_FALSE(h.effects.embers.running());
+}
+
+TEST_CASE("InitFallingEmbers reads its rates as the original's saturating unsigned conversion", "[effects_bindings]") {
+    // Expected: particles.md#embers, confirmed (code)
+    // lua_InitFallingEmbers (0x003781d8) converts each rate with 0x0042c420: a negative rate reads 0, and one past
+    // 2^32 saturates at 0xffffffff, which Embers_Setup (0x00179310) divides as the signed -1, giving 0 spawns.
+    Harness h;
+    static_cast<void>(h.flags.add(7.0, "fEmber01", {1.0F, 2.0F, 3.0F}, 0.0F));
+    h.first("InitFallingEmbers", {Value(7.0), Value(-90.0), Value(1.0e10)});
+    REQUIRE(h.effects.embers.running());
+    CHECK(h.effects.embers.minSpawns() == 0);
+    CHECK(h.effects.embers.maxSpawns() == 0);
 }
 
 TEST_CASE("CfgSteam configures a steam vent with the colour packed r, g, b, a", "[effects_bindings]") {

@@ -620,7 +620,8 @@ mode's callbacks in the steps of [A frame](#a-frame) ([The frame description](..
 says how a sector is recorded and drawn). Its stand-ins: the level's occluders and the PVS are not consulted (they only
 save work, [Visibility](#visibility)), no camera is added to or taken from each world (librw needs none), and the throw
 arcs' place in step 10 is not traced. Not ported yet: nothing drawn under a full-screen fade (step 1), the humans'
-halved fog distance (step 7), and the litter and the embers in step 10.
+halved fog distance (step 7), and the litter in step 10. The embers of step 10 are drawn after the fog
+([Particles](particles.md#embers)).
 
 **The part read and free** are `WorldSet::readPart` and `freePart` ([Part file](#part-file)). Their stand-ins: no
 `Sectors<i>` clump or pool heap (librw allocates; the budget takes the manifest's part size rather than measuring

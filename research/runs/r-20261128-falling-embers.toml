@@ -1,0 +1,42 @@
+version = 1
+id = "r-20261128-falling-embers"
+date = "2026-11-28"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "2f93477852f3c23633c4036196c39994d6f0dc866400afb31f30895236735f67"
+
+[who]
+agent = "ad882f0a5329eaeea"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "Level93 checkpoint 2 (load-checkpoint), then InitFallingEmbers(HuGetPlayer(0), 80, 110) through the lua recipe; read paused seconds later. The object at 0x005971ac: centre the player's position, spread 5 and 5, counts 2 and 3, 149 of 150 entries live, only 137 distinct records among them and 13 records in no entry (retire copies without a swap). Breakpoints at Embers_Render's entry and return: instance 0's sprite count rose by 149; instance 0 is resident, format 2 (matrix), blend 5 and 6. Centred 3 m above the player they show as faint white specks."
+
+[values]
+live = 149
+distinct = 137
+missing = 13
+spread = 5
+min_spawns = 2
+max_spawns = 3
+drawn = 149
+instance_format = 2
+src_blend = 5
+dst_blend = 6
+
+[addresses]
+embers = 0x005971ac
+update = 0x00179378
+render = 0x001795f8
+render_return = 0x0040f574

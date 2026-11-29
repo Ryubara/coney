@@ -5,6 +5,7 @@
 
 #include "effects/blur_pulse.h"
 #include "effects/camera_litter.h"
+#include "effects/falling_embers.h"
 #include "effects/ground_fog.h"
 #include "effects/motion_blur.h"
 #include "effects/particles.h"
@@ -15,8 +16,8 @@
 namespace coney::effects {
 
 /// A level's effects that scripts and the engine start: the particle systems, player 1's view's motion blur, screen
-/// tint and blur pulse, ground fog and room smoke, and the litter round the camera. Gameplay owns one for each level,
-/// steps it after the level's step and hands it to the level to draw.
+/// tint and blur pulse, ground fog and room smoke, the litter round the camera and the falling embers. Gameplay owns
+/// one for each level, steps it after the level's step and hands it to the level to draw.
 struct LevelEffects {
     ParticleSystems particles;
     MotionBlur motionBlur;
@@ -28,6 +29,8 @@ struct LevelEffects {
     BlurPulse blurPulse;
     GroundFog fog;
     CameraLitter litter;
+    /// The falling embers of a burning building (InitFallingEmbers).
+    FallingEmbers embers;
     RoomSmoke smoke;
     /// The level's water surface (`SetPositionOfWater`); not placed in most levels.
     Water water;
@@ -36,6 +39,7 @@ struct LevelEffects {
 
     /// One fixed step of `seconds`, seen from `viewer` (none before the level has a camera: the steam vents and the
     /// fog and the litter wait).
+    /// @coney-only the level's effects stepped together; each effect's own step carries its @orig
     void step(float seconds, const std::optional<EffectsViewer>& viewer = std::nullopt) {
         particles.setViewer(viewer ? std::optional<anim::Vec3>(viewer->position) : std::nullopt);
         // The fly piles' view test: the view's frustum widened by the margin (no window: every point is in view).
@@ -54,6 +58,9 @@ struct LevelEffects {
             fog.step(seconds, *viewer);
             litter.step(seconds, viewer->position, litterRay);
         }
+        // The embers step with the litter and the fog, as at the head of the original's characters' step
+        // (Humans_Update); here after that step, which changes nothing: they read nothing of the characters.
+        embers.step(seconds);
         smoke.step(seconds, viewer);
         water.step();
     }

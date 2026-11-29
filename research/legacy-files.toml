@@ -172,7 +172,7 @@ tag = 11
 tag = 15
 
 ["src/ai/scripted_humans.cpp"]
-tag = 49
+tag = 42
 
 ["src/ai/scripted_humans.h"]
 comment = 2
@@ -467,7 +467,7 @@ tag = 1
 tag = 6
 
 ["src/combat/grab.cpp"]
-tag = 6
+tag = 4
 
 ["src/combat/grabbed.cpp"]
 tag = 1
@@ -522,7 +522,7 @@ comment = 2
 comment = 5
 
 ["src/core/ps2_float.h"]
-comment = 2
+comment = 1
 
 ["src/debug/debug_lines.h"]
 comment = 2
@@ -554,9 +554,6 @@ tag = 8
 
 ["src/effects/ground_fog.h"]
 comment = 2
-
-["src/effects/level_effects.h"]
-tag = 1
 
 ["src/effects/light_tasks.cpp"]
 tag = 1
@@ -1010,7 +1007,7 @@ tag = 1
 tag = 3
 
 ["src/human/human_script.cpp"]
-tag = 3
+tag = 2
 
 ["src/human/human_sounds.cpp"]
 comment = 1
@@ -1242,7 +1239,7 @@ tag = 8
 tag = 17
 
 ["src/scripting/level_bindings.cpp"]
-tag = 5
+tag = 3
 
 ["src/scripting/lighting_bindings.cpp"]
 tag = 5
@@ -1359,7 +1356,7 @@ tag = 3
 comment = 3
 
 ["src/world/level_object.cpp"]
-tag = 8
+tag = 7
 
 ["src/world/path_map.cpp"]
 tag = 15
@@ -1371,7 +1368,7 @@ comment = 5
 tag = 4
 
 ["src/world/streamed_world.cpp"]
-tag = 11
+tag = 9
 
 ["src/world/view_frustum.cpp"]
 tag = 4
@@ -1573,7 +1570,7 @@ citation = 6
 citation = 16
 
 ["tests/ai/swap_prompt_test.cpp"]
-citation = 8
+citation = 7
 
 ["tests/ai/tactic_attack_test.cpp"]
 citation = 16
@@ -1708,7 +1705,7 @@ citation = 8
 citation = 11
 
 ["tests/combat/grabbed_test.cpp"]
-citation = 5
+citation = 4
 
 ["tests/combat/lock_on_test.cpp"]
 citation = 4
@@ -1783,7 +1780,7 @@ citation = 2
 citation = 8
 
 ["tests/core/ps2_float_test.cpp"]
-citation = 2
+citation = 1
 
 ["tests/core/window_display_test.cpp"]
 citation = 8
@@ -2107,10 +2104,10 @@ citation = 1
 citation = 7
 
 ["tests/human/script_state_test.cpp"]
-citation = 16
+citation = 15
 
 ["tests/human/stamina_test.cpp"]
-citation = 6
+citation = 5
 
 ["tests/human/strike_hits_test.cpp"]
 citation = 4
@@ -2155,7 +2152,7 @@ citation = 6
 citation = 14
 
 ["tests/physics/mesh_sweep_test.cpp"]
-citation = 12
+citation = 11
 
 ["tests/physics/overlaps_test.cpp"]
 citation = 11
@@ -2464,7 +2461,7 @@ citation = 6
 citation = 2
 
 ["tests/scripting/arena_bindings_test.cpp"]
-citation = 11
+citation = 9
 
 ["tests/scripting/camera_bindings_test.cpp"]
 citation = 5
@@ -2554,13 +2551,13 @@ citation = 15
 citation = 3
 
 ["tests/world/level_object_test.cpp"]
-citation = 6
+citation = 5
 
 ["tests/world/path_map_test.cpp"]
 citation = 9
 
 ["tests/world/streamed_world_test.cpp"]
-citation = 8
+citation = 7
 
 ["tests/world/view_frustum_test.cpp"]
 citation = 2

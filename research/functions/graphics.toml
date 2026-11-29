@@ -134,6 +134,88 @@ coney = "src/characters/character_model.h:loadCharacterModel"
 status = "legacy"
 
 [[function]]
+address = 0x00178fd8
+name = "Embers_Create"
+page = "graphics.md#code-misc"
+role = "makes the embers object on first use"
+level = "confirmed-code"
+coney = "src/effects/falling_embers.h:FallingEmbers::start"
+status = "compared"
+
+[[function]]
+address = 0x001790a8
+name = "Embers_Destroy"
+page = "graphics.md#code-misc"
+role = "deletes it with every ember in flight (`TermFallingEmbers`, level unload)"
+level = "confirmed-code"
+coney = "src/effects/falling_embers.h:FallingEmbers::end"
+status = "compared"
+
+[[function]]
+address = 0x00179138
+name = "Embers_Construct"
+page = "graphics.md#code-misc"
+role = "a free list of 150 embers of 0x30 bytes"
+level = "confirmed-code"
+coney = "src/effects/falling_embers.h:FallingEmbers::construct"
+status = "compared"
+
+[[function]]
+address = 0x00179310
+name = "Embers_Setup"
+page = "graphics.md#code-misc"
+role = "the centre, the spread and the per-update counts"
+level = "confirmed-code"
+coney = "src/effects/falling_embers.h:FallingEmbers::setup"
+status = "compared"
+
+[[function]]
+address = 0x00179378
+name = "Embers_Update"
+page = "graphics.md#code-misc"
+role = "spawns, moves and retires the embers, 30 a second, from `Humans_Update`"
+level = "confirmed-code"
+coney = "src/effects/falling_embers.h:FallingEmbers::update"
+status = "compared"
+
+[[function.gaps]]
+what = "only the embers draw from their ambient index, which starts at 0 with the level's effects; stepped with the level's effects after the characters' step"
+relation = "stand-in"
+question = "particles.md#q-embers-stream"
+
+[[function]]
+address = 0x001795f8
+name = "Embers_Render"
+page = "graphics.md#code-misc"
+role = "draws the live embers from the world render"
+level = "confirmed-code"
+coney = "src/effects/falling_embers.h:FallingEmbers::sprites"
+status = "compared"
+
+[[function.gaps]]
+what = "a camera-facing square 0.05 m across in place of the matrix batch's card"
+relation = "stand-in"
+question = "particles.md#q-embers-card"
+
+[[function]]
+address = 0x00179758
+name = "Embers_Init"
+page = "graphics.md#code-misc"
+role = "`InitFallingEmbers`"
+level = "confirmed-code"
+coney = "src/scripting/story_effects_bindings.cpp:makeInitFallingEmbers"
+status = "compared"
+
+[[function]]
+address = 0x001797e8
+name = "Embers_Term"
+page = "graphics.md#code-misc"
+role = "`TermFallingEmbers`"
+level = "confirmed-code"
+coney = "src/scripting/story_effects_bindings.cpp:makeTermFallingEmbers"
+status = "compared"
+
+[[function]]
 address = 0x00179808
 name = "Font_Size"
 page = "graphics.md#code-misc"

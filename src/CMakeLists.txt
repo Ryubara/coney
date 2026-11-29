@@ -321,6 +321,7 @@ add_library(coney_core STATIC
 target_sources(coney_core PRIVATE
     effects/camera_litter.cpp
     effects/effect_culling.cpp
+    effects/falling_embers.cpp
     effects/glints.cpp
     effects/ground_fog.cpp
     effects/light_tasks.cpp

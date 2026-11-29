@@ -1371,8 +1371,8 @@ occluders, colour helpers; inferred from position). Confirmed (code) at each add
 | `0x00179138` | `Embers_Construct` | a free list of 150 embers of 0x30 bytes | confirmed (code) |
 | `0x00179250` | `Embers_Destruct` | frees the list | confirmed (code) |
 | `0x00179310` | `Embers_Setup(emb, pos, minRate, maxRate)` | the centre (the object's position, taken once), the spread vectors (5 m), the per-update counts (rates / 30) ([`InitFallingEmbers`](../references/bindings/effects.md#initfallingembers)) | confirmed (code) |
-| `0x00179378` | `Embers_Update` | spawns a random count per update round the centre with random speed and size, sprite `0x10008` + 0-3 (batch 1 `part_page1`, rectangles 8-11), life 60-90 updates; moves and retires the live ones | confirmed (code) |
-| `0x001795f8` | `Embers_Render` | draws the live embers from the world render (`0x0040f56c`) | confirmed (code) |
+| `0x00179378` | `Embers_Update` | spawns a random count per update in a 10 m square round the centre with a random opacity and share of the gravity, sprite `0x10008` + 0-3 (`part_page1` rectangles 8-11), life 60-90 updates; moves and retires the live ones ([Particles](particles.md#embers)) | confirmed (code) |
+| `0x001795f8` | `Embers_Render` | draws the live embers from the world render (`0x0040f56c`): instance 0, white at each one's opacity, 0.05 m ([Particles](particles.md#embers)) | confirmed (code) |
 | `0x00179758` | `Embers_Init` | `InitFallingEmbers` | confirmed (code) |
 | `0x001797e8` | `Embers_Term` | `TermFallingEmbers` | confirmed (code) |
 | `0x00179808` | `Font_Size(scale)` | [GUI](gui.md#text) | confirmed (code) |
@@ -1398,6 +1398,14 @@ occluders, colour helpers; inferred from position). Confirmed (code) at each add
 | `0x0017adb0` | `Colour_Unpack` | bytes to float RGBA (÷ 255) | confirmed (code) |
 | `0x0017ae38` | `ColourTable_Init` | [GUI](gui.md#colour-table) | confirmed (code) |
 | `0x0017b1c0` | `Graphics_StaticInit` | calls `0x0017ae38`: not needed (compiler stub) | confirmed (code) |
+
+**The embers running**{#embers-runtime}: in level93's checkpoint 2, a few seconds after `InitFallingEmbers(player,
+80, 110)`, the object at `0x005971ac` held the player's position as its centre, the spreads 5 and 5 and the counts 2
+and 3; 149 of its 150 list entries were live but named only 137 records, and 13 records
+were in no entry, as `Embers_Update`'s retire predicts ([Particles](particles.md#embers)). Breakpoints at
+`Embers_Render`'s entry and its return (`0x0040f574`) showed resource instance 0's sprite count rise by 149, one per
+live entry; instance 0 is resident, a matrix batch (format 2) blended by source alpha (5 and 6).
+Centred 3 m above the player, the embers show as faint specks. Confirmed (runtime), run r-20261128-falling-embers.
 
 ### Models, render instances and world objects {#code-models}
 

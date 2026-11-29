@@ -29,13 +29,8 @@ constexpr int kFlagHeading = -1;
 // The longest start callback name the original keeps (a 32-byte buffer).
 constexpr std::size_t kCallbackNameLength = 31;
 
-// Argument `i` truncated to a whole number, as tolua reads an integer.
-int intArg(std::span<const Value> args, std::size_t i) {
-    return static_cast<int>(std::trunc(binding::number(args, i)));
-}
+} // namespace
 
-// The flags' locator over the context's humans: the live objects a flag can follow. Where the AI host has the human
-// (a level in play), where it stands now; otherwise where the script made it or last teleported it.
 world_objects::ObjectLocator locatorOf(const BindingContext& context) {
     return [context = &context](double handle) -> std::optional<world_objects::Placement> {
         if (context->humans == nullptr || handle == kNilHandle) {
@@ -48,6 +43,14 @@ world_objects::ObjectLocator locatorOf(const BindingContext& context) {
         }
         return context->humans->placement(handle);
     };
+}
+
+namespace {
+
+// Argument `i` truncated to a whole number, as tolua reads an integer.
+// @coney-only argument glue: the original reads its arguments through tolua
+int intArg(std::span<const Value> args, std::size_t i) {
+    return static_cast<int>(std::trunc(binding::number(args, i)));
 }
 
 // `AddFlag(name, {x, y, z}, heading, kind, kind2)`: makes a flag in the pool and returns its handle. The position's
