@@ -1007,7 +1007,8 @@ loads its sheets and draws it through the [sprite batches and the 2D pass](gui.m
   start (`--play-level`). After each, no hint, objective, tutorial callback or animation callback remains, and a text
   set on the new level's box shows at once. `repo:tests/platform/disc_level80_story_test.cpp` checks the same on the
   disc, jumping from the story through `level80`'s four checkpoints. **Coney's choice**: the game-state switches the HUD
-  object holds for Coney (the game's tutorial hints, `W_GameState + 0x56e2`; the first-objective hint's flag), the
+  object holds for Coney (the game's tutorial hints, `W_GameState + 0x56e2`; its own game-hint word when no game
+  state is linked, [HUD messages](hud-messages.md#hint-flags)), the
   shown flag and the spinner are kept, as they are not the level's; the next `levelSetUp` hides both anyway.
 - **`hud::PlayerPanel`**: the [layout](#the-player-panel-layout-0x0050fa10), the banner by type, the
   [meter](#the-rage-meter) (caps and strips of `part_page0` 54-57, one-texel inset, the full meter's pulse and sound,

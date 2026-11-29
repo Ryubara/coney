@@ -117,7 +117,7 @@ void Hud::levelShutDown() {
     fresh.m_levelNumber = m_levelNumber;
     // W_GameState's switches, which Coney keeps here: the game state outlives the level.
     fresh.m_gameTutorialText = m_gameTutorialText;
-    fresh.m_firstObjectiveHintGiven = m_firstObjectiveHintGiven;
+    fresh.m_ownHintFlags = m_ownHintFlags;
     // Shown or hidden and the spinner are the screen's, not the level's: the next set-up hides both.
     fresh.m_visible = m_visible;
     fresh.m_spinner = m_spinner;
@@ -216,7 +216,7 @@ void Hud::applyObjective(int slot, std::string_view text, int mode, bool silent,
     }
     std::optional<ChecklistLine>& line = m_checklist.slots.at(static_cast<std::size_t>(slot));
     // Not ported (#662): a text that starts with a tag other than <AUTOINDENT takes Objective_GetIconPrefix's prefix
-    // instead of the standard header, and the first-objective hint also needs Tutorial_IsHintUnlocked(0x15).
+    // instead of the standard header.
     switch (mode) {
     case kObjectiveSet:
         line = ChecklistLine{std::string(text), false};
@@ -224,10 +224,12 @@ void Hud::applyObjective(int slot, std::string_view text, int mode, bool silent,
             m_scrollIn.queue(ScrollInMessage{objectiveHeader(slot) + "<CR>" + std::string(text), kObjectiveMessagePlace,
                                              ms, kCueObjective});
         }
-        // The first slot-1 objective with the game's hints on queues one hint, once.
-        if (slot == 1 && m_gameTutorialText && !m_firstObjectiveHintGiven && !isArmiesLevel(m_levelNumber)) {
-            m_firstObjectiveHintGiven = true;
-            m_hints.queue(read(m_services.tutorialString, kFirstObjectiveHint), kGameHintPriority);
+        // The first bonus objective (slot 1, not silent) with the game's hints on queues hint 0x15 once, through bit
+        // 18 of the game-hint word; a silent set returns before the test.
+        if (slot == 1 && !silent && gameHintsOpen() && hintUnlocked(kFirstObjectiveHint) &&
+            (gameHintFlags() & kFirstObjectiveHintFlag) == 0) {
+            queueGameHint(kFirstObjectiveHint);
+            storeHintFlags(gameHintFlags() | kFirstObjectiveHintFlag);
         }
         break;
     case kObjectiveClear:
@@ -250,6 +252,63 @@ void Hud::applyObjective(int slot, std::string_view text, int mode, bool silent,
     default:
         break;
     }
+}
+
+void Hud::storeHintFlags(std::uint64_t word) {
+    if (m_gameHints.store) {
+        m_gameHints.store(word);
+    } else {
+        m_ownHintFlags = word;
+    }
+}
+
+void Hud::queueGameHint(std::uint32_t id) { m_hints.queue(read(m_services.tutorialString, id), kGameHintPriority); }
+
+void Hud::tagSprayStarted() {
+    // The common gate first, then the count of finished tags (bits 19-20), then the level's number.
+    if (!gameHintsOpen() || !hintUnlocked(kTagHint)) {
+        return;
+    }
+    const auto counted = static_cast<unsigned>((gameHintFlags() >> kTagHintCountShift) & kHintCountMask);
+    if (counted < kTagHintLimit && m_levelNumber == kTagHintLevel) {
+        queueGameHint(kTagHint);
+    }
+}
+
+void Hud::tagEnded(bool finished) {
+    const std::uint64_t word = gameHintFlags();
+    const auto counted = static_cast<unsigned>((word >> kTagHintCountShift) & kHintCountMask);
+    if (counted >= kTagHintLimit || m_levelNumber != kTagHintLevel) {
+        return;
+    }
+    // HintBox_WithdrawGameHint: the withdraw needs no gate; only a finished tag behind the gate counts.
+    m_hints.withdraw(read(m_services.tutorialString, kTagHint));
+    if (gameHintsOpen() && hintUnlocked(kTagHint) && finished) {
+        const std::uint64_t field = kHintCountMask << kTagHintCountShift;
+        storeHintFlags((word & ~field) | ((std::uint64_t{counted + 1} & kHintCountMask) << kTagHintCountShift));
+    }
+}
+
+void Hud::playerKnockedDown() {
+    // The original's order: the count (bits 30-31), the hint box's text (0x006092b8), the switch and the Armies level,
+    // then each hint's own unlock.
+    const std::uint64_t word = gameHintFlags();
+    const auto given = static_cast<unsigned>((word >> kKnockDownCountShift) & kHintCountMask);
+    if (given >= kKnockDownHintStop || m_hints.showing().has_value() || !gameHintsOpen()) {
+        return;
+    }
+    std::uint32_t hint = 0;
+    if (given < kKnockDownFirstLimit && hintUnlocked(kKnockDownHint)) {
+        hint = kKnockDownHint;
+    } else if (given == kKnockDownFirstLimit && hintUnlocked(kKnockDownLastHint)) {
+        hint = kKnockDownLastHint;
+    } else {
+        return;
+    }
+    // The count goes up before the hint is queued.
+    const std::uint64_t field = kHintCountMask << kKnockDownCountShift;
+    storeHintFlags((word & ~field) | ((std::uint64_t{given + 1} & kHintCountMask) << kKnockDownCountShift));
+    queueGameHint(hint);
 }
 
 // Clears the current objectives: Coney's checklist slot 0.
@@ -564,7 +623,8 @@ void Hud::setRadarRange(float near, float far) {
 }
 
 // The radar's step: Radar_Update's copy of the player's place and the camera and, while radar 0 is on, its blip loop
-// with the police hint it may give; Radar_Render's easing of the zoom, which Coney steps here with the rest.
+// with the police hint and hint 22 it may give; Radar_Render's easing of the zoom, which Coney steps here with the
+// rest.
 // @orig 0x001c5210 Radar_Update (RadarHUD.cpp)
 // @orig 0x001c60b0 Radar_Render (RadarHUD.cpp)
 void Hud::updateRadar(const HudFrame& frame) {
@@ -602,14 +662,18 @@ void Hud::updateRadar(const HudFrame& frame) {
     context.locate = m_locate;
     context.brainType = m_brainOf;
     context.locateFollowed = m_locateFollowed;
-    // The police hint's own conditions: the game's hints on, not an Armies of the Night level, not given yet (flag
-    // 0x200), not levels 80 and 99. Not ported (#662): Tutorial_IsHintUnlocked(8), as for hint 0x15.
-    context.policeHintAllowed = m_gameTutorialText && !isArmiesLevel(m_levelNumber) && !m_policeHintGiven &&
-                                m_levelNumber != kRadarNoPoliceHintLevels[0] &&
-                                m_levelNumber != kRadarNoPoliceHintLevels[1];
-    if (stepRadarBlips(m_radar, context)) {
-        m_policeHintGiven = true;
-        m_hints.queue(read(m_services.tutorialString, kRadarPoliceHint), kGameHintPriority);
+    // The police hint's own conditions: the game's hints on, not an Armies of the Night level, hint 8 unlocked, not
+    // given yet (bit 9 of the game-hint word), not levels 80 and 99.
+    context.policeHintAllowed =
+        gameHintsOpen() && hintUnlocked(kRadarPoliceHint) && (gameHintFlags() & kPoliceHintFlag) == 0 &&
+        m_levelNumber != kRadarNoPoliceHintLevels[0] && m_levelNumber != kRadarNoPoliceHintLevels[1];
+    // Hint 22's: the common gate with its unlock, not given yet (bit 28).
+    context.heightHintAllowed =
+        gameHintsOpen() && hintUnlocked(kHeightHint) && (gameHintFlags() & kHeightHintFlag) == 0;
+    // Each hint the blips gave, in the order they gave it, with its flag set after it is queued.
+    for (const std::uint32_t hint : stepRadarBlips(m_radar, context)) {
+        queueGameHint(hint);
+        storeHintFlags(gameHintFlags() | (hint == kHeightHint ? kHeightHintFlag : kPoliceHintFlag));
     }
 }
 

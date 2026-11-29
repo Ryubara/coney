@@ -7,7 +7,11 @@ Every claim keeps the evidence level it had there.
 
 This page covers the objective, hint, announcement and scripted-bar messages, the action prompts and the instruction arrow.
 
-## Objectives (`HUDSetObjective`)
+## Behaviour
+
+### Objectives (`HUDSetObjective`) {#objectives-hudsetobjective}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
 
 `HUD_SetObjective(slot, text, mode, silent, ms)` (`0x001dad88`), confirmed (code):
 
@@ -36,7 +40,7 @@ This page covers the objective, hint, announcement and scripted-bar messages, th
   still chosen by the slot. Confirmed (code) at `0x001dab30`. The message is queued with the header part empty
   (`0x00556410`), header kind −1, at **(0.025, 0.88)** (x `0x0050ede4` = 0.025, y `0x0050ede0` = 0.9 less 0.02), size
   **0.05**, for **`ms`** milliseconds (default 8,000), with the interface sound cue **`0x11`**.
-  **Runtime** (PCSX2 2.9.94, a copy of quick-save slot 1, `level99` checkpoint 3, 2026-10-11; the scenario
+  **Runtime** (PCSX2 2.9.94, a copy of quick-save slot 1, `level99` checkpoint 3; the scenario
   `repo:research/traces/scenarios/objective_messages.toml` calls `HUD_SetObjective` through the call hook): the
   strings read from the running game are `0xe5` = `<SIZE 1.0>New Objective</COLOR><CR3 0.01>`, `0xe6` =
   `<COLOR 6A4183FF><SIZE 1.0>New Bonus Objective</SIZE></COLOR><CR3 0.01>`, colour slot 4 = `<COLOR 806400FF>` and
@@ -44,8 +48,11 @@ This page covers the objective, hint, announcement and scripted-bar messages, th
   and closes the colour the slot's tag opened: the objective's text follows on the next line in the message's own
   colour. The screenshots show the yellow circled icon, a space, "New Objective" in yellow and the text below it in
   grey, and the blue diamond, "New Bonus Objective" in purple and the text below it.
-- **Mode 0, slot 1,** while the game's tutorial hints are on (`W_GameState + 0x56e2`) and not in an Armies of the
-  Night level: the first time only (game-state flag `0x40000`), hint `0x15` is queued in the hint box.
+- **Mode 0, slot 1, not silent:** while the game's tutorial hints are on (`W_GameState + 0x56e2`), not in an Armies
+  of the Night level and hint `0x15` unlocked (`Tutorial_IsHintUnlocked`, `0x001cea38`), the first time only (bit 18,
+  `0x40000`, of [the game-hint flag word](#hint-flags)), hint `0x15` is queued in the hint box and the bit set. A
+  silent set (`silent` = 1) returns before the test, and a locked hint or the hints off leave the bit clear. Confirmed
+  (code) at `0x001daec0` (the unlock test) to `0x001daefc` (the `sd` of the bit).
 - **Mode 2 (completion) queues no message.** It builds the same string as mode 0 for that slot and text, then
   **flushes** the scroll-in queue twice (`HUD_FlushScrollIn`, `0x001b3940`, at `0x001db16c` and `0x001db178`): with
   that string, which ends the objective's own "new objective" message if it is showing and drops it if it is still
@@ -83,7 +90,9 @@ update 342 and showed until update 597, 8,509 ms of game time (8,000 + 500 and t
 first at update 400 changed nothing, as it no longer showed. `ScrollIn_Flush` (`0x001c94c8`) ends the showing message
 when its text equals the given one and drops every waiting message whose text equals it.
 
-## Hints (`HUDSetTutorialText`) {#hints-hudsettutorialtext}
+### Hints (`HUDSetTutorialText`) {#hints-hudsettutorialtext}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
 
 The hint box (`TutorialHUD.cpp`, HUD `+0x8a10`, constructor `0x001cd8e0`, set-up `0x001cd988`) is a markup text widget
 ([GUI](gui.md#widget-classes)) over a box sprite (`part_page0` rectangle 78, depth 11,000). It shows **one hint at a
@@ -102,15 +111,15 @@ functions named:
   wait. Last, when no hint is showing (the box was free, or the urgent one just cleared it), `HintBox_Queue` calls
   `HintBox_Update` itself (the box's vtable `+0x34`), so the front of the queue **shows in the same call**, with its
   cue: a script's `HUDSetTutorialText(nil)` then `HUDSetTutorialText(text)` shows `text` at once, in the update the
-  script ran. Confirmed (code) at `0x001ce484`-`0x001ce52c`, and confirmed (runtime): every text set on a free box in
-  level99's lessons 1-8 was shown in the same tick ([The queue at runtime](#hint-queue-runtime)).
+  script ran. Confirmed (code) at `0x001ce484`-`0x001ce52c`; the plays of level99's lessons 1-8 in [The queue at
+  runtime](#hint-queue-runtime) showed every text set on a free box in the same tick.
 - **Taking the next** (`HintBox_Update`, `0x001cdc80`, each HUD update and also during a freeze, from `GameTimer_Update`
   `0x00145a10`, and from `HintBox_Queue` and `HintBox_Withdraw` above): when no hint shows, the front of the queue
   becomes the text (`MarkupText_SetText`), its priority goes to `+0x3ac`, interface cue `0x15` plays, and the box is
   laid out ([layout](hud.md#hint-box-layout-0x0050eb50)). When a hint shows, it checks the markup's time instead and clears
   an expired hint; the next one is **not** taken in that call, so it shows one update later.
   The queue entry is in `s1` there (`+0x0` the text, `+0x4` the priority byte); `0x001cdf7c`, just after
-  `MarkupText_SetText`, is where the `event-hint` hook logs each hint the moment it shows. Confirmed (runtime).
+  `MarkupText_SetText`, is where the `event-hint` hook logs each hint the moment it shows.
 - **How long a hint stays** comes **only from its markup** (`MarkupText_IsExpired`, `0x001bb2f0`; when it returns true
   the text is cleared, vtable `+0x6c` = `0x001b9290`, and the next update takes the next hint):
     - `<DISPLAYTIME ms>`: gone `ms` after it was first laid out, timed on the clock at `0x0050b8b8` (inferred: the
@@ -139,13 +148,80 @@ functions named:
 - **The game's own hints.** `CfgTutorialMessage(id, text)` (`0x001cd888`) fills a table at `0x00622fd0`;
   `HintBox_QueueGameHint(box, id)` (`0x001ce1e8`) queues entry `id` at **priority 2**, and `HintBox_WithdrawGameHint`
   removes it. 19 functions queue them (human, brain, radar and objective code, for example hint `0x15` from
-  `HUDSetObjective` above and hint 6 from `Humans_Update`); the two read show each hint once, behind a game-state flag
-  and the tutorial switch `W_GameState + 0x56e2` (`HUDEnableGameTutorialText`). Which event raises which id is not
-  catalogued.
+  `HUDSetObjective` above and hint 6 from `Humans_Update`), each behind the tutorial switch `W_GameState + 0x56e2`
+  (`HUDEnableGameTutorialText`) and a flag or counter in [the game-hint flag word](#hint-flags). Which event raises
+  each id is catalogued there only for the callers read so far.
 - **Action-object hints** go in at **priority 0**, the most urgent ([Action prompts](#action-prompts)).
 
 The box is hidden while a scroll-in message, an announcement or a mini-game panel shows ([What hides
 what](hud.md#the-huds-frame)); it is drawn by `0x001ce8b8` and hidden by `0x001bb2b0`.
+
+### The game-hint flag word {#hint-flags}
+
+**Where and how wide.** The game's own hints keep from repeating through the game state's first word,
+`W_GameState + 0x00` (`W_GameState` is the pointer at `0x0051489c`): a **64-bit** word of one-shot flags and two-bit
+counters. Every caller read here loads and stores it whole with 64-bit `ld` / `sd` (for example the shift-and-mask
+`(word << 2) >> 32 & 3` for bits 30-31 in `Human_KnockDown`), and hint 26's flag is `0x800000000`, bit 35. Confirmed
+(code) at each function in the table.
+
+**The common gate.** Every caller below queues its hint only while the switch byte `W_GameState + 0x56e2` is set, the
+level is not an Armies of the Night stage (`GameState_IsArmiesLevel`, `0x0041d110`) and the hint's unlock record is
+unlocked (`Tutorial_IsHintUnlocked(id)`, `0x001cea38`: the unlockables manager's type-11 record with data `id`,
+[Unlockables](player-state.md#unlockables)). A one-shot caller tests its bit, queues the hint
+(`HintBox_QueueGameHint`, `0x001ce1e8`, priority 2) and sets the bit; a closed gate leaves the bit clear, so the hint
+can still show later. Confirmed (code).
+
+| Bits | Hint | Raised by | Rule | Evidence |
+| --- | --- | --- | --- | --- |
+| 7 (`0x80`) | 6 | `Humans_Update` (`0x00249108`) | a player human whose gang's `+0x5e8` is set; once | confirmed (code) |
+| 9 (`0x200`) | 8 | `Radar_Update` (`0x001c5210`) | a police dot close in ([GUI](gui.md#radar-update)); once | confirmed (code) |
+| 18 (`0x40000`) | `0x15` | `HUD_SetObjective` (`0x001dad88`) | the first bonus objective, not silent ([above](#objectives-hudsetobjective)); once | confirmed (code) |
+| 19-20 | 16 | `Tag_StartSpray` (`0x0022e610`), `Tag_End` (`0x0022e848`) | finished tags counted; the hint at each spray in `level87` while below 2 ([level87](scripting.md#level87-hints)) | confirmed (code) |
+| 28 (`0x10000000`) | 22 | `Radar_Update` | an objective well above or below the player ([level87](scripting.md#level87-hints)); once | confirmed (code) |
+| 30-31 | 24, 25 | `Human_KnockDown` (`0x0022f100`), `Human_GoDown` (`0x0022af48`) | knock-downs: 24 below 2, 25 at 2, none from 3 ([level87](scripting.md#level87-hints)) | confirmed (code) |
+| 35 (`0x800000000`) | 26 | `Human_SpawnHitEffect` (`0x0021d928`) | once | confirmed (code) |
+
+The other callers of `HintBox_QueueGameHint` are not read for this table.
+
+**At runtime** (PCSX2 2.9.129, the library state `pedestrian-grab`, `W_GameState` pointing into the heap; hints 16, 22
+and 24 unlocked with `UM_Unlock(80, 0, 0)`, then `level87` checkpoint 1 loaded). Confirmed (runtime), run
+r-20261129-game-hint-word:
+
+- In `level99` the word read `0x400000` (bit 22 only) and the switch `+0x56e2` read 1.
+- In `level87`, once objective `MS_C1_1` was up, `Radar_Update`'s first site queued hint 22 (a burner's flag about
+  3.6 m above the player and 14.4 m away) and set bit 28 (`0x10000000`); with the bit cleared by hand it did both again.
+- A spray's start queued hint 16 from `Tag_StartSpray`; a spray ended unfinished (the human's `+0x3ba` 0) left the
+  word unchanged, and one ended finished (`+0x3ba` forced to 1 at `Tag_End`'s entry, so the finish itself was not
+  played) raised bits 19-20 from 0 to 1, written inside `Tag_End`.
+- The hint box's `+0x68` (`0x006092b8`) held a text address while hint 22, hint 16 or a script's text showed, and 0
+  with the box empty, so the knock-down hints' test is "nothing shows in the hint box". Confirmed (runtime), run
+  r-20261129-game-hint-word.
+- **Open:** bit 32 (`0x100000000`) was set once between the level's load and `MS_C1_1` and once after the first
+  unfinished tag, by a writer no `HintBox_QueueGameHint` breakpoint caught; who sets it and what it means is not
+  traced. Bit 22 of the `level99` state is inferred to be hint 18's counter (stereo thefts), not read.
+
+**Saved: the low half only.** `Profile_Write` (`0x00421708`) writes 4 bytes from `W_GameState + 0x00` into the
+profile record at `+0x4f0` (the field before the script flags, [Save](save.md#record)), and `Profile_Read`
+(`0x00421ad0`) reads 4 bytes back to the same address. The PS2 is little-endian, so bits 0-31 are saved and loaded
+and bits 32-63 (hint 26's flag) are neither: a load sets the low half and leaves the high half as the session had it.
+Confirmed (code) at both functions.
+
+**What clears it.** The game state's constructor (`GameState_Construct`, `0x00418588`) zeroes both halves, `+0x00` and
+`+0x04`, once at start-up. `GameState_ResetForLevel` (`0x00418c68`, from `InitLevel` at every level start, a
+checkpoint restart included) leaves the word alone; it sets the switch `+0x56e2` back to 1 (as the constructor does),
+so the game's hints are on at the start of every level until a script turns them off. A new profile is the template
+`SaveSystem_BuildTemplate` (`0x004214c0`) wrote from the fresh game state at start-up, so it loads a low half of 0.
+Nothing else that writes the word was found. Confirmed (code) at those addresses; that no other writer exists is
+inferred from the callers read.
+
+**In Coney.** The low half is the profile record's `+0x4f0` field (`SavedProgress::stateWord0`), so the profile
+already saves and loads it, and the high half is `GameState::hintFlagsHigh` for the session; `GameState::hintFlags()`
+joins them. The level's start hands the HUD the word and the unlock test (`hud::GameHintHost`,
+`repo:src/hud/game_hints.h`) and turns the switch on. Hints 8, `0x15`, 16, 22, 24 and 25 follow the word and the
+unlock test: the police hint's and hint `0x15`'s flags, kept by the HUD for the level and the session until now, are
+its bits. **Gaps**: `Human_GoDown`'s path to hints 24 and 25 and the callers of hints 6 and 26
+are not ported. **Coney's choice**: a HUD without a game state (a network guest's) keeps a word of its own and finds
+every hint unlocked.
 
 ### The queue at runtime {#hint-queue-runtime}
 

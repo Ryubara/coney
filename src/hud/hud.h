@@ -21,6 +21,7 @@
 #include "hud/crew_status.h"
 #include "hud/crime_panel.h"
 #include "hud/fixed_cam_icon.h"
+#include "hud/game_hints.h"
 #include "hud/hint_box.h"
 #include "hud/hud_audio.h"
 #include "hud/hud_canvas.h"
@@ -280,8 +281,8 @@ class Hud {
     /// the prompts, the counter panels and bars, the stopwatch, the mini-game panels, the radar's blips and map), so
     /// whichever way the next level starts (the story, a direct start, a debug jump, a restart) it starts clean. What
     /// outlives a level stays: the services, the game clock, the game-state switches it holds (the game's tutorial
-    /// hints, the first-objective hint given), whether the HUD is shown and the spinner.
-    /// Research: docs/research/hud.md#hud-object
+    /// hints, its own game-hint word), whether the HUD is shown and the spinner; the game state's hint link goes, and
+    /// the next level's start gives it again (setGameHints()). Research: docs/research/hud.md#hud-object
     /// @orig 0x001ae980 HUD_ShutdownLevel (HUDInterface.cpp)
     void levelShutDown();
     /// `HideHud`: hides both panels and the HUD (`+0x177a0` = 0). Nothing is saved: each part keeps its own flags (a
@@ -301,8 +302,8 @@ class Hud {
     void showPlayers();
 
     /// `HUDSetObjective(slot, text, mode, silent, ms)`: sets (0), clears (1), marks (2) or sets and marks (3) a line of
-    /// the checklist, with the messages and the first-objective hint the page describes. The run log notes it by slot
-    /// and the text's length (docs/guides/run-log.md#events).
+    /// the checklist, with the messages and the first bonus objective's hint the page describes. The run log notes it
+    /// by slot and the text's length (docs/guides/run-log.md#events).
     /// @coney-only the run log's line around the original's call
     void setObjective(int slot, std::string_view text, int mode, bool silent, std::uint32_t ms);
     /// `HUDRemoveAllGoalText`: clears objective slot 0.
@@ -344,6 +345,26 @@ class Hud {
     void setGameTutorialText(bool on) { m_gameTutorialText = on; }
     /// Whether the game's tutorial hints are on.
     [[nodiscard]] bool gameTutorialText() const { return m_gameTutorialText; }
+    /// The game state's hint word and unlock test (game_hints.h), which the level's start hands over; levelShutDown()
+    /// lets them go, so the HUD never keeps a game state that is gone. Without them the HUD keeps a word of its own and
+    /// finds every hint unlocked.
+    void setGameHints(GameHintHost host) { m_gameHints = std::move(host); }
+    /// The game-hint flag word in force: the game state's, else the HUD's own.
+    [[nodiscard]] std::uint64_t gameHintFlags() const { return m_gameHints.load ? m_gameHints.load() : m_ownHintFlags; }
+    /// A player's spray starts (`Tag_StartSpray`'s hint step): hint 16, in level 87 only, while fewer than two finished
+    /// tags are counted (bits 19-20 of the word), behind the game hints' common gate
+    /// (docs/research/scripting.md#level87-hints).
+    /// @orig 0x0022e610 Tag_StartSpray (unknown)
+    void tagSprayStarted();
+    /// A player's spray ends (`Tag_End`'s hint step): in level 87 while fewer than two finished tags are counted, hint
+    /// 16 is withdrawn, and a `finished` tag behind the common gate is counted.
+    /// @orig 0x0022e848 Tag_End (unknown)
+    void tagEnded(bool finished);
+    /// A player is knocked down from his feet (`Human_KnockDown`'s hint step): with the knock-down count (bits 30-31)
+    /// below 3, nothing showing in the hint box, the hints on and no Armies level, hint 24 while the count is below 2
+    /// and hint 24 is unlocked, else hint 25 at exactly 2 if it is unlocked; the hint queued counts.
+    /// @orig 0x0022f100 Human_KnockDown (unknown)
+    void playerKnockedDown();
 
     /// `HUDSetAnnounceMsg(kind, text, flag)`: kind 5 shows `text` centred at (0.5, 0.25), any other the built-in
     /// announcement `kind` at the bottom left with cue 0x14. Each call replaces that widget's text at once; it lasts
@@ -593,6 +614,19 @@ class Hud {
     // The checklist change of setObjective(): the line set, cleared or marked, with the messages and the hint.
     // @orig 0x001dad88 HUD_SetObjective (unknown)
     void applyObjective(int slot, std::string_view text, int mode, bool silent, std::uint32_t ms);
+    // The game hints' common gate, less each hint's unlock: the game's hints on and not an Armies of the Night level.
+    [[nodiscard]] bool gameHintsOpen() const { return m_gameTutorialText && !isArmiesLevel(m_levelNumber); }
+    // `Tutorial_IsHintUnlocked(id)`: the game state's unlock test. **Coney's choice**: with none linked (a network
+    // guest's HUD, a test's) every hint reads unlocked.
+    [[nodiscard]] bool hintUnlocked(std::uint32_t id) const {
+        return !m_gameHints.unlocked || m_gameHints.unlocked(id);
+    }
+    // Writes the game-hint word back: to the game state when linked, else the HUD's own.
+    // @coney-only Coney's link from the HUD to the game state's word, or a word of its own without one
+    void storeHintFlags(std::uint64_t word);
+    // `HintBox_QueueGameHint(box, id)`: hint `id`'s text (`TSTRING[id]`) queued at priority 2.
+    // @orig 0x001ce1e8 HintBox_QueueGameHint (TutorialHUD.cpp)
+    void queueGameHint(std::uint32_t id);
     // The radar's step: the view, the zoom's easing, the blips' blinking.
     void updateRadar(const HudFrame& frame);
     // The radar's map disc, its blips and the player's arrow.
@@ -638,6 +672,7 @@ class Hud {
     ScriptedBars m_bars;
     InstructionArrow m_arrow;
     RadarState m_radar;
+    GameHintHost m_gameHints; // the game state's word and unlocks (setGameHints())
     std::function<std::optional<anim::Vec3>(double)> m_locate;
     std::function<std::optional<int>(double)> m_brainOf;
     std::function<std::optional<anim::Vec3>(std::uint32_t)> m_locateFollowed;
@@ -650,14 +685,12 @@ class Hud {
     StopWatchDisplay m_stopWatch;
     std::array<PanelOverrides, kPlayers> m_overrides{};
     std::uint64_t m_nowMs = 0;
+    std::uint64_t m_ownHintFlags = 0; // the game-hint word when no game state is linked (gameHintFlags())
     std::array<std::uint64_t, kPlayers> m_promptSinceMs{}; // when each prompt's text last changed (game ms)
     int m_levelNumber = 0;
     // The flags and the one-byte fields last, so the fields above pack without padding.
     bool m_visible = true;
     bool m_gameTutorialText = false;
-    bool m_firstObjectiveHintGiven = false; // the game-state flag 0x40000
-    // The game-state flag 0x200. **Coney stand-in** (#332, the hint flag word): kept for the level, not the game.
-    bool m_policeHintGiven = false;
     bool m_clubActionText = false;
     std::array<bool, kPlayers> m_promptTextHidden{}; // the cycle's start hid the text, until it changes
     bool m_letterbox = false;

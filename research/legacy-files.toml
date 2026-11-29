@@ -39,7 +39,7 @@ tag = 14
 comment = 4
 
 ["src/ai/brain_events.cpp"]
-tag = 6
+tag = 2
 
 ["src/ai/chase_goals.cpp"]
 tag = 16
@@ -179,7 +179,7 @@ comment = 2
 tag = 1
 
 ["src/ai/scripted_story.cpp"]
-tag = 60
+tag = 59
 
 ["src/ai/sectors.cpp"]
 tag = 4
@@ -595,7 +595,7 @@ tag = 7
 tag = 3
 
 ["src/gamemodes/gameplay_tag.cpp"]
-tag = 4
+tag = 2
 
 ["src/gamemodes/gameplay_uncuff.cpp"]
 tag = 5
@@ -1425,7 +1425,7 @@ tag = 6
 comment = 2
 
 ["src/world_objects/loose_objects.cpp"]
-tag = 10
+tag = 9
 
 ["src/world_objects/nav_links.cpp"]
 tag = 10
@@ -2340,9 +2340,6 @@ citation = 3
 ["tests/platform/disc_story_start_test.cpp"]
 citation = 6
 
-["tests/platform/disc_tagging_test.cpp"]
-citation = 1
-
 ["tests/platform/disc_tandem_test.cpp"]
 citation = 1
 
@@ -2602,7 +2599,7 @@ citation = 5
 citation = 5
 
 ["tests/world_objects/loose_objects_test.cpp"]
-citation = 11
+citation = 10
 
 ["tests/world_objects/nav_links_test.cpp"]
 citation = 5

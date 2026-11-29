@@ -178,6 +178,7 @@ add_executable(coney_tests
     hud/armies_hud_test.cpp
     hud/credits_test.cpp
     hud/health_rings_test.cpp
+    hud/game_hints_test.cpp
     hud/hud_test.cpp
     hud/hud_owner_test.cpp
     hud/mash_meter_test.cpp

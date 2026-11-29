@@ -7,6 +7,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "animation/anim_math.h"
 #include "graphics/overlay_camera.h"
@@ -259,14 +260,17 @@ struct RadarStepContext {
     /// is not in the guest's world. Empty: no such blip is drawn.
     std::function<std::optional<anim::Vec3>(std::uint32_t id)> locateFollowed{};
     bool policeHintAllowed = false;
+    /// Hint 22 may be given: the game's hints on, no Armies level, hint 22 unlocked and its flag (bit 28) clear.
+    bool heightHintAllowed = false;
 };
 
 /// `Radar_Update`'s blip loop for radar 0 (call only while it is on): each blip followed, its objective arrow, type-12
 /// colour, icons 25 and 26's batch, its dot shown or hidden by its kind and place, and the scanner's mark counted down.
-/// Returns true when the police hint 8 is due (the caller queues it and sets its once-flag).
+/// Returns the game hints due, each once and in the order the blips gave them: the police hint 8 and hint 22 (an
+/// objective well above or below the player); the caller queues each and sets its once-flag.
 /// @orig 0x001c5210 Radar_Update (RadarHUD.cpp)
 /// @orig 0x001c6730 Radar_MoveSlotToBatch48 (RadarHUD.cpp)
-bool stepRadarBlips(RadarState& radar, const RadarStepContext& context);
+std::vector<std::uint32_t> stepRadarBlips(RadarState& radar, const RadarStepContext& context);
 
 /// The player arrow widget's size and whether it turns with the player, for its icon.
 struct RadarArrowLook {

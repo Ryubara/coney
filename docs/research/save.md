@@ -94,7 +94,7 @@ scratch memory file and keeps its length (`ss + 0x108`), **0x504 = 1,284 bytes**
 | `0x4e4` | 4 | Pro Logic II (stored inverted in the menu) | sound manager `0x0050aa84 + 0x3faa8` | 0 |
 | `0x4e8` | 4 | the Video setting, Normal or Wide | device slot `+0xd4`; applied on leaving the profile manager | 0 |
 | `0x4ec` | 4 | difficulty (stored as a byte) | `W_GameState + 0x43c` | 1 |
-| `0x4f0` | 4 | unidentified | `W_GameState + 0x00` | 0 |
+| `0x4f0` | 4 | the low 32 bits of the 64-bit game-hint flag word ([HUD messages](hud-messages.md#hint-flags)); bits 32-63 are not saved, and a load leaves them as they were | `W_GameState + 0x00` | 0 |
 | `0x4f4` | 0x10 | the script flags 1-128 (`SetLUASaveDataBool`) | `W_GameState + 0x572c` | zeros |
 
 **Not saved**, confirmed (code) by their absence from `Profile_Write`: the checkpoint (`W_GameState + 0x33a`), the
@@ -655,7 +655,7 @@ difficulty are one byte each, as the game state keeps them.
 | `profile` | the name (a string of 0-8 bytes) | 1 + *n* | `0x004` |
 | | story finished on HARDCORE SOLDIER | 1 | `0x00c` |
 | | difficulty | 1 | `0x4ec` |
-| | the unidentified game-state word (`W_GameState + 0x00`) | 4 | `0x4f0` |
+| | the game-hint flag word's low half (`W_GameState + 0x00`) | 4 | `0x4f0` |
 | `missions` | the count, 30; then per mission byte: best score (u32), total (u32), grade, percentage, the two bytes after them | 1 + 30 × 12 | `0x010` |
 | `unlockables` | the locked bits, then the "new" bits | 80 + 80 | `0x178`, `0x1c8` |
 | `rumble` | the custom-gang store, then its packed first 512 bits | 0x254 + 0x40 | `0x218`, `0x46c` |
@@ -776,7 +776,8 @@ makes each profile a new Coney save in a free slot, with `importProfile` and the
 
 - The PAL and Japanese builds' save folders, and whether their records match the NTSC-U one: the importer reads
   `BASLUS-21215` only.
-- The option block's `+0x00` and `+0x10` and the record's `W_GameState + 0x00` word: what they hold.
+- The option block's `+0x00` and `+0x10`: what they hold. (The record's `W_GameState + 0x00` word is the game-hint
+  flag word's low half, [HUD messages](hud-messages.md#hint-flags).)
 - The second 640-bit unlockables set (`0x006fe948`): that it marks new unlocks is inferred.
 - The bit order of the unlockable and script-flag sets in the PS2 record (byte *i* / 8, bit *i* % 8 is inferred; the
   Xbox build's unlockables are packed so, confirmed (code) at Xbox `0x0033e650`, [The Xbox record](#xbox-record)).

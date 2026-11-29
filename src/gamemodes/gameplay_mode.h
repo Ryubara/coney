@@ -432,6 +432,7 @@ class GameplayMode final : public GameMode {
     // The tag spots' update every second 60 Hz tick, and player 1's stick game on pad 1's left stick: a snap-back
     // has a crew mate say 80 `tagcheer` when the tagger's tag cheer is on; its end frees the pad, has a crew mate say
     // 83 `tagdone` on a finish and sends him event 14 (Tag_End).
+    // @orig 0x0022e848 Tag_End (unknown)
     void updateTagging(const Pads& pads, double seconds);
     // A crew mate of `tagger` says `command` (docs/research/sound-events.md#tag-lines): only for a war chief whose
     // last Warrior command is defend; one member of his gang within his far melee range is picked, and he speaks
@@ -443,6 +444,7 @@ class GameplayMode final : public GameMode {
     void updateTagPanel();
     // The spray's start once its intro clip has played (0x0022e610): the stick game, message 0 to the tag, the start
     // callback.
+    // @orig 0x0022e610 Tag_StartSpray (unknown)
     void beginTagSpray();
     // Player 1's Warrior command menu on R2 and the right stick at game time `nowMs`, before the level's step so the
     // camera's stick is off on the frame it opens (gameplay_war_commands.cpp).
@@ -572,6 +574,8 @@ class GameplayMode final : public GameMode {
     // @orig 0x00255f08 MiniGame_Update (unknown)
     // @orig 0x00260a70 Uncuff_MashFail (unknown)
     void updateUncuff();
+    // Player 1's new knock-downs since the last step, each handed to the HUD's hint 24/25 step (gameplay_mode.cpp).
+    void noticeKnockDowns();
     // A mash that filled: the cuffed human is released and both play their ends.
     void uncuffSucceeded(human::Human& freer, ai::Brain& cuffed);
 
@@ -653,6 +657,12 @@ class GameplayMode final : public GameMode {
     std::string m_promptHint;                     // that hint
     ai::HideMemory m_hideMemory;                  // player 1's ground rule memory (updateHiding())
     std::unique_ptr<GameMode> m_level;
+    // Player 1 (his brain's handle) and the knock-downs already handed to the HUD (noticeKnockDowns()).
+    struct KnockDownsSeen {
+        double handle = 0;
+        int count = 0;
+    };
+    std::optional<KnockDownsSeen> m_knockDownsSeen;
     std::uint32_t m_playerTeleports = 0;  // player 1's teleports the level has been told of
     std::vector<double> m_soundHumans;    // the humans reportHumanSounds() saw last step, for their removal
     PauseMode* m_pause = nullptr;         // what START pauses through; not owned

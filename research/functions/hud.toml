@@ -465,7 +465,7 @@ page = "hud-functions-parts.md#fn-hudinterface"
 role = "undoes `HUD_InitLevel` (from `0x001607b8`): `+0x177a4` = 0, every part's shutdown, the `ANHud` panels freed, the six menus' `Shutdown`"
 level = "confirmed-code"
 coney = "src/hud/hud.h:Hud::levelShutDown"
-status = "legacy"
+status = "compared"
 
 [[function]]
 address = 0x001aef50
@@ -1346,6 +1346,15 @@ role = "`TutorialHUD.cpp`; the box at HUD `+0x8a10` (`0x00609250`)"
 level = "confirmed-code"
 coney = "src/hud/hint_box.h:HintBox::update"
 status = "legacy"
+
+[[function]]
+address = 0x001ce1e8
+name = "HintBox_QueueGameHint"
+page = "hud-messages.md#hints-hudsettutorialtext"
+role = "queues the game's hint `id` (`CfgTutorialMessage`'s table) at priority 2"
+level = "confirmed-code"
+coney = "src/hud/hud.h:Hud::queueGameHint"
+status = "compared"
 
 [[function]]
 address = 0x001ce3c0

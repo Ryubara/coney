@@ -8,6 +8,9 @@
 #include <cmath>
 #include <numbers>
 #include <optional>
+#include <vector>
+
+#include "hud/game_hints.h"
 
 namespace coney::hud {
 
@@ -54,8 +57,9 @@ void settleNewBlips(RadarState& radar) {
 
 // The objective's arrow: an objective over 1 m above or below the player and within 20 m (|dx| + |dy|) shows arrow
 // 75 or 74 in the colour of the icon it stands for, which brings that icon back once it is level or far again.
+// Returns whether it is above or below and near, the test that also gives hint 22.
 // @orig 0x001c5210 Radar_Update (RadarHUD.cpp)
-void stepObjectiveHeight(RadarBlip& blip, anim::Vec3 player, anim::Vec3 at) {
+bool stepObjectiveHeight(RadarBlip& blip, anim::Vec3 player, anim::Vec3 at) {
     const bool near = std::abs(at.x - player.x) + std::abs(at.y - player.y) < kRadarHeightReach;
     int arrow = 0;
     if (near && at.z > player.z + kRadarHeightStep) {
@@ -64,9 +68,8 @@ void stepObjectiveHeight(RadarBlip& blip, anim::Vec3 player, anim::Vec3 at) {
         arrow = kRadarBelowIcon;
     }
     if (arrow != 0) {
-        // Not ported (#332): the first such objective in a story level with the game's hints on queues hint 22 once.
         if (blip.icon == arrow) {
-            return;
+            return true;
         }
         if (blip.icon == kRadarRedIcon) {
             blip.colour = kRadarRaisedRed;
@@ -78,12 +81,12 @@ void stepObjectiveHeight(RadarBlip& blip, anim::Vec3 player, anim::Vec3 at) {
             blip.colour = kRadarRaisedPurple;
             setRadarSlotIcon(blip, kRadarTargetArrowFactor, arrow);
         }
-        return;
+        return true;
     }
     // Level, or far: an icon of its own stays; an arrow (or any other icon) gives back the icon its colour names, at
     // its old size, and every such objective is white.
     if (blip.icon == kRadarRedIcon || blip.icon == kRadarYellowIcon || blip.icon == kRadarTargetIcon) {
-        return;
+        return false;
     }
     if (blip.colour == kRadarRaisedRed) {
         setRadarSlotIcon(blip, 1.0F / kRadarArrowFactor, kRadarRedIcon);
@@ -93,6 +96,7 @@ void stepObjectiveHeight(RadarBlip& blip, anim::Vec3 player, anim::Vec3 at) {
         setRadarSlotIcon(blip, 1.0F / kRadarTargetArrowFactor, kRadarTargetIcon);
     }
     blip.colour = graphics::kWhite;
+    return false;
 }
 
 } // namespace
@@ -256,9 +260,12 @@ void hideAllRadarDots(RadarState& radar) {
     }
 }
 
-bool stepRadarBlips(RadarState& radar, const RadarStepContext& context) {
+std::vector<std::uint32_t> stepRadarBlips(RadarState& radar, const RadarStepContext& context) {
     const bool showing = dotsShowing(radar);
+    // Each hint at most once a step: the caller sets its flag, which the original sets at once.
+    std::vector<std::uint32_t> hints;
     bool policeHint = false;
+    bool heightHint = false;
     for (auto& [handle, blip] : radar.blips) {
         if (!blip.settled) {
             settleRadarBlip(blip, radar);
@@ -268,7 +275,7 @@ bool stepRadarBlips(RadarState& radar, const RadarStepContext& context) {
         // blips go in handle order, not the original's slot (add) order, so which blips come after it can differ.
         if (blip.type == 9) {
             if (!blip.hasDot) {
-                return policeHint;
+                return hints;
             }
             continue;
         }
@@ -290,8 +297,11 @@ bool stepRadarBlips(RadarState& radar, const RadarStepContext& context) {
             at = context.locateFollowed ? context.locateFollowed(blip.follows) : std::nullopt;
         } else if (!at && context.locate) {
             at = context.locate(handle);
-            if (at && blip.type == 10) {
-                stepObjectiveHeight(blip, radar.view.position, *at);
+            // Above or below and near: hint 22, once, before the arrow's icon (the original tests it first).
+            if (at && blip.type == 10 && stepObjectiveHeight(blip, radar.view.position, *at) &&
+                context.heightHintAllowed && !heightHint) {
+                heightHint = true;
+                hints.push_back(kHeightHint);
             }
         }
         // **Coney's choice** (#1018): a blip whose object cannot be found keeps its slot and skips the step, where
@@ -317,6 +327,7 @@ bool stepRadarBlips(RadarState& radar, const RadarStepContext& context) {
                 distance < kRadarPoliceHintReach * radar.zoom && showing && (blip.marked || radar.keepShown) &&
                 context.brainType && context.brainType(handle) == 1) {
                 policeHint = true;
+                hints.push_back(kRadarPoliceHint);
             }
             // Enemies show only while marked, and beyond the zoom only with `+0x14`.
             blip.dotShown = showing && blip.marked && (inside || radar.edgeEnemies);
@@ -335,7 +346,7 @@ bool stepRadarBlips(RadarState& radar, const RadarStepContext& context) {
             --blip.markTimer;
         }
     }
-    return policeHint;
+    return hints;
 }
 
 RadarArrowLook radarPlayerArrowLook(int icon) {

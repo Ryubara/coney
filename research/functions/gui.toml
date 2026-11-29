@@ -250,21 +250,6 @@ relation = "stand-in"
 issue = 1018
 
 [[function.gaps]]
-what = "the police hint's once-flag is kept for the level, not in the game's hint word"
-relation = "stand-in"
-issue = 332
-
-[[function.gaps]]
-what = "Tutorial_IsHintUnlocked(8) is not read for the police hint"
-relation = "not-ported"
-issue = 662
-
-[[function.gaps]]
-what = "hint 22"
-relation = "not-ported"
-issue = 332
-
-[[function.gaps]]
 what = "the two-player arrow icons"
 relation = "not-ported"
 issue = 549

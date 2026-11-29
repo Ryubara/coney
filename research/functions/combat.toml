@@ -396,9 +396,9 @@ relation = "not-ported"
 issue = 685
 
 [[function.gaps]]
-what = "the knockdown hints 24 and 25 are not ported"
-relation = "not-ported"
-issue = 332
+what = "the knock-down hints 24 and 25 (Hud::playerKnockedDown) are raised after the characters' step from player 1's count of knock-downs, and a knock-down that cuts the rise 199 counts there"
+relation = "stand-in"
+issue = 685
 
 [[function]]
 address = 0x0022f3c8
