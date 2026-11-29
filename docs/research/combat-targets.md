@@ -351,6 +351,13 @@ Read in Ghidra: confirmed (code) where no other level is given.
      same + 264 ms (inferred: the writers were not enumerated by a full search), so in a fight it has long run out) and
      a target is kept; or, with the nearest within 2 m and the target beyond **2.5 m** (`0x005104c0`, 6.25 in play), the
      target is swapped for the nearest when `+0x08` is clear; or the target is within **3 m** (`0x005104c4`, 9 in play).
+     **With no target**, its distance counts as the far one (`0x0027d034` loads `0x005104c4` and keeps it when
+     `Human_GetTarget` gives none), which is beyond the mid one (`0x0027d2b4`), so the nearest enemy within 2 m is taken
+     (`0x0027d2e0`, `+0x08` clear) with no test of state `0x200000`. A hidden player runs this update too
+     (`Player_UpdateActionsHidden`, `0x0027e040`, calls `Player_UpdateStanceOrIdle` first), so one who creeps within
+     2 m of a threat has him as the target **before any L1**, in no stance and with no lock, since step 3 is skipped
+     (confirmed (code) at `0x0027ce90`). L1 then keeps him without the lock ([The stealth
+     kill](stealth.md#stealth-kill)).
   5. **It ends** once that window has run out, `+0x08` is clear and he is neither locked nor in state `0x8` with
      `0x200000` (`0x00227cd8`): the target is dropped; a stance in the lock-on or the free movement state is left
      through `0x002801e8` (a state code `0xe` → 7). Then, outside state `0x200000`, the nearest human on the brain's
@@ -1060,7 +1067,8 @@ Where Coney still differs (stand-ins, each marked at the code):
 - Square in the stance keeps its target out to 3 m (`kKeepTargetRange`, issue #895), where `0x005104c0` gives 2.5 m.
 
 Tests: `repo:tests/human/player_targeting_test.cpp` (one case per scenario of [The fight stance](#fight-stance)),
-`repo:tests/human/player_stance_test.cpp` (after a throw, the special, hidden L1) and,
+`repo:tests/human/player_stance_test.cpp` (after a throw, the special, hidden L1 and a hidden creep up on an enemy: no
+stance and no lock, the target taken by step 4) and,
 through the player's path, `repo:tests/platform/disc_level95_crew_lock_test.cpp`.
 
 ### The target searches {#searches-coney}

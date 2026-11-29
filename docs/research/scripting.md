@@ -2088,11 +2088,18 @@ Fixes, in the order to take them (each one implementer unit):
    down](crimes.md#down-drop)). Chapter 3's two early Destroyers get $5 each (`EDConstructor`, `HuSetMoney`), the
    price of a can ([GoalDealer](ai-scripting.md#dealer)), so beating them is the chapter's first paint (inferred from
    the script); `repo:tests/platform/disc_level87_drop_test.cpp` beats both, takes their money and buys a can.
-5. **A hidden player enters the fight stance.** The original's stance starts only when the state word lacks
+5. **A hidden player enters the fight stance.** Done: Coney's stance update and L1's handlers are ports of the
+   original's, and the test below guards them. The original's stance starts only when the state word lacks
    `0x200000`, the hidden state ([Fight stance](combat-targets.md#fight-stance), step 3, `0x0027ce90`, confirmed
-   (code)), and L1 while hidden picks a target without the lock ([The stealth kill](stealth.md#stealth-kill)).
-   Coney's stance ignores the hidden state, so creeping up on a scout puts the player in the fight walk. Test: a
-   hidden player walking to 1.5 m behind an enemy keeps the stealth walk (633) and has no target until L1.
+   (code)), and L1 while hidden picks a target without the lock ([The stealth kill](stealth.md#stealth-kill)). Coney's
+   stance once ignored the hidden state, so creeping up on a scout put the player in the fight walk (the run above is
+   from before the port). Now `Fighter::setLockBlocked()`, set while he is hidden, keeps step 3 out. Test
+   (`repo:tests/human/player_stance_test.cpp`, a `keeps` test, as the fix came before it): a hidden player walking to
+   1.5 m behind an enemy keeps the stealth walk (633), never has the stance, the lock or the lock-on walk (380-387), and
+   keeps the enemy as his target, without the lock, once L1 is pressed; the same creep out of hiding enters the stance.
+   He has the target before L1 too, as in the original: the stance update's step 4 takes the nearest threat within 2 m
+   when there is no target, hidden or not ([Fight stance](combat-targets.md#fight-stance), step 4, confirmed (code)),
+   so "no target until L1", this fix's first wording, was wrong.
 6. **The stealth kill** ([Stealth](stealth.md#stealth-kill); not in Coney yet): checkpoint 5's kill lesson needs it.
    Without it the guard is only hit, calls for help and the mission fails.
 7. **The game hints** 16, 22 and 24/25 above: Coney queues only hint `0x15`. Add the three triggers with
