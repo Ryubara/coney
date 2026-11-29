@@ -214,8 +214,10 @@ bool equalKeysDecide(const std::vector<KeyedItem<Brain*>>& listed) {
 
 // Whether `brain` is still one of the scene's brains: a handler the scan's new-enemy events reach may delete a human,
 // and the scan then neither tells of him nor lists him.
-// @coney-only id-for-pointer: the original's handles stop resolving when their human goes; Coney's pointers are looked
-// up among the brains (a scanner outside a Brains table, in a test, has nothing deleted under it)
+// @coney-only guard the original lacks: its keyed list holds raw human pointers and it reads each one's handle through
+// them after the events, so a human a handler deleted means reading freed memory there. Coney looks the pointer up
+// among the brains; a new brain made at a freed brain's address during the events passes this check (a scanner outside
+// a Brains table, in a test, has nothing deleted under it)
 bool stillExists(const Brain& scanner, const Brain* brain) {
     const std::vector<std::unique_ptr<Brain>>* peers = scanner.peers();
     return peers == nullptr ||

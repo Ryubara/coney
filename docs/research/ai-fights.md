@@ -1125,16 +1125,18 @@ chance, `+0x37` the pattern-reading threshold ([Power classes](characters-classe
   stand-in** (#1743): a dropped entry is forgotten (`Brain::forget`: the scanner's target, attack slot, sectors and
   detour on him cleared too), where the original only clears his slot of the list. The rewrite lists every entry
   again, as the original's does, except a human an event handler deleted during the events (Coney looks the pointer
-  up among the brains, where the original's handle stops resolving). **Coney's order** (#1555): the lines of sight
-  of step 1 are cast nearest first (`nearestSeen`), and once 17 are found none is cast to a member farther than the
-  17th, unless he is the gang's shared target or the scanner still refers to him (`Brain::refersTo`: his target, enemy
-  list, attack slots, sectors or detour), because whether he is found decides his key or how step 3 or 4 forgets him.
-  With 17 found the list is sorted, so a member farther than the 17th found cannot be among the 16 kept; with fewer,
-  every line is cast. When two of the 17 smallest keys are equal the sort's order among them depends on the whole list,
-  so the skipped lines are cast after all. The list, the `forget` calls and the events are those of casting every line,
-  which the original does (at most 59 other humans in its world; Coney's 32 gangs of 16 slots allow up to 512 a scan,
-  and an engaged crowd of 1000 cast 2,988 a step on average, 713 nearest first, before the rule of 17). The Scout tactic
-  (below) scans its members at their posts.
+  up among the brains, a guard the original lacks: its keyed list holds raw human pointers and it reads each one's
+  handle through them, so a deleted human means reading freed memory there, confirmed (code) at `0x0028b358`; a new
+  brain made at a freed brain's address during the events passes Coney's check). **Coney's order** (#1555): the lines of
+  sight of step 1 are cast nearest first (`nearestSeen`), and once 17 are found none is cast to a member farther than
+  the 17th, unless he is the gang's shared target or the scanner still refers to him (`Brain::refersTo`: his target,
+  enemy list, attack slots, sectors or detour), because whether he is found decides his key or how step 3 or 4 forgets
+  him. With 17 found the list is sorted, so a member farther than the 17th found cannot be among the 16 kept; with
+  fewer, every line is cast. When two of the 17 smallest keys are equal the sort's order among them depends on the whole
+  list, so the skipped lines are cast after all. The list, the `forget` calls and the events are those of casting every
+  line, which the original does (at most 59 other humans in its world; Coney's 32 gangs of 16 slots allow up to 512 a
+  scan, and an engaged crowd of 1000 cast 2,988 a step on average, 713 nearest first, before the rule of 17). The Scout
+  tactic (below) scans its members at their posts.
 - **Blocking**: `BlockGoal` never produces a block: Coney's block starts only on R1 held in the record's buttons,
   which only a pad writes, so its command 4 does nothing. It turns the human's hit reactions off
   (`Fighter::setHitReactionsOff`, bit `0x800`) from its start until its sixth update with the human free; rolls the

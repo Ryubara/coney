@@ -363,10 +363,11 @@ Coney's state from reading `repo:src/ai/` (2026-10-12); each item names the rule
    and the strategy slot; the trace's `g_order` column reports the running draw). The orders are stand-ins that order
    nobody until Units 4 to 6 (#338, #339, #340): their lines, gestures, goals and the leader order's two temporary
    changes are not built.
-5. **The shared target** (`Gang::chosenTarget`): Coney's unforced attack command sets it only from the chief's lock-on
-   target (`ScriptedStory::startWarriorCommand`), and the enemy scan files it with key 0; the original's command also
-   falls back to the crime reporter or the gang caller ([targets](#targets) rule 4) and adds it to every AI member's
-   list, which Coney does not.
+5. **The shared target** (`Gang::chosenTarget`): Coney's unforced attack command sets it from the chief's lock-on
+   target (`ScriptedStory::startWarriorCommand`), `Gang::setSharedTarget` adds it to every AI member's enemy list as
+   `Gang_SetSharedTarget` (`0x00165b70`, confirmed (code)) does through `Brain_AddEnemy`, and the enemy scan files it
+   with key 0. Not built: the command's fallback to the crime reporter or the gang caller when the chief has no
+   lock-on target, or one who is not an AI or is friendly ([targets](#targets) rule 4).
 6. **The re-target forces the slot** and does not require the enemy list or validity (Coney's `retargetFromSectors`
    checks both, and its threat test is a stand-in).
 7. **Waiting attackers circle and taunt**: the taunt every 1-2 s is built (2026-10-20: `FightGoal`'s timer, the
