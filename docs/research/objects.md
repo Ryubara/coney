@@ -1335,8 +1335,10 @@ plays none; `0x0026b170`).
 **Wear on contact** (`OverheadWeapon_ContactDamage`, `0x003932c8`, confirmed (code) from its assembly). It is the
 first thing `WorldObject_OnContact` (`0x00394050`) does with each contact of the object's own sweep, flying or held
 (not while its holder is in a car with `+0x568` set), with the contact, the holder or else the last holder (`+0x11c`),
-and whether the other side is a world object whose counters are already spent. One hit is taken
-(`WorldObject_TakeHit(obj, −1)`, `0x00393450`: `+0x10e` first for an object with flag `0x4000000` (flying) or a held
+and the other side as a glass pane (`Object_AsGlassPane` `0x0038f588` of the contact's object, the fourth argument
+at `0x00394190`; the test beside it of a world object whose counters are spent goes to `ThrownObject_OnContact`
+`0x00393538` instead, not here; corrected in task 1758 from an earlier reading of a spent world object). One hit is
+taken (`WorldObject_TakeHit(obj, −1)`, `0x00393450`: `+0x10e` first for an object with flag `0x4000000` (flying) or a held
 `dyn_cashreg`, else `+0x10d`; 255 never wears):
 
 | Object | Which contacts wear it |
@@ -1345,7 +1347,7 @@ and whether the other side is a world object whose counters are already spent. O
 | material `0x9a` (154, `GUITAR`), any class | every contact |
 | a held `dyn_cashreg` (model `0x3c4e590b`) | every contact |
 | any other class, held | only a contact with a **human**, and only when the holder's body record's `+0x38` is 0 (not traced) |
-| any other class, not held | only while its body has **flag `1`**, and not against a world object already spent; with a last holder (a thrower) the flag is then cleared, so it wears **once per throw** |
+| any other class, not held | only while its body has **flag `1`**, and never against a glass pane (flag kept); with a last holder (`+0x11c`, read from the object itself, a thrower) the flag is then cleared, so it wears **once per throw**; with none it stays, and every contact wears it |
 
 Body flag `1` is set by `Human_ReleaseThrow` (`0x002586d8`, on whichever body the throw made) and
 `ThrownObject_MakeBody` (`0x003923b8`, its only caller being the throw), and at body creation for kinds `0x1d`
@@ -2368,20 +2370,22 @@ Coney's stand-ins for the world objects, where this page is silent:
   `IPhysics_CollideShape`), humans are 2 m upright capsules, cars are not met, a target's point is a fixed head
   height, and the lock-on's friendly case is not modelled (Coney's lock never takes a friend). The arc is drawn ([Graphics](graphics.md#throw-arc)).
 - **Wear and breaks in flight** ([above](#throws); `world_objects::LooseObjects`, `world_objects::Props::breakFlying`,
-  the play mode's `flyingBreak`): a throw sets the flying object's body flag 1 and keeps its thrower. Each contact
-  with the level mesh first takes one hit (`WorldObject_TakeHit`, the second counter first) as the table above says:
-  an `overhead_weapon` or a `GUITAR` object on every contact, thrown or dropped; any other on a throw's first contact
-  only, the flag then cleared. The contact that leaves a counter at 0 breaks it: no bounce, the material pairs (its,
-  its) at 1.0 and (its, the surface's) at 0.5 / (n + 1), message 6 to the boxes its thrower stands in with the object
-  where its move left it, then its class's message 1: a `thrown_weapon` goes to the hit point with dust of radius 1.6
-  (a `dyn_beerbottle` adds 4-8 brown glass pieces) and is removed at the next step; an `overhead_weapon` breaks from
-  1 m along the unit contact vector without its own pair, its pieces launched along that vector; a lifted cash
-  register leaves its `dyn_cashreg_c` launched along the contact normal. The counters an object wore stay with it
-  between flights (a register spends one per throw). Stand-ins: the flight meets the level mesh only (no body, so no
-  human or car contact); the glass pieces are shards that do not fly, and the other models' rubble, glass and bursts
-  are not made; the pairs' fallbacks (116, then 5) and `CHAIR`'s 0.1 straight down are not built; another class's
-  message 1 is not built, so such an object lies where it broke; the impact count `n` is counted per flight; and a
-  held object's wear and the test against a world object already spent are not built.
+  the play mode's `flyingBreak`): a throw sets the flying object's body flag 1 and keeps its thrower. Each contact with
+  the level mesh first takes one hit (`WorldObject_TakeHit`, the second counter first) as the table above says: an
+  `overhead_weapon` or a `GUITAR` object on every contact, thrown or dropped; any other on a throw's first contact only,
+  the flag then cleared when it names a last holder, and never against a glass pane (`world_objects::contactWear`, the
+  one port of `0x003932c8`, decides it for the loose and the held objects alike). The contact that leaves a counter at 0
+  breaks it: no bounce, the material pairs (its, its) at 1.0 and (its, the surface's) at 0.5 / (n + 1), message 6 to the
+  boxes its thrower stands in with the object where its move left it, then its class's message 1: a `thrown_weapon` goes
+  to the hit point with dust of radius 1.6 (a `dyn_beerbottle` adds 4-8 brown glass pieces) and is removed at the next
+  step; an `overhead_weapon` breaks from 1 m along the unit contact vector without its own pair, its pieces launched
+  along that vector; a lifted cash register leaves its `dyn_cashreg_c` launched along the contact normal. The counters
+  an object wore stay with it between flights (a register spends one per throw). Stand-ins: the flight meets the level
+  mesh only (no body, so no human or car contact); the glass pieces are shards that do not fly, and the other models'
+  rubble, glass and bursts are not made; the pairs' fallbacks (116, then 5) and `CHAIR`'s 0.1 straight down are not
+  built; another class's message 1 is not built, so such an object lies where it broke; the impact count `n` is counted
+  per flight; and glass panes are met as part of the level's collision mesh, so the glass-pane test never passes in play
+  yet.
 - **Impact sounds and the pieces' flight** ([Sound events](sound-events.md#objects),
   [Script types: `fade_object`](script-types.md#fade-object); the play mode's `impactSound`): every loose object's
   level contact that does not break it plays its material against the surface's at 1 / (n + 1), for its first three

@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <iterator>
 
+#include "world_objects/melee_weapons.h"
 #include "world_objects/props.h"
 
 // Research: docs/research/physics.md#settle, docs/research/physics.md#movers, docs/research/objects.md#throws,
@@ -342,14 +343,21 @@ void LooseObjects::contact(LooseObject& object, anim::Vec3 point, const RayConta
     const float reach = object.shape.reach(object.rotation, anim::scale(n, -1.0F));
     const anim::Vec3 centre = anim::add(point, anim::scale(n, reach + kBackOff));
     object.position = anim::subtract(centre, turnBy(object.rotation, object.shape.centre));
-    // The wear first (OverheadWeapon_ContactDamage): an overhead_weapon or a guitar on every contact, any other object
-    // on a throw's first, its body flag 1 then going, so it wears once per throw; a flying object's second counter
-    // goes first.
-    // @orig 0x003932c8 OverheadWeapon_ContactDamage (unknown)
-    if (object.thrown || object.wearsAlways) {
+    // The wear first, as contactWear() decides it for a loose object: the other side a glass pane, a human or none
+    // (the level mesh), its body flag 1 and its last holder (+0x11c, the thrower) given; a flying object's second
+    // counter goes first. wearsAlways stands for both of the class and material tests, which contactWear() joins.
+    const ContactWear wear = contactWear(ContactWearInput{.overheadWeapon = object.wearsAlways,
+                                                          .otherGlassPane = contact.glassPane,
+                                                          .throwFlag = object.thrown,
+                                                          .lastHolder = object.thrower != 0,
+                                                          .otherHuman = contact.human != 0,
+                                                          .otherNone = !contact.body});
+    if (wear.wears) {
         takeHit(object.counter, object.secondCounter, -1, false, true);
     }
-    object.thrown = false;
+    if (wear.clearsThrowFlag) {
+        object.thrown = false;
+    }
     // A counter at 0 breaks it (WorldObject_Break): no bounce, its velocity and spin zero.
     if (object.counter == 0 || object.secondCounter == 0) {
         object.broken = true;
