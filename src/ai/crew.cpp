@@ -10,17 +10,22 @@
 
 #include "ai/attack_kinds.h"
 #include "ai/brain.h"
+#include "ai/brain_events.h"
 #include "ai/engage_goals.h"
 #include "ai/fight_goal.h"
 #include "ai/formations.h"
 #include "ai/gangs.h"
 #include "ai/move_action.h"
 #include "ai/move_to_human_action.h"
+#include "ai/reaction_goals.h"
 #include "ai/route_planner.h"
 #include "ai/script_services.h"
+#include "ai/swap_prompt.h"
 #include "ai/targeting.h"
+#include "ai/taunt_action.h"
 #include "ai/threats.h"
 #include "ai/turn_action.h"
+#include "core/game_random.h"
 #include "human/locomotion.h"
 
 namespace coney::ai {
@@ -36,6 +41,16 @@ constexpr int kFollowSlots = 9;
 constexpr int kEventRegoal = 19;
 constexpr int kEventGoalsAgain = 22;
 constexpr int kRegoalMode = 1;
+// The follow tactic's answer to violence (0x00311250): a busy man within the member's far melee range + this, metres;
+// a taunt when the draw of Random_Int(100) (0 to 100) is under this; the taunt's kind and line, over a man down and
+// not wounded or else.
+constexpr float kViolenceLookExtra = 2.0F;
+constexpr int kViolenceDraw = 100;
+constexpr int kViolenceTauntPercent = 10;
+constexpr int kDownedTauntKind = 8;
+constexpr int kDownedTauntLine = 0xc2;
+constexpr int kViolenceTauntKind = 3;
+constexpr int kViolenceTauntLine = 0x10;
 // The follow goal's mode: 3 turns to the leader's heading.
 constexpr int kModeLeaderHeading = 3;
 constexpr int kTacticMode = 3;
@@ -377,6 +392,12 @@ void WarriorFollowTactic::start(Gang& gang) {
 int WarriorFollowTactic::update(Gang& gang) { return gang.leader() == nullptr ? 1 : 0; }
 
 bool WarriorFollowTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
+    // Violence heard of (a help call naming its victim): the tactic's own answer, and taken, so the member's handler
+    // never sides in the fight; with no victim the original passes it on.
+    if (event.id == kEventViolence && event.victim != nullptr) {
+        onViolence(gang, member, event);
+        return true;
+    }
     if (event.id == kEventRegoal && member.handle() != m_chief && member.goalCount() > 0 && canAct(member)) {
         follow(member, kRegoalMode);
         return true;
@@ -386,6 +407,46 @@ bool WarriorFollowTactic::event(Gang& gang, Brain& member, const BrainEvent& eve
         return true;
     }
     return false;
+}
+
+void WarriorFollowTactic::onViolence(Gang& gang, Brain& member, const BrainEvent& event) {
+    // 1. Only a member free to look: no attacker, not busy, his actions not blocked. **Coney stand-in** (#677): the
+    // original also needs him not saying a line (his human's +0x178 alive), which Coney's AI cannot read.
+    if (!member.attackSlots().empty() || humanBusy(member.human()) || actionsBlocked(member.human())) {
+        return;
+    }
+    // 2. Only a fight a player is in as its aggressor, and the side the member picks in it.
+    if (event.other == nullptr || event.other->type() != BrainType::Player) {
+        return;
+    }
+    Brain* side = pickSideInFight(member, event);
+    if (side == nullptr) {
+        return;
+    }
+    // 3. That man blocked or busy, within the member's far melee range + 2 m in 3D (squared, as Vec_DistSq).
+    if (!actionsBlocked(side->human()) && !humanBusy(side->human())) {
+        return;
+    }
+    const anim::Vec3 offset = anim::subtract(side->human().position(), member.human().position());
+    const float reach = member.meleeFar() + kViolenceLookExtra;
+    if (anim::dot(offset, offset) > reach * reach) {
+        return;
+    }
+    // 4. He looks at him for 3 s. **Coney stand-in** (#1009): Coney has no head look (Brain_LookAtTarget).
+    // 5. On a draw under 10 (the tactics' stream), a free gesture slot and a queue that clears: a turn to him, then
+    // the taunt, kind 8 with line 0xc2 over a man down and not wounded, else kind 3 with line 0x10.
+    if (gang.owner().gameRandom().range(RandomStream::Tactics, 0, kViolenceDraw) >= kViolenceTauntPercent ||
+        !m_services->mayGesture(member)) {
+        return;
+    }
+    member.clearActions();
+    if (member.actionCount() >= 1) {
+        return;
+    }
+    member.queueAction(TurnAction::toPoint(side->human().position()));
+    const bool downed = side->human().downOrDead() && !side->human().script().wounded;
+    member.queueAction(std::make_unique<TauntAction>(downed ? kDownedTauntKind : kViolenceTauntKind,
+                                                     downed ? kDownedTauntLine : kViolenceTauntLine));
 }
 
 // ---- FollowAndAttackGoal ----

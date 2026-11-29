@@ -167,8 +167,10 @@ class FollowFormationGoal final : public Goal {
 /// WarriorFollowTactic (command 0, type `0x12`, vtable `0x005438c0`): the chief's formation takes nine slots and every
 /// member that is not the chief, not a player and not down is flushed and given `GoalFollowPlayer(9 m, chief, 3)`. It
 /// never ends by itself; event 19 for a member with a goal gives it the follow goal again (mode 1), event 22 with
-/// argument 1 gives every member its goal again. **Coney stand-ins**: the second player's defenders, the idle clips of
-/// anim group 604, the formation reshuffle every 8 s, banter and the warning and taunt lines are not built.
+/// argument 1 gives every member its goal again, and violence a member hears of (event 20, a help call) is the tactic's
+/// to answer, so he never joins the fight (docs/research/ai-gangs.md#warrior-follow). **Coney stand-ins**: the second
+/// player's defenders, the idle clips of anim group 604, the formation reshuffle every 8 s, banter and the warning and
+/// idle lines are not built.
 /// @orig 0x00310e00 WarriorFollowTactic_Create (unknown)
 /// @orig 0x00310f38 WarriorFollowTactic_GiveGoals (unknown)
 class WarriorFollowTactic final : public Tactic {
@@ -181,8 +183,12 @@ class WarriorFollowTactic final : public Tactic {
     /// Done (1) when the gang has no leader; otherwise 0.
     /// @orig 0x00311638 WarriorFollowTactic_Process (unknown)
     [[nodiscard]] int update(Gang& gang) override;
-    /// Events 19 and 22 (above).
-    /// @orig 0x00311928 WarriorFollowTactic_Event (unknown)
+    /// Events 19, 20 and 22 (above). Event 20 with a victim is always taken (onViolence()), so the member's own handler
+    /// never sides in the fight. **Coney stand-ins** (#677): event 19 asks that the member has a goal and may act
+    /// (canAct), where the original asks that the event's human is an AI member of this gang other than the leader;
+    /// 19 and 22 are taken where the original passes them on, which nothing after the tactic answers. **Not ported**
+    /// (#677): event 11 seen by a Warrior, the new enemy's gang's warning line (`Gang_SayWarnLine`).
+    /// @orig 0x00311928 WarriorFollowTactic_OnEvent (unknown)
     bool event(Gang& gang, Brain& member, const BrainEvent& event) override;
 
     /// The chief's handle.
@@ -192,6 +198,10 @@ class WarriorFollowTactic final : public Tactic {
     // Gives `member` the follow goal in `mode` above his goal base (Brain::pushTacticGoal(),
     // `WarriorFollowTactic_GiveGoals` `0x00310f38`).
     void follow(Brain& member, int mode);
+    // The answer to violence `member` hears of (event 20): a free member near a busy man whom a player fights, on the
+    // side he picks, may turn to him and taunt; nothing else, never a fight.
+    // @orig 0x00311250 WarriorFollowTactic_OnViolence (unknown)
+    void onViolence(Gang& gang, Brain& member, const BrainEvent& event);
 
     double m_chief;
     ScriptServices* m_services;
@@ -309,8 +319,10 @@ class HoldPositionGoal final : public Goal {
 /// to a heading spread round the chief's (360° / (members − 1) apart), after 0-1 s with enemies about, else 2-4 s.
 /// It never ends by itself; events 17 (with no other human), 19 and 22 (with argument 1) give that member his hold
 /// again. Its type is below `0x12`, so the members keep their own goals (Tactic::keepsOwnGoals()). **Coney
-/// stand-ins**: the answering line (`0x85`) and event 20's look at a fighter and taunt are not built; "enemies about"
-/// is read as any member having a fightable enemy.
+/// stand-ins**: the answering line (`0x85`) is not built; "enemies about" is read as any member having a fightable
+/// enemy. **Not ported** (#677): event 20 is not taken, where `HoldTactic_OnEvent` (`0x00313d18`) takes it (its look
+/// at a fighter and taunt, `HoldTactic_OnViolence` `0x00313a00`), so a holding Warrior's own handler may side in a
+/// fight he hears of, as the follow tactic's members no longer do; and event 11's warning line.
 /// @orig 0x00313400 WarriorHoldTactic_Create (unknown)
 /// @orig 0x00313508 HoldTactic_GiveGoals (unknown)
 /// @orig 0x00313718 HoldTactic_GiveMemberGoal (unknown)
