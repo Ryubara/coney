@@ -2244,7 +2244,7 @@ issue = 1584
 [[function.gaps]]
 what = "the rain splashes stepped at the start are not ported (the embers are, stepped with the litter and the fog in the level's effects)"
 relation = "not-ported"
-issue = 1585
+issue = 1740
 
 [[function.gaps]]
 what = "a human taken away fades out even when latched down: Coney never sets the down latch (Human_HasDownLatch)"
