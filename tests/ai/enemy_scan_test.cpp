@@ -498,6 +498,44 @@ TEST_CASE("with 16 or fewer found the list and the new-enemy events keep the gan
     CHECK(told == std::vector<Brain*>{&first, &second, &fourth});
 }
 
+TEST_CASE("a scanner a handler moves to another gang keeps the scan's enemies, and a human it deletes is not listed",
+          "[ai][scan]") {
+    // Expected: ai-fights.md#enemy-scan, confirmed (code): after the new-enemy events Brain_ScanEnemies 0x0028b358
+    // writes every scanned entry back into the list (lines 157-175 of its decompile), so a handler that empties the
+    // list meanwhile (Gang_AddMember 0x00166308, moving him to another gang, clears +0x164) leaves him the scan's
+    // enemies. A human a handler deleted is the one left off (Coney's brains are pointers; the original's handles go
+    // dead).
+    coney::test::AiScene scene;
+    Brain& guard = scene.add(Vec3{40.0F, 70.0F, 0.0F}, 180.0F); // faces -y
+    Brain& first = scene.add(Vec3{40.0F, 60.0F, 0.0F}, 0.0F);   // 10 m
+    Brain& second = scene.add(Vec3{40.3F, 66.0F, 0.0F}, 0.0F);  // 4 m
+    Brain& third = scene.add(Vec3{39.7F, 63.0F, 0.0F}, 0.0F);   // 7 m
+    auto& gangs = scene.brains.gangs();
+    const int guards = gangs.create(2, "Guards");
+    const int others = gangs.create(3, "Others");
+    const int turncoats = gangs.create(2, "Turncoats");
+    gangs.addMember(guards, guard);
+    for (Brain* member : {&first, &second, &third}) {
+        gangs.addMember(others, *member);
+    }
+    scene.run(1);
+    gangs.makeEnemies(guards, others);
+    guard.setServices(&scene.services);
+    // Told of the second, his handler moves him to the turncoats and deletes the first (told already).
+    const Brain* deleted = &first;
+    scene.services.onHumanEvent = [&](Brain& human, const coney::ai::BrainEvent& event) {
+        if (&human == &guard && event.id == coney::ai::kEventEnemyAdded && event.other == &second) {
+            gangs.addMember(turncoats, guard);
+            scene.brains.remove(first.human());
+        }
+    };
+    CHECK(scanEnemies(gangs, guard) == 3);
+    scene.services.onHumanEvent = nullptr;
+    CHECK(guard.gang() == gangs.find(turncoats));
+    CHECK(guard.enemies() == std::vector<Brain*>{&second, &third});
+    CHECK(std::ranges::find(guard.enemies(), deleted) == guard.enemies().end());
+}
+
 TEST_CASE("past 16 found with equal distances the scan lists what sorting every member it sees gives", "[ai][scan]") {
     // Expected: ai-code.md#library-sort and ai-fights.md#enemy-scan, confirmed (code): Brain_ScanEnemies 0x0028b358
     // lists every member it sees in the gangs' order, keyed by squared distance, and past 16 sorts the list with the

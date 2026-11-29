@@ -6,6 +6,7 @@
 // goals and gangs ask of the script system and play every clip for a set number of updates.
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -58,6 +59,9 @@ class KeepingServices final : public ai::ScriptServices {
     }
     bool humanEvent(ai::Brain& human, const ai::BrainEvent& event) override {
         humanEvents.emplace_back(&human, event);
+        if (onHumanEvent) {
+            onHumanEvent(human, event);
+        }
         return humanEventTaken;
     }
     void playScene(int scene, ai::Brain& /*human*/, std::string_view callback) override {
@@ -110,6 +114,7 @@ class KeepingServices final : public ai::ScriptServices {
     bool humanEventTaken = false;
     /// What enemySpotting() answers (`CfgSetEnemySpotting`).
     bool spotting = true;
+    std::function<void(ai::Brain&, const ai::BrainEvent&)> onHumanEvent; // a handler's own work, run after it is kept
     std::vector<std::pair<int, std::string>> scenes;
     bool sceneOver = false;
     std::vector<int> stopped;
