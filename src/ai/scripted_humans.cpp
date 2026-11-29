@@ -277,6 +277,16 @@ void ScriptedHumans::setArrested(double human, bool arrested) {
     });
 }
 
+void ScriptedHumans::releaseFromUncuff(double human) {
+    setArrested(human, false);
+    onBrain(human, [](Brain& brain) {
+        human::Human& freed = brain.human();
+        if (freed.script().knockedOut && freed.hasFlag(human::flag::kRevivable)) {
+            freed.revive();
+        }
+    });
+}
+
 void ScriptedHumans::countArrestHarmony(const Brain& brain) const {
     // Stats_AddHarmony(player, 0, 1) for a Warrior (brain type 3): the walk of the players' list credits the first
     // player whose brain's gang (+0x20c) is his, in that player's statistics, and stops. Coney stand-in: the players'

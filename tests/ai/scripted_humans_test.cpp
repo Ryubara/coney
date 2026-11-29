@@ -1052,6 +1052,88 @@ TEST_CASE("HuSetConscious(false) on a human knocked out by his health does nothi
     CHECK_FALSE(thug.knockedOut());
 }
 
+TEST_CASE("HuSetWounded on a human a script knocked out keeps his brain stopped through a step, until he is woken",
+          "[ai][scripted]") {
+    // Expected: characters-script.md#hu-wounded, confirmed (code): Human_StartWounded (0x0022fa78) clears state
+    // 0x40000 and calls Brain_OnKnockedOut (0x0028c3b0), which, the human no longer knocked out, skips
+    // Brain_ClearEnemies, the only step that writes the brain's enabled byte; nothing in the wound enables it again,
+    // so the brain the knock-out stopped stays stopped until Human_WakeUp(h, 0) (0x00230598)
+    Level level;
+    Brain& thug = level.add({44.0F, 40.0F, 0.0F});
+    level.call("HuSetConscious", {Value(thug.handle()), Value(0.0)});
+    REQUIRE(thug.knockedOut());
+    level.call("HuSetWounded", {Value(thug.handle()), Value(1.0)});
+    CHECK_FALSE(thug.human().script().knockedOut);
+    CHECK(thug.human().script().wounded);
+    level.scene.run(1);
+    CHECK(thug.knockedOut());
+    level.call("HuSetConscious", {Value(thug.handle()), Value(1.0)});
+    CHECK_FALSE(thug.knockedOut());
+}
+
+TEST_CASE("HuSetWounded on a human knocked out by his health keeps his brain stopped with his health back",
+          "[ai][scripted]") {
+    // Expected: characters-script.md#hu-wounded, confirmed (code): the wound leaves the brain's enabled byte as the
+    // knock-out left it (Brain_OnKnockedOut 0x0028c3b0 skips Brain_ClearEnemies), and its quarter of the health wakes
+    // no one: only Human_WakeUp(h, 0) (0x00230598) enables the brain, and Human_Heal (0x0022eb40) and the rise's end
+    // (Human_EndDownState 0x0025e250) call it only for a human holding state 0x40000, which the wound cleared
+    Level level;
+    Brain& thug = level.add({44.0F, 40.0F, 0.0F});
+    thug.human().fighter().health().set(0);
+    level.scene.run(1);
+    REQUIRE(thug.knockedOut());
+    level.call("HuSetWounded", {Value(thug.handle()), Value(1.0)});
+    REQUIRE(thug.human().fighter().health().value() > 0);
+    level.scene.run(1);
+    CHECK(thug.knockedOut());
+}
+
+TEST_CASE("HuSetWounded on a human up drops his target and keeps his enemies and his brain running", "[ai][scripted]") {
+    // Expected: characters-script.md#hu-wounded, confirmed (code): Human_StartWounded (0x0022fa78) ends with
+    // Brain_OnKnockedOut(brain, 0) (0x0028c3b0): the goals and actions cleared and the target dropped
+    // (Human_DropTarget); the enemies are cleared and the brain stopped (Brain_ClearEnemies) only for a human knocked
+    // out, which the wound has just ended
+    Level level;
+    Brain& thug = level.add({44.0F, 40.0F, 0.0F});
+    thug.addEnemy(level.scene.player());
+    thug.setTarget(&level.scene.player());
+    level.call("HuSetWounded", {Value(thug.handle()), Value(1.0)});
+    CHECK(thug.target() == nullptr);
+    CHECK(thug.enemies().size() == 1);
+    CHECK_FALSE(thug.knockedOut());
+}
+
+TEST_CASE("An uncuff's release of a revivable human a script knocked out wakes his brain at once", "[ai][scripted]") {
+    // Expected: crimes.md#uncuffing, confirmed (code): Uncuff_MashSuccess (0x002606e8) unarrests the cuffed human and,
+    // knocked out and revivable (body flag 0x4), heals him (Human_Heal(h, 0), 0x0022eb40), whose Human_WakeUp(h, 0)
+    // (0x00230598) enables his brain there and then (Brain_EnableAndResume)
+    Level level;
+    Brain& thug = level.add({44.0F, 40.0F, 0.0F});
+    thug.human().setFlag(flag::kRevivable, true);
+    level.call("HuSetConscious", {Value(thug.handle()), Value(0.0)});
+    level.call("HuSetArrested", {Value(thug.handle()), Value(1.0)});
+    REQUIRE(thug.knockedOut());
+    level.scripted->humanHost().releaseFromUncuff(thug.handle());
+    CHECK_FALSE(thug.human().script().arrested);
+    CHECK_FALSE(thug.human().script().knockedOut);
+    CHECK_FALSE(thug.knockedOut());
+}
+
+TEST_CASE("An uncuff's release of a revivable human knocked out heals him by half his maximum, not in full",
+          "[ai][scripted]") {
+    // Expected: crimes.md#uncuffing, confirmed (code): Uncuff_MashSuccess (0x002606e8) calls Human_Heal with 0
+    // (0x0022eb40), which adds half the maximum to the health, capped, where 1 fills it
+    Level level;
+    Brain& thug = level.add({44.0F, 40.0F, 0.0F});
+    thug.human().setFlag(flag::kRevivable, true);
+    const int maximum = thug.human().fighter().health().maximum();
+    thug.human().fighter().health().set(10);
+    level.call("HuSetConscious", {Value(thug.handle()), Value(0.0)});
+    level.call("HuSetArrested", {Value(thug.handle()), Value(1.0)});
+    level.scripted->humanHost().releaseFromUncuff(thug.handle());
+    CHECK(thug.human().fighter().health().value() == 10 + (maximum >> 1));
+}
+
 TEST_CASE("HuTeleportNearHuman leaves a human already within 3.6 m of the other where he is", "[ai][scripted]") {
     // Expected: characters-script.md#teleport-near, confirmed (code): Human_TeleportNear (0x0023b138) returns when the
     // two humans' squared distance in plan is below 12.96

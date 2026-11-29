@@ -75,6 +75,11 @@ class ScriptedHumans final : public script::HumanBindingHost {
     /// @orig 0x0022ef58 Human_Unarrest (unknown)
     /// @orig 0x0028c5d8 Brain_OnArrested (unknown)
     void setArrested(double human, bool arrested) override;
+    /// The cuffed human's release when an uncuff's mash succeeds (docs/research/crimes.md#uncuffing): freed
+    /// (setArrested() false) and, knocked out and revivable, healed by half (`Human_Heal(h, 0)`, Human::heal(bool)),
+    /// his brain woken there and then, as that heal's `Human_WakeUp(h, 0)` enables it.
+    /// @orig 0x002606e8 Uncuff_MashSuccess (unknown)
+    void releaseFromUncuff(double human);
     /// What the game does with an arrest or a release beyond the human and its brain (the kind-0 record, the
     /// `arrested` line): called with the brain and whether it is now arrested.
     using ArrestHook = std::function<void(Brain& brain, bool arrested)>;
