@@ -299,6 +299,7 @@ add_library(coney_core STATIC
     world_objects/level_objects.cpp
     world_objects/lock_pick.cpp
     world_objects/loose_objects.cpp
+    world_objects/melee_weapons.cpp
     world_objects/object_bodies.cpp
     world_objects/nav_links.cpp
     world_objects/object_list.cpp

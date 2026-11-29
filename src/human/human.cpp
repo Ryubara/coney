@@ -1299,6 +1299,8 @@ void Human::letGoOfHeld(bool thrown) {
     m_fighter.setHoldingObject(false);
 }
 
+void Human::heldBroken() {}
+
 // @orig 0x00278018 Tag_StartSprayClips (unknown)
 void Human::turnOverClip(std::uint32_t clip, anim::Vec3 point, float share) {
     const anim::AnimClip* found = m_animator.clip(clip);

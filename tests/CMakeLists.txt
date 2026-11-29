@@ -235,6 +235,7 @@ add_executable(coney_tests
     platform/disc_level99_change_character_test.cpp
     platform/disc_scene_option_test.cpp
     platform/disc_bat_cross_test.cpp
+    platform/disc_held_break_test.cpp
     platform/disc_spray_paint_test.cpp
     platform/disc_spawner_money_test.cpp
     platform/disc_level87_drop_test.cpp
@@ -405,6 +406,7 @@ add_executable(coney_tests
     world_objects/object_breaks_test.cpp
     world_objects/lock_pick_test.cpp
     world_objects/loose_objects_test.cpp
+    world_objects/melee_weapons_test.cpp
     world_objects/object_bodies_test.cpp
     world_objects/nav_links_test.cpp
     world_objects/object_list_test.cpp
@@ -470,6 +472,7 @@ target_sources(coney_tests PRIVATE
     human/flight_test.cpp
     human/hiding_test.cpp
     human/move_styles_test.cpp
+    human/held_broken_test.cpp
     human/body_test.cpp
     human/climb_test.cpp
     human/combat_test.cpp
