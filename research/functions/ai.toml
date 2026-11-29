@@ -4567,11 +4567,6 @@ relation = "stand-in"
 issue = 509
 
 [[function.gaps]]
-what = "the busy target (the near range) is one not standing, not one whose actions are blocked or Human_IsBusy"
-relation = "stand-in"
-issue = 677
-
-[[function.gaps]]
 what = "the turn boost (+0x26) each update and the field of view (2 pi in fight mode, 110 degrees out of it); the target cleared out of fight mode"
 relation = "not-ported"
 issue = 509
@@ -6340,7 +6335,7 @@ coney = "src/ai/crew.h:WarriorFollowTactic::event"
 status = "compared"
 
 [[function.gaps]]
-what = "only event 20 needs the event's human (+0x24); 19 asks that the member has a goal and may act, not that he is an AI member of the gang but the leader"
+what = "only event 20 needs the event's human (+0x24); 19 and 22 act on the member the gang hands the tactic"
 relation = "stand-in"
 issue = 677
 
