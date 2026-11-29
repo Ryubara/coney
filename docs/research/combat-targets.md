@@ -356,8 +356,8 @@ Read in Ghidra: confirmed (code) where no other level is given.
      (`0x0027d2e0`, `+0x08` clear) with no test of state `0x200000`. A hidden player runs this update too
      (`Player_UpdateActionsHidden`, `0x0027e040`, calls `Player_UpdateStanceOrIdle` first), so one who creeps within
      2 m of a threat has him as the target **before any L1**, in no stance and with no lock, since step 3 is skipped
-     (confirmed (code) at `0x0027ce90`; issue #356's "no target until L1" was wrong). L1 then keeps him without the
-     lock ([The stealth kill](stealth.md#stealth-kill)).
+     (confirmed (code) at `0x0027ce90`). L1 then keeps him without the lock ([The stealth
+     kill](stealth.md#stealth-kill)).
   5. **It ends** once that window has run out, `+0x08` is clear and he is neither locked nor in state `0x8` with
      `0x200000` (`0x00227cd8`): the target is dropped; a stance in the lock-on or the free movement state is left
      through `0x002801e8` (a state code `0xe` → 7). Then, outside state `0x200000`, the nearest human on the brain's

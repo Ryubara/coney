@@ -2088,8 +2088,8 @@ Fixes, in the order to take them (each one implementer unit):
    down](crimes.md#down-drop)). Chapter 3's two early Destroyers get $5 each (`EDConstructor`, `HuSetMoney`), the
    price of a can ([GoalDealer](ai-scripting.md#dealer)), so beating them is the chapter's first paint (inferred from
    the script); `repo:tests/platform/disc_level87_drop_test.cpp` beats both, takes their money and buys a can.
-5. **A hidden player enters the fight stance.** Done: pull request #982 ported the stance update and L1's handlers, and
-   issue #356 added the test. The original's stance starts only when the state word lacks
+5. **A hidden player enters the fight stance.** Done: Coney's stance update and L1's handlers are ports of the
+   original's, and the test below guards them. The original's stance starts only when the state word lacks
    `0x200000`, the hidden state ([Fight stance](combat-targets.md#fight-stance), step 3, `0x0027ce90`, confirmed
    (code)), and L1 while hidden picks a target without the lock ([The stealth kill](stealth.md#stealth-kill)). Coney's
    stance once ignored the hidden state, so creeping up on a scout put the player in the fight walk (the run above is
