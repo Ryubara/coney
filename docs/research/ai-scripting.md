@@ -724,16 +724,17 @@ flash and weapons sellers on difficulty 2 and up. Chapter 2's first spray seller
 
 **Coney status and fix** (`repo:src/ai/dealer_goal.*`, `repo:src/ai/brain_events.cpp`; checked 2026-10-11):
 
-- Coney has no `DealerBrain_OnHit`: a dealer's event 1 and `0x10` go to the shared handler, which makes the dealer
-  gang and the player's gang enemies and calls for help. Nothing flees, fights or pulls a knife; `GoalDealer` is never
-  told and keeps selling.
+- Coney's dealer handler (`dealerEvent`, `repo:src/ai/civilian_events.h`, since task 1749) takes `0xb` and `0x14` and
+  sends event 1 and `0x10` to its `DealerBrain_OnHit`: the Warrior test, the 30 m help call and the `+0x200` count, so
+  the dealer gang is no longer made the attacker's enemy. The flight or fight is not built: nothing flees, fights or
+  pulls a knife; `GoalDealer` is never told and keeps selling (item 15 below).
 - **Item 7 (every seller stops):** Coney's wary scan (`nearestEnemy`, `kWaryDistance` 16) reads 16 as metres and tests
   gang **enemies**. After one hit the shared handler makes the whole dealer gang the player's enemy, so every seller
   with the player within 16 m pushes a wary Spectate goal every 2 s and stops offering. Fix: as the original, the
   nearest other gang with a member under attack, that member within 4 m of the dealer (16 squared), the dealer
   within 4 m of home, the member's attacker list non-empty and in sight.
-- **Item 15 (the knife):** add a dealer type handler with `DealerBrain_OnHit` as above (the Warrior and throw tests,
-  the 30 m help call, `CanReactToHit`, the gang-soldier attacker exception, state 5, the roll), the `DealerReaction`
+- **Item 15 (the knife):** to the dealer handler's `DealerBrain_OnHit` (built but for the throw test) add
+  `CanReactToHit`, the gang-soldier attacker exception, state 5 and the roll, the `DealerReaction`
   goal (type `0x81`: the wait, the back-off to 2-4 m, the switchblade or the exit flag), `Brain_Fight` for 15000 ms
   with threat response 2, and `GoalDealer`'s state 5 run to the activity-8 flag once the fight is over.
 - Keep the dealer handler dropping events `0xb` and `0x14`.

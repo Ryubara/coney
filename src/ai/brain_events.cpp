@@ -9,6 +9,7 @@
 
 #include "ai/attack_kinds.h"
 #include "ai/brain.h"
+#include "ai/civilian_events.h"
 #include "ai/gangs.h"
 #include "ai/move_action.h"
 #include "ai/reaction_goals.h"
@@ -291,6 +292,21 @@ bool answerEvent(Brain& brain, const BrainEvent& event) {
         break;
     case BrainType::Player:
         if (playerEvent(event)) {
+            return true;
+        }
+        break;
+    case BrainType::Civilian:
+        if (civilianEvent(brain, event)) {
+            return true;
+        }
+        break;
+    case BrainType::Dealer:
+        if (dealerEvent(brain, event)) {
+            return true;
+        }
+        break;
+    case BrainType::CivilianDi:
+        if (shopkeeperEvent(brain, event)) {
             return true;
         }
         break;
