@@ -1182,7 +1182,9 @@ the field of view (brain `+0x12c`) becomes 2π, and with no actions queued:
    mode below, from leaving the stance (the field of view stays 2π).
 2. It enters the fight stance (`0x0022fe80`). The range is the far melee range (brain `+0x140`), or the near one
    (`+0x13c`) when the target's actions are blocked or he is busy.
-3. **Beyond the range** it only **turns** to the target (`TurnToPointAction` `0x002fe000`, at the human's max turn).
+3. The distance is measured in **3D**: the squared distance of the two humans (`Vec_DistSq` at `0x002deb68`) against
+   the range squared, so a target on stairs or a ledge counts his height. **At or beyond the range** it only **turns**
+   to the target (`TurnToPointAction` `0x002fe000`, at the human's max turn).
    **Within the range** it queues `MoveToHumanAction` (`MoveMelee`, [Move-to-human](ai-moving.md#move-melee)) on him
    with the band range + 0.5 m to range + 1.0 m and a 3 s limit: since he is already inside the band's near edge, it
    **backs off**, walking (gait 2), to keep that distance.

@@ -62,6 +62,12 @@ bool canWalkStraightTo(const Brain& brain, const Brain& other) {
     return planner == nullptr || planner->lineClear(brain.human().position(), other.human().position());
 }
 
+// The squared distance between the two brains' humans in 3D (x, y and z), as the original's Vec_DistSq measures it.
+float distanceSquared(const Brain& brain, const Brain& other) {
+    const anim::Vec3 offset = anim::subtract(other.human().position(), brain.human().position());
+    return anim::dot(offset, offset);
+}
+
 // Whether `brain` has any attacker (brain `+0x1a4`).
 bool attacked(const Brain& brain) { return !brain.attackSlots().empty(); }
 
@@ -189,11 +195,12 @@ void FollowPlayerGoal::fight(Brain& brain, Brain& leader) {
     }
     // In the fight stance (Brain::setFightStance()), so the band move's walk strafes while he faces the target. The
     // range: the far melee range, the near one when the target is busy. **Coney stand-in**: "busy" is not standing,
-    // for his actions blocked or `Human_IsBusy`. Within it, it backs off with the band-keeping move (he is inside its
-    // near edge); at or beyond it, it only turns to him (`0x002deb74`).
+    // for his actions blocked or `Human_IsBusy`. Within it in 3D (the squared distance against the range squared,
+    // `0x002deb68`), it backs off with the band-keeping move (he is inside its near edge); at or beyond it, it only
+    // turns to him (`0x002deb74`).
     brain.setFightStance(true);
     const float range = target->human().state() == human::TargetState::Standing ? brain.meleeFar() : brain.meleeNear();
-    if (brain.distanceTo(*target) < range) {
+    if (distanceSquared(brain, *target) < range * range) {
         brain.queueAction(
             std::make_unique<MoveToHumanAction>(kCrewMoveMs, range + kCrewBackOffNear, range + kCrewBackOffFar));
     } else {
@@ -213,11 +220,12 @@ GoalStatus FollowPlayerGoal::process(Brain& brain) {
             brain.setMoveFailure(MoveFailure::None);
         }
     }
-    // 2. It stands while the leader is near and in a straight line; otherwise, unless it is waiting, it follows.
+    // 2. It stands while the leader is near in 3D (the squared distance against the stand distance squared, so a
+    // leader up or down a level counts his height) and in a straight line; otherwise, unless it is waiting, it follows.
     // **Coney stand-in**: the stand test leaves out the match of the two brains' `+0x2d5`.
     const bool fighting = fightMode(brain);
     const float reach = fighting ? kCrewFightFollowDistance : m_distance;
-    const bool stands = brain.distanceTo(*leader) <= reach && canWalkStraightTo(brain, *leader);
+    const bool stands = distanceSquared(brain, *leader) <= reach * reach && canWalkStraightTo(brain, *leader);
     if (!stands && m_failWait == 0 && brain.pushGoal(std::make_unique<FollowFormationGoal>(kCrewSlotReach))) {
         return GoalStatus::Again;
     }

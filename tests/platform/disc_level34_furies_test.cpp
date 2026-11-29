@@ -274,7 +274,13 @@ TEST_CASE("the disc's level34 checkpoint 5: the AI Warriors hold their ground at
     REQUIRE(crew.size() == 2);
 
     // Until the first hit on anyone of the gang: the farthest each walks from his spot, the fastest gait, and whether
-    // the follow goal stays his top goal.
+    // the follow goal stays his top goal. Why this window and these bounds: the 2.96 m, 4.68 m and gait 2 of item 16
+    // are the original's most up to the first hit on a Warrior (+392), so they hold for any window that ends sooner.
+    // Up to its first hit on the player (+299) the original's Warriors only stood and turned, because no Fury had come
+    // within their melee range yet; when Coney's Furies come that close, and who is hit first, depends on the Furies'
+    // own AI and its draws (see the test above), so a gait-0 bound to the player's hit would pass or fail by luck. The
+    // rule that holds whatever the Furies do is the one checked: no Warrior leaves the follow goal, goes above a walk
+    // (the back-off) or strays past the original's farthest, with 5 m for the 4.68 m.
     const std::vector<int> start = healthOf(*play, handles);
     std::vector<float> farthest(crew.size(), 0.0F);
     coney::human::Gait fastest = coney::human::Gait::Standing;

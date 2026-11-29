@@ -78,15 +78,18 @@ inline constexpr float kCrewBackOffNear = 0.5F;
 inline constexpr float kCrewBackOffFar = 1.0F;
 
 /// `GoalFollowPlayer(distance, leader, mode)` (type `0x32`, vtable `0x00541d70`): keeps to the leader's formation.
-/// After a failed walk it waits kCrewFailWait updates. It stands while the leader is within `distance` (10 m in fight
-/// mode) and it can walk to him in a straight line; otherwise it pushes FollowFormationGoal. Then, in fight mode (a
-/// member of its gang has attackers and it is someone's enemy) it keeps a target, else takes the nearest attacker of
-/// the gang within 20 m or the leader's target, takes the fight stance, and at or beyond the far melee range turns to
-/// it, within it backs off with the band-keeping move to range + 0.5 m to range + 1 m (3 s); it never attacks or
-/// closes in. Out of it, it leaves the stance and, in mode 3, turns to the leader's heading when more than 60° off it
-/// every 2-4 s. **Coney stand-ins**: the `+0x2d5` match of the stand test, the trains' part of the straight line, the
-/// fight stance left on taking up again, the 2π field of view, fetching pick-ups and the idle actions are not built;
-/// "someone's enemy" (`+0x152`, inferred) is read as any fightable brain holding it among its enemies.
+/// After a failed walk it waits kCrewFailWait updates. It stands while the leader is within `distance` in 3D (10 m in
+/// fight mode) and it can walk to him in a straight line; otherwise it pushes FollowFormationGoal. Then, in fight mode
+/// (a member of its gang has attackers and it is someone's enemy) it keeps a target, else takes the nearest attacker
+/// of the gang within 20 m or the leader's target, takes the fight stance, and at or beyond the far melee range in 3D
+/// turns to it, within it backs off with the band-keeping move to range + 0.5 m to range + 1 m (3 s); it never attacks
+/// or closes in. Out of it, it leaves the stance and, in mode 3, turns to the leader's heading when more than 60° off
+/// it every 2-4 s. **Coney stand-ins**: the `+0x2d5` match of the stand test, the trains' part of the straight line,
+/// the fight stance left on taking up again, fetching pick-ups and the idle fidget are not built; "someone's enemy"
+/// (`+0x152`, inferred) is read as any fightable brain holding it among its enemies. **Not ported**: the 2π field of
+/// view in fight mode, and out of it the target cleared and the view set back to 110° (#509); the goal's turn boost
+/// (`+0x26`) set every update; modes 1 and 2 (a turn to a point one leader-facing ahead of or behind himself) and 4
+/// (a look at the leader's target), so a follower given mode 1 by event 19 does nothing in that step (#677).
 /// @orig 0x002de380 Goal_FollowPlayer (unknown)
 class FollowPlayerGoal final : public Goal {
   public:
