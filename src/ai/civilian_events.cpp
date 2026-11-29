@@ -301,8 +301,7 @@ bool civilianEvent(Brain& brain, const BrainEvent& event) {
         return true;
     case 7:
         // A theft seen within 15 m: the police call. Not built (#1749): GameState_CanReportCrime, the spawners and
-        // CallPolice; Coney sends no event 7.
-        return true;
+        // CallPolice; Coney sends no event 7, so it is taken with no work, as a new enemy (0xb) is.
     case kEventEnemyAdded:
         return true;
     case kEventAttackWarning:
@@ -314,7 +313,6 @@ bool civilianEvent(Brain& brain, const BrainEvent& event) {
     case 0x17:
         // A crime seen within 15 m of its object: Brain_OnCrimeSeen. stand-in: Coney's events carry no crime object,
         // so it is taken as beyond 15 m and goes on to the shared handler (Brain_OnCrimeSeen is #1749's).
-        return false;
     default:
         return false;
     }
