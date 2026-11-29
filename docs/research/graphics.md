@@ -1399,6 +1399,14 @@ occluders, colour helpers; inferred from position). Confirmed (code) at each add
 | `0x0017ae38` | `ColourTable_Init` | [GUI](gui.md#colour-table) | confirmed (code) |
 | `0x0017b1c0` | `Graphics_StaticInit` | calls `0x0017ae38`: not needed (compiler stub) | confirmed (code) |
 
+**The embers running**{#embers-runtime}: in level93's checkpoint 2, a few seconds after `InitFallingEmbers(player,
+80, 110)`, the object at `0x005971ac` held the player's position as its centre, the spreads 5 and 5 and the counts 2
+and 3; 149 of its 150 list entries were live but named only 137 records, and 13 records
+were in no entry, as `Embers_Update`'s retire predicts ([Particles](particles.md#embers)). Breakpoints at
+`Embers_Render`'s entry and its return (`0x0040f574`) showed resource instance 0's sprite count rise by 149, one per
+live entry; instance 0 is resident, a matrix batch (format 2) blended by source alpha (5 and 6).
+Centred 3 m above the player, the embers show as faint specks. Confirmed (runtime), run r-20261128-falling-embers.
+
 ### Models, render instances and world objects {#code-models}
 
 `Model.cpp` (the model base: a RenderWare clump with its stamp and heap, vtable `0x00538cc8`), the render-instance
@@ -1443,14 +1451,6 @@ changed, `+0x38` in the collision world.
 | `0x001812a8` | `ObjectModel_Destruct` | base destructor | confirmed (code) |
 | `0x001812d0`, `0x00181400` | `ResourceMgr_GetObjectModel`, `ResourceMgr_RequestObjectModel` | get / request, type 1 | confirmed (code) |
 | `0x001814f0` | `ResourceMgr_FreeObjectModel` | free, type 1 (`ObjectModel.cpp`) | confirmed (code) |
-
-**The embers running**{#embers-runtime}: in level93's checkpoint 2, a few seconds after `InitFallingEmbers(player,
-80, 110)`, the object at `0x005971ac` held the player's position as its centre, the spreads 5 and 5 and the counts 2
-and 3; 149 of its 150 list entries were live but named only 137 records (four three times, four twice), and 13 records
-were in no entry, as `Embers_Update`'s retire predicts ([Particles](particles.md#embers)). Breakpoints at
-`Embers_Render`'s entry and its return (`0x0040f574`) showed resource instance 0's sprite count rise by 149, one per
-live entry; instance 0 is resident, a matrix batch (format 2, flags `0x1000008a`) blended by source alpha (5 and 6).
-Centred 3 m above the player, the embers show as faint specks. Confirmed (runtime), run r-20261128-falling-embers.
 
 ### Sprite sheets, sprite batches and rain splashes {#code-sheets}
 

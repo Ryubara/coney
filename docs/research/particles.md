@@ -476,10 +476,16 @@ flashes are.
 **Falling embers** (`repo:src/effects/falling_embers.h`, a member of the level's effects, drawn by `PlayLevelEffects`
 after the fog) follow [Falling embers](#embers) to the draw: the pool of 150 with its list and its retire as the
 original's, the counts, square, opacities, shares, rectangles and lives drawn in the original's order from the game's
-table on the ambient stream, stepped at 30 Hz. **Coney's stand-ins**: only the embers draw from their ambient index,
-which starts at 0 when the level's effects are made; they step with the level's other effects after the characters'
-step rather than at its head; each is drawn as a camera-facing square 0.05 m across, as Coney's renderer draws every
-sprite, where the original draws a card fixed in the world.
+table on the ambient stream, stepped at 30 Hz. The pool of 150 stays as a ceiling
+([The original's fixed limits](../guides/conventions.md#original-limits)), because what a player sees inside the range
+depends on it: at the script's 80-110 a second, each living 60-90 updates, the embers would want about 190 records, so
+the pool is full in normal play (149 of 150 live in the run on [Graphics](graphics.md#embers-runtime)), and the cap
+sets how many show, which draws the stream makes and which records the retire loses. They step with the level's other
+effects after the characters' step rather than at its head, which changes nothing, as they read nothing of the
+characters. **Coney's stand-ins**: only the embers draw from their ambient index, which starts at 0 when the level's
+effects are made; each is drawn as a camera-facing square 0.05 m across, as Coney's renderer draws every sprite, where
+the original draws a card fixed in the world; with no sheet loaded the squares draw untextured, where the original
+skips the draw.
 
 **Light types** (`repo:src/effects/light_tasks.h`, lit by `GameplayMode` in the level's [light
 manager](lighting.md#record)) follow [How a light type lights](script-types.md#light-type-lights): a point light with
@@ -517,7 +523,10 @@ are dropped at once rather than at their next update, and their draws come from 
 - `glasstest`'s sprite and fall, and which types the objects' dust (`0x003c57d8`) and bursts (`0x003c6038`) make.
 - **The plane of an ember's card**{#q-embers-card}: how a matrix batch (format 2) lays its quad out, so which way the
   embers' cards face (inferred along y from `Embers_Render`'s identity matrix); Coney draws them facing the camera.
+  To answer: a GS dump in PCSX2 of a frame with the embers running, reading the four corners one ember's quad is
+  drawn with, or the format-2 branch of the resource instances' draw read in Ghidra.
 - **The embers' shared random stream**{#q-embers-stream}: the ambient stream (`0x006eb8a8`) is shared with the lights,
   the fog and smoke, the cars and some gameplay, so the embers' draws depend on theirs; Coney gives the embers an index
-  of their own, starting at 0 with the level's effects.
+  of their own, starting at 0 with the level's effects. To answer: list every caller that draws from `0x006eb8a8` in
+  Ghidra (its cross-references), then count in PCSX2 how far the index moves in level93 between two embers updates.
 - Which combat hits spawn which spark types (the blood is on [Combat: hit blood](combat-reactions.md#hit-blood)).

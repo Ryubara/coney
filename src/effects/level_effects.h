@@ -58,8 +58,8 @@ struct LevelEffects {
             fog.step(seconds, *viewer);
             litter.step(seconds, viewer->position, litterRay);
         }
-        // The embers step where the litter and the fog do in the original, at the head of the characters' step
-        // (Humans_Update), and need no camera.
+        // The embers step with the litter and the fog, as at the head of the original's characters' step
+        // (Humans_Update); here after that step, which changes nothing: they read nothing of the characters.
         embers.step(seconds);
         smoke.step(seconds, viewer);
         water.step();

@@ -41,7 +41,12 @@ struct Ember {
 /// spawn takes, and the last live record leaves the list for good.
 class FallingEmbers {
   public:
-    /// Records in the pool.
+    /// Records in the pool: the original's 150, kept as a ceiling (docs/guides/conventions.md#original-limits) because
+    /// what a player sees inside the range depends on it. At the script's rates (80-110 a second, 2-3 an update, each
+    /// living 60-90 updates) the embers would want about 190 records, so the pool is full in normal play (149 of 150
+    /// live in run r-20261128-falling-embers): the cap sets how many embers show, the spawns it stops leave the
+    /// stream's draws where the original's are, and the retire's lost records come out of it
+    /// (docs/research/particles.md#embers).
     static constexpr std::size_t kCapacity = 150;
     /// The spawn square's half-width round the centre, metres, along x and along y.
     static constexpr float kSpread = 5.0F;
