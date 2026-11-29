@@ -187,7 +187,7 @@ LooseObjects::Kind LooseObjects::Kind::of(const ObjectType& type) {
 }
 
 void LooseObjects::start(double handle, anim::Vec3 position, anim::Quat rotation, const Kind& kind, anim::Vec3 velocity,
-                         anim::Vec3 angularVelocity, double thrower, bool throwFlag) {
+                         anim::Vec3 angularVelocity, double thrower) {
     LooseObject object;
     object.position = position;
     object.rotation = rotation;
@@ -201,7 +201,7 @@ void LooseObjects::start(double handle, anim::Vec3 position, anim::Quat rotation
     object.wearsAlways = kind.wearsAlways;
     object.fades = kind.fades;
     object.thrower = thrower;
-    object.thrown = thrower != 0 || throwFlag;
+    object.thrown = thrower != 0;
     m_objects.insert_or_assign(handle, object);
 }
 

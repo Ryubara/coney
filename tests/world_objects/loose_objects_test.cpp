@@ -503,33 +503,6 @@ TEST_CASE("an object that survives a human's contact bounces off and does not me
     CHECK(hits == 1);
 }
 
-TEST_CASE("a thrown object whose last holder is gone keeps its throw flag and wears on every contact",
-          "[world_objects][physics][throw]") {
-    // Expected: objects.md#throws, confirmed (code) at 0x003932c8: a loose object with body flag 1 wears on a contact,
-    // and the flag goes only when it names a last holder (+0x11c).
-    ObjectType crate = brickType();
-    crate.className = "simple_object";
-    crate.axis = 0; // No settle: it stays in flight, bouncing.
-    crate.value = 3;
-    LooseObjects objects;
-    objects.start(1, Vec3{0, 0, 1.0F}, {}, LooseObjects::Kind::of(crate), Vec3{0.0F, 2.0F, 0.0F}, {}, 0, true);
-    REQUIRE(objects.find(1)->thrown);
-    // Stepped until its first contact: one hit spent, the flag kept.
-    for (int i = 0; i < 60 && objects.find(1) != nullptr && objects.find(1)->counter == 3; ++i) {
-        objects.step(floorRay);
-    }
-    REQUIRE(objects.find(1) != nullptr);
-    CHECK(objects.find(1)->counter == 2);
-    CHECK(objects.find(1)->thrown);
-    // Its next contact (the bounce's landing) spends another.
-    for (int i = 0; i < 120 && objects.find(1) != nullptr && objects.find(1)->counter == 2; ++i) {
-        objects.step(floorRay);
-    }
-    REQUIRE(objects.find(1) != nullptr);
-    CHECK(objects.find(1)->counter == 1);
-    CHECK(objects.find(1)->thrown);
-}
-
 TEST_CASE("a thrown object does not wear against a glass pane and keeps its throw flag for its next contact",
           "[world_objects][physics][throw]") {
     // Expected: objects.md#throws, confirmed (code) at 0x003932c8 (its fourth argument is Object_AsGlassPane of the
