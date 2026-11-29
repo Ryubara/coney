@@ -328,6 +328,7 @@ target_sources(coney_core PRIVATE
     effects/motion_blur.cpp
     effects/particle_types.cpp
     effects/particles.cpp
+    effects/raindrops.cpp
     effects/room_smoke.cpp
     effects/screen_tint.cpp
     effects/water.cpp

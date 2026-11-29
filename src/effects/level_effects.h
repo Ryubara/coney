@@ -9,6 +9,7 @@
 #include "effects/ground_fog.h"
 #include "effects/motion_blur.h"
 #include "effects/particles.h"
+#include "effects/raindrops.h"
 #include "effects/room_smoke.h"
 #include "effects/screen_tint.h"
 #include "effects/water.h"
@@ -32,6 +33,9 @@ struct LevelEffects {
     /// The falling embers of a burning building (InitFallingEmbers).
     FallingEmbers embers;
     RoomSmoke smoke;
+    /// The rain layer (`StartRain`, `EndRain`) and the ground splashes it switches on (`CfgRaindrops`).
+    RainLayer rainLayer;
+    Raindrops raindrops;
     /// The level's water surface (`SetPositionOfWater`); not placed in most levels.
     Water water;
     /// The level's collision for the litter's rays (empty: the litter meets nothing).
