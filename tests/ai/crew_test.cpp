@@ -334,6 +334,32 @@ TEST_CASE("a standing follower keeps its failed walk past the second's wait; it 
     CHECK(follower.moveFailure() == coney::ai::MoveFailure::Stuck);
 }
 
+TEST_CASE("event 19 gives the follow goal again, in mode 1, to any AI member of the crew but its chief, even one with "
+          "no goal",
+          "[ai][crew]") {
+    // Expected: ai-code.md#t1-warrior-follow, confirmed (code) at 0x00311928: for 19 the named human's brain must be of
+    // this gang, not its leader and not a player's (type +4 not 0); then its goals pop to the base and FollowPlayer
+    // (mode 1) is pushed. Nothing asks for a goal already there.
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int crew = makeCrew(scene, 1, 3.0F, members, coney::ai::BrainType::Warrior);
+    follow(scene, crew);
+    scene.run(2);
+    Brain& member = *members[0];
+    member.clearGoals();
+    REQUIRE(member.goalCount() == 0);
+
+    static_cast<void>(coney::ai::deliverEvent(member, coney::ai::BrainEvent{.id = 19}));
+    REQUIRE(member.topGoal() != nullptr);
+    REQUIRE(member.topGoal()->type() == GoalType::FollowPlayer);
+    const auto* goal = dynamic_cast<const coney::ai::FollowPlayerGoal*>(member.topGoal());
+    REQUIRE(goal != nullptr);
+    CHECK(goal->mode() == 1);
+    // The chief, a player, is given nothing.
+    static_cast<void>(coney::ai::deliverEvent(scene.player(), coney::ai::BrainEvent{.id = 19}));
+    CHECK(scene.player().goalCount() == 0);
+}
+
 TEST_CASE("a Warrior under the follow tactic who hears a help call against a threat joins no fight", "[ai][crew]") {
     // Expected: ai-code.md#t1-warrior-follow, confirmed (code) at 0x00311928: the follow tactic takes event 0x14 (its
     // OnViolence 0x00311250, then 1), so the Warrior's own handler (0x003063b0, Brain_OnViolenceSeen) never sides in
