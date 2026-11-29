@@ -227,8 +227,9 @@ TEST_CASE("StartRain starts the rain layer with both layers' settings and the ra
     // Expected: particles.md#rain, confirmed (code)
     // lua_StartRain (0x00368670): the sprites and repeats as unsigned integers (the repeats kept as bytes), the
     // scrolls as floats, each colour's four numbers as unsigned bytes, written back saturated; ScreenFx_StartRain
-    // (0x0018dda0) starts layer 0, which switches the raindrops on. level93.lua's drizzle3 values, with the second
-    // colour's red read past 255 and its alpha negative. lua_EndRain (0x00368970) ends it.
+    // (0x0018dda0) starts layer 0, which switches the raindrops on. level93.lua's drizzle3 values, with layer 2's
+    // repeats down past 255 (260, kept as a byte) and the second colour's alpha negative. lua_EndRain (0x00368970)
+    // ends it.
     Harness h;
     const Value colour1 = list({190, 190, 190, 80});
     const Value colour2 = list({190, 190, 190, -5});
