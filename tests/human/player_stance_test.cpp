@@ -16,7 +16,8 @@
 
 // When the player's fight stance is entered and the lock-on walk comes back: a grab, a tackle or a miss (and the lock
 // through their intro), after a throw on another enemy (the stance update's step 3 gates on the lock-on movement, not
-// on the lock), and a grab or attack from hiding ending the hiding (`Player_GrabOrTackle` 0x00284920,
+// on the lock), a hidden player creeping up on an enemy (no stance and no lock before L1), and a grab or attack from
+// hiding ending the hiding (`Player_GrabOrTackle` 0x00284920,
 // `Player_UpdateSprint` 0x0027ce90, `Player_EnterStance` 0x00280068, docs/research/combat-targets.md#fight-stance).
 // The throw with L1 held, the special 653 and hidden L1 are in human_grab_test.cpp. Issue #82.
 
@@ -178,6 +179,78 @@ TEST_CASE("a grab or an attack from hiding ends the hiding", "[human][combat][ta
         });
         CHECK(started);
     }
+}
+
+namespace {
+
+// What the player did while creeping up behind an enemy: whether the stance, a target, the lock or the fight walk ever
+// showed, and the clip that played on the update the player first stood within 1.5 m.
+struct CreepResult {
+    bool reached = false;
+    bool stanceSeen = false;
+    bool targetSeen = false;
+    bool lockSeen = false;
+    bool fightWalkSeen = false;
+    std::uint32_t clipAtReach = 0;
+};
+
+// Walks the player at 25 % stick from 4 m behind an enemy facing away until he is within 1.5 m of him, then lets the
+// stick go and runs 10 more updates. The enemy is a threat (not calm), so the stance update finds him within 2 m.
+CreepResult creepUp(Fight& fight) {
+    CreepResult result;
+    const auto observe = [&](std::uint64_t) {
+        const coney::human::Fighter& fighter = fight.human().fighter();
+        const auto clip = fight.human().animator().animId();
+        result.stanceSeen = result.stanceSeen || fighter.inFightStance();
+        result.targetSeen = result.targetSeen || fighter.target() != nullptr;
+        result.lockSeen = result.lockSeen || fighter.lockTarget() != nullptr;
+        result.fightWalkSeen = result.fightWalkSeen || (clip >= 380 && clip <= 387);
+    };
+    for (int update = 0; update < 300 && !result.reached; ++update) {
+        fight.run("0 stick left 0 25\n", 1, observe);
+        result.reached = fight.target().position().y - fight.human().position().y <= 1.5F;
+    }
+    result.clipAtReach = fight.human().animator().animId();
+    fight.run("0 stick left 0 0\n", 10, observe);
+    return result;
+}
+
+} // namespace
+
+TEST_CASE("a hidden player creeping up on an enemy keeps the stealth walk and has no stance or lock until L1",
+          "[human][combat][targeting][stealth]") {
+    // Expected: combat-targets.md#fight-stance, confirmed (code). Player_UpdateSprint 0x0027ce90's step 3 enters the
+    // stance only while the state word lacks 0x200000, the hidden state (0x0027d190), so a threat within 2 m puts a
+    // hidden player in no stance and no lock; its step 4 still takes that threat as the target, as a null target
+    // counts as at the far distance (0x0027d034), beyond the mid one (0x0027d2b4). Player_OnL1Held 0x0027dc00 then
+    // keeps it without Player_LockOn 0x00280158 (scripting.md#level87-fixes, fix 5; stealth.md#sneaking: the hidden
+    // walk is 633). Issue #356.
+    // The control: the same creep out of hiding does enter the stance with the enemy as the target, so the setup is one
+    // the hidden check alone keeps out of it.
+    {
+        Fight fight(character(), 4.0F, 0.0F, 0.0F);
+        const CreepResult out = creepUp(fight);
+        REQUIRE(out.reached);
+        REQUIRE(out.stanceSeen);
+        REQUIRE(out.targetSeen);
+    }
+    Fight fight(character(), 4.0F, 0.0F, 0.0F);
+    fight.human().enterHiding();
+    REQUIRE(fight.human().hidden());
+    const CreepResult hidden = creepUp(fight);
+    CHECK(hidden.reached);
+    CHECK(hidden.clipAtReach == coney::human::kAnimStealthWalk);
+    CHECK_FALSE(hidden.stanceSeen);
+    CHECK(hidden.targetSeen);
+    CHECK_FALSE(hidden.lockSeen);
+    CHECK_FALSE(hidden.fightWalkSeen);
+    CHECK(fight.human().hidden());
+    // L1 now holds the enemy, as the stealth kill lesson's press does, but locks nothing and leaves the stealth style.
+    fight.run("0 press l1\n", 10);
+    CHECK(fight.human().fighter().target() == &fight.target());
+    CHECK(fight.human().fighter().lockTarget() == nullptr);
+    CHECK(fight.human().hidden());
+    CHECK(fight.human().animator().stealthStyle());
 }
 
 TEST_CASE("leaving the shadow with a target, the hidden state lasts until the 4 s grace's end is past",
