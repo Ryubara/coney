@@ -1,11 +1,12 @@
 # A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level87 checkpoint 1 on a story save with
 # level80 complete, which unlocks the game hints 16, 22 and 24 (docs/research/scripting.md#level87-hints). The player
-# stands while the first objective and the burner's radar flag come up, which gives hint 22 (the flag well above him);
-# then he is put at the first tag's spot and sprays, which gives hint 16 for as long as the spray lasts.
-description = "level87 checkpoint 1 on a story save: game hint 22 for the raised objective, then hint 16 at the spray"
+# stands while the first objective and the burner's radar flag come up, which queues hint 22 (the flag well above
+# him; its 6 s run out under the objective's message, which hides the hint box); then he is put at the first tag's spot
+# and sprays, which gives hint 16 for as long as the spray lasts.
+description = "level87 checkpoint 1 on a story save: game hint 16 shows at the spray"
 level = "level87"
 checkpoint = 1
 complete_levels = [99, 80]
 input = "tools/clips/level87-game-hints.txt"
-start_frame = 240
+start_frame = 330
 seconds = 10

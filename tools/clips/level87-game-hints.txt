@@ -1,5 +1,5 @@
 # Level87 checkpoint 1 for the `level87-game-hints` clips pair scenario (tools/clips/level87-game-hints.toml): cross
-# every second skips the opening scene, then player 1 stands while hint 22 comes up, is put at the first tag's spot
+# every second skips the opening scene, then player 1 stands while hint 22 is queued, is put at the first tag's spot
 # through the developer console's lua command (a build with the debug tools), and triangle starts the spray, which
 # gives hint 16. Frames are 1/30 s from the level's first frame of play.
 30 tap cross
