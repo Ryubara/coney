@@ -8,4 +8,4 @@
 120 tap cross
 150 tap cross
 180 tap cross
-300 console lua "TeleportToFlag(player, AddFlag(\"fClipSpot\", {398.7, 140.5, 0.3}, 0, 0, 0), -1)"
+300 console lua "Teleport(player, {398.7, 140.5, 0.3}, 0)"
