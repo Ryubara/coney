@@ -1123,9 +1123,8 @@ adds give everyone the follow again.
 **`GoalFollowPlayer`'s Process** (`0x002de7c0`): done (2) when the leader is gone. The init (`0x002de380`) stores
 the distance **squared** (`+0x14`; 81 for the tactic's 9 m). Each update, confirmed (code):
 
-1. While brain `+0x284` (the last move's failure) is set, a counter (`+0x24`) counts up. Only on the path that would
-   follow (step 2, not standing) is it tested: at 31 or more both are cleared (`0x002de938`). So after a failed walk
-   the follower waits about a second before it tries again, and a follower that stands keeps the failure set.
+1. While brain `+0x284` (the last move's failure) is set, a counter (`+0x24`) counts up; at 31 or more both are
+   cleared. So after a failed walk the follower waits about a second before it tries again.
 2. **Stand or follow.** It **stands** (no new goal) when all of these hold: the leader is within the distance
    (9 m; 10 m in fight mode), measured in **3D** between the two humans' positions (`Vec_DistSq` on the position
    table `0x00714b00`, so a leader 2.2 m up counts his height), its own brain `+0x2d5` equals the leader's (both set
@@ -1183,9 +1182,7 @@ the field of view (brain `+0x12c`) becomes 2π, and with no actions queued:
    mode below, from leaving the stance (the field of view stays 2π).
 2. It enters the fight stance (`0x0022fe80`). The range is the far melee range (brain `+0x140`), or the near one
    (`+0x13c`) when the target's actions are blocked or he is busy.
-3. The distance is measured in **3D**: the squared distance of the two humans (`Vec_DistSq` at `0x002deb68`) against
-   the range squared, so a target on stairs or a ledge counts his height. **At or beyond the range** it only **turns**
-   to the target (`TurnToPointAction` `0x002fe000`, at the human's max turn).
+3. **Beyond the range** it only **turns** to the target (`TurnToPointAction` `0x002fe000`, at the human's max turn).
    **Within the range** it queues `MoveToHumanAction` (`MoveMelee`, [Move-to-human](ai-moving.md#move-melee)) on him
    with the band range + 0.5 m to range + 1.0 m and a 3 s limit: since he is already inside the band's near edge, it
    **backs off**, walking (gait 2), to keep that distance.

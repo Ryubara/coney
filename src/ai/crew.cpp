@@ -63,6 +63,7 @@ bool canWalkStraightTo(const Brain& brain, const Brain& other) {
 }
 
 // The squared distance between the two brains' humans in 3D (x, y and z), as the original's Vec_DistSq measures it.
+// @coney-only a distance helper; the original measures each distance in place (Vec_DistSq)
 float distanceSquared(const Brain& brain, const Brain& other) {
     const anim::Vec3 offset = anim::subtract(other.human().position(), brain.human().position());
     return anim::dot(offset, offset);
