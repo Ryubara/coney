@@ -342,10 +342,13 @@ class ScriptedBrains final : public script::AiBindingHost, public FlagServices, 
     void setSpeech(std::function<void(double handle, int command, bool interrupt, double target)> hook) {
         m_speech = std::move(hook);
     }
-    /// The game state's enemy-spotting switch through the hook setEnemySpotting() gave; on without one.
-    [[nodiscard]] bool enemySpotting() const override { return !m_enemySpotting || m_enemySpotting(); }
-    /// What enemySpotting() asks: the game state's `CfgSetEnemySpotting` switch; empty for none.
-    void setEnemySpotting(std::function<bool()> switchOn) { m_enemySpotting = std::move(switchOn); }
+    /// The enemy-spotting switch as `CfgSetEnemySpotting` last set it (setEnemySpotting()); on until then.
+    [[nodiscard]] bool enemySpotting() const override { return m_enemySpotting; }
+    /// `CfgSetEnemySpotting`'s switch (game state `+0x56f8`), which the spot line reads (Brain::spotPlayers()).
+    /// **Coney stand-in**: it is kept here from the binding, on when the level's brains are made, where the original
+    /// reads the game state's word, which no level start is known to reset
+    /// (docs/research/ai-brain-types.md#q-spotting).
+    void setEnemySpotting(bool on) override { m_enemySpotting = on; }
     /// The gesture test the hook setGestureTest() gave (the game's sound), true without one.
     [[nodiscard]] bool mayGesture(Brain& human) override { return !m_gestureTest || m_gestureTest(human); }
     /// What mayGesture() asks: the game's sound, which holds the gesture slots; empty for none.
@@ -414,7 +417,7 @@ class ScriptedBrains final : public script::AiBindingHost, public FlagServices, 
     std::function<void(double, int, int, float)> m_radarIcon; // setRadarIcon()
     std::function<void(double, int, bool, double)> m_speech;  // setSpeech()
     std::function<bool(const Brain&)> m_gestureTest;          // setGestureTest()
-    std::function<bool()> m_enemySpotting;                    // setEnemySpotting()
+    bool m_enemySpotting = true;                              // setEnemySpotting()
     script::ScriptSystem* m_scripts = nullptr;
     const script::MessageHandlers* m_messages = nullptr;
     const world_objects::FlagNet* m_flagNet = nullptr;

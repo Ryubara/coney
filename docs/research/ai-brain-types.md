@@ -706,7 +706,8 @@ gang clip table's names and the event sent as a man comes to lie on the ground
 **Spotting** (`Brain::maybeSpotPlayers`, `Brain::spotPlayers`, `repo:src/ai/brain.cpp`) is step 1 of the cop's, the
 soldier's and the Warrior's think as above, with the seen bytes (`Brain::seesPlayer`, `Brain::hasSeenPlayer`), the
 gang's two bytes (`Gang::spottedPlayer`, `Gang::spotLineArmed`, reset by `Gangs::create` and `Tactic::process`) and
-`CfgSetEnemySpotting` read through `ScriptServices::enemySpotting`. **Coney's stand-ins**: the drop's states are
+`CfgSetEnemySpotting` handed by its binding to the level's AI and read through `ScriptServices::enemySpotting` (on
+until a script sets it). **Coney's stand-ins**: the drop's states are
 Coney's (wounded, cuffed, knocked out, health run out, airborne; `0x4000`, `0x800000` and taken away are not
 modelled); the detail level is taken as 0, so a distant brain tests every 1.5 s where the original's tests every 6 s;
 `Brain_Think`'s scene gate is not built (#1662), so a brain in a scene tests during it: in level99's checkpoint 2

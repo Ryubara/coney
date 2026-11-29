@@ -740,7 +740,6 @@ void GameplayMode::loadLevel() {
                                              .records = m_context.spawnRecords,
                                              .types = m_context.objectTypes,
                                              .forceReticules = &m_state.forceReticules,
-                                             .enemySpotting = &m_state.characters.enemySpotting,
                                              .sound = m_context.sound,
                                              .objectHandles = [this] { return m_scripts.nextObjectHandle(); },
                                              .gameOver = &m_state.gameOver,
