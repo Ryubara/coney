@@ -291,10 +291,15 @@ void Brain::spotPlayers() {
             }
             // Hidden in shadow: within 2 m, and only when both stand on shadow ground or neither does.
             const anim::Vec3 between = anim::subtract(player.position(), m_human->position());
-            if (player.hidden() && anim::dot(between, between) > kSpotShadowSquared) {
+            if (player.hidden() && (anim::dot(between, between) > kSpotShadowSquared ||
+                                    m_human->onShadowGround() != player.onShadowGround())) {
                 sees = false;
             }
             // Hidden but off shadow ground (the grace, Human_IsHiddenFromBrain): only in the field of view.
+            if (player.hidden() && !player.onShadowGround() &&
+                !inFieldOfView(m_fieldOfView, *m_human, player.position())) {
+                sees = false;
+            }
             if (sees) {
                 saySpotLine(*peer);
                 deliverEvent(*this, BrainEvent{.id = kEventSpottedPlayer, .victim = this});
