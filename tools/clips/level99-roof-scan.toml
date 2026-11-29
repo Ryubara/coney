@@ -1,0 +1,14 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level99's street at the roof of the building by
+# the trash can, its top about 4 m up. Through the developer console's `lua`, a member of a gang made enemies with the
+# player's stands on the roof facing the street, and the player stands on the street below, 2.5 m ahead of him across
+# the ground and about 4 m lower; a second member stands on the street 6 m in front of the player, facing away. The
+# original's enemy scan measures in 3D (Brain_ScanEnemies 0x0028b358, docs/research/ai-fights.md#enemy-scan): the
+# player is outside the roof member's near radius and, steeply below, outside his view cone, so he is not listed and
+# both members stay where they are. A scan that measures across the ground lists him, and the help call of the new
+# enemy brings the member on the street to fight. For a change to who the enemy scan sees across a height difference.
+description = "level99 street: an enemy on a roof with the player steeply below, out of his 3D view cone"
+level = "level99"
+input = "tools/clips/level99-roof-scan.txt"
+checkpoint = 2
+start_frame = 240
+seconds = 8
