@@ -874,9 +874,9 @@ Every distance is measured in three dimensions and compared squared (`Vec_DistSq
 
 <span id="scan-target-kept"></span>**What drops the target.** Of the scanner's own references the scan writes only the
 list: the down case's `HandleArray16_Clear`, step 3's `HandleArray16_ClearAt` (`0x004de238`) and the rewrite. (It also
-lowers and raises other brains' hostile counts and marks the radar, both #1011 in Coney, and the event `0xb` handlers it
-calls may write anything.) So the target (brain `+0x124`), the attack slot it holds on him, the sectors and the detour
-all stay when he leaves the list. Confirmed (code) at `0x0028b358`, and confirmed (runtime), run
+lowers and raises other brains' hostile counts and marks the radar, neither built in Coney yet, and the event `0xb`
+handlers it calls may write anything.) So the target (brain `+0x124`), the attack slot it holds on him, the sectors and
+the detour all stay when he leaves the list. Confirmed (code) at `0x0028b358`, and confirmed (runtime), run
 r-20261129-scan-drop-keeps-target: a bum given a man 34 m away (beyond his 15 m sight range) as enemy and target had the
 list slot emptied by his next scan and kept the target through three scans. A fighter keeps attacking a dropped target
 while his [fight goal](#fight-order) lasts; it ends when the target fails `Brain_ValidateEnemy` or holds no slot for him
