@@ -133,7 +133,7 @@ anim::Vec3 scaledDraws(GameRandom* random, anim::Vec3 scales) {
 }
 
 // Three draws in [-across, across), [-across, across) and [-up, up), drawn in that order, then scaledDraws() of them:
-// the cookware's and the glass's random offsets.
+// the cookware's and the glass's random offsets. @coney-only helper
 anim::Vec3 spreadDraws(GameRandom* random, float across, float up) {
     const float x = between(random, -across, across);
     const float y = between(random, -across, across);
@@ -141,10 +141,10 @@ anim::Vec3 spreadDraws(GameRandom* random, float across, float up) {
     return scaledDraws(random, anim::Vec3{x, y, z});
 }
 
-// `v` raised by `up` metres.
+// `v` raised by `up` metres. @coney-only helper
 anim::Vec3 raised(anim::Vec3 v, float up) { return anim::Vec3{v.x, v.y, v.z + up}; }
 
-// A piece of `kind` at `at`.
+// A piece of `kind` at `at`. @coney-only helper
 MeleeBreakPiece pieceAt(Kind kind, anim::Vec3 at) {
     MeleeBreakPiece piece;
     piece.kind = kind;
@@ -152,7 +152,7 @@ MeleeBreakPiece pieceAt(Kind kind, anim::Vec3 at) {
     return piece;
 }
 
-// A rubble bit of `size` and `colour` at `at`, tinted by `tint` (`Spawn_SubRubble`).
+// A rubble bit of `size` and `colour` at `at`, tinted by `tint` (`Spawn_SubRubble`). @coney-only helper
 MeleeBreakPiece rubbleAt(anim::Vec3 at, float size, std::uint32_t colour, anim::Vec3 tint) {
     MeleeBreakPiece piece = pieceAt(Kind::Rubble, at);
     piece.size = size;
@@ -161,7 +161,7 @@ MeleeBreakPiece rubbleAt(anim::Vec3 at, float size, std::uint32_t colour, anim::
     return piece;
 }
 
-// A splinter bit of `size`, `colour` and `life` from `at` at `velocity`, spinning at `spin` (`Spawn_WoodSplinterBit`).
+// A splinter bit of `size`, `colour` and `life` from `at` at `velocity`, spinning at `spin`. @coney-only helper
 MeleeBreakPiece bitAt(anim::Vec3 at, anim::Vec3 velocity, anim::Vec3 spin, float size, int life, std::uint32_t colour) {
     MeleeBreakPiece piece = pieceAt(Kind::SplinterBit, at);
     piece.velocity = velocity;
@@ -172,7 +172,7 @@ MeleeBreakPiece bitAt(anim::Vec3 at, anim::Vec3 velocity, anim::Vec3 spin, float
     return piece;
 }
 
-// A burst of `count` splinters of `colour` at `at`, tinted by `tint` (`Particles_Splinters`).
+// A burst of `count` splinters of `colour` at `at`, tinted by `tint` (`Particles_Splinters`). @coney-only helper
 MeleeBreakPiece burstAt(anim::Vec3 at, int count, std::uint32_t colour, anim::Vec3 tint) {
     MeleeBreakPiece piece = pieceAt(Kind::Splinters, at);
     piece.count = count;
@@ -181,7 +181,7 @@ MeleeBreakPiece burstAt(anim::Vec3 at, int count, std::uint32_t colour, anim::Ve
     return piece;
 }
 
-// Whether `hash` is one of `models`.
+// Whether `hash` is one of `models`. @coney-only helper
 template <std::size_t N> bool isOneOf(std::uint32_t hash, const std::array<std::uint32_t, N>& models) {
     for (const std::uint32_t one : models) {
         if (one == hash) {
@@ -192,7 +192,7 @@ template <std::size_t N> bool isOneOf(std::uint32_t hash, const std::array<std::
 }
 
 // The two splinter bits from `tip` along `base`: the first at 0.75 × it for 60 updates, the second at a share of
-// 0.5-1 × it for 120, both spinning at `spin`.
+// 0.5-1 × it for 120, both spinning at `spin`. @coney-only helper
 void addBits(MeleeBreak& result, GameRandom* random, anim::Vec3 tip, anim::Vec3 base, anim::Vec3 spin, float firstSize,
              float secondSize, std::uint32_t colour) {
     result.pieces.push_back(bitAt(tip, anim::scale(base, kFirstShare), spin, firstSize, kShortLife, colour));

@@ -278,7 +278,7 @@ status = "legacy"
 [[function]]
 address = 0x003932c8
 name = "OverheadWeapon_ContactDamage"
-page = "objects.md#held-break"
+page = "objects.md#held"
 role = "the wear of every world object's contact: an overhead weapon, a guitar or a held register always; a loose object once per throw; another held object only against a human"
 level = "confirmed-code"
 coney = "src/world_objects/melee_weapons.h:contactWear"
@@ -310,7 +310,7 @@ status = "legacy"
 [[function]]
 address = 0x00393e20
 name = "WorldObject_Break"
-page = "objects.md#held-break"
+page = "objects.md#held"
 role = "Breaks an object: dropped, body freed, break message; kind 8 explodes."
 level = "confirmed-code"
 coney = "src/gamemodes/play_level_simulation.h:PlayLevelSimulation::heldBreak"

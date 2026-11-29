@@ -61,21 +61,21 @@ coney = "src/camera/camera_shake.cpp:randomShare"
 status = "compared"
 
 [[function]]
-address = 0x00335570
-name = "Random_ScaledVector"
-page = "maths.md#random"
-role = "A random vector: three Random_Unit draws, x first, each times its own scale; w 1."
-level = "confirmed-code"
-coney = "src/world_objects/melee_weapons.cpp:scaledDraws"
-status = "compared"
-
-[[function]]
 address = 0x00335540
 name = "Random_Signed"
 page = "maths.md#random"
 role = "A random float in [-1, 1): 2 times Random_Unit less 1."
 level = "confirmed-code"
 coney = "src/effects/falling_embers.h:FallingEmbers::drawSigned"
+status = "compared"
+
+[[function]]
+address = 0x00335570
+name = "Random_ScaledVector"
+page = "maths.md#random"
+role = "A random vector: three Random_Unit draws, x first, each times its own scale; w 1."
+level = "confirmed-code"
+coney = "src/world_objects/melee_weapons.cpp:scaledDraws"
 status = "compared"
 
 [[function]]

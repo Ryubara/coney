@@ -808,13 +808,13 @@ object's body touching a victim is the held weapon's hit ([Combat: a bat's
 hit](combat-throws.md#bat-knockdown)), and each such contact wears it. In order, confirmed (code) unless marked:
 
 1. **The wear** (`OverheadWeapon_ContactDamage` `0x003932c8`, the first thing `WorldObject_OnContact` `0x00394050`
-   does with each contact, [Wear on contact](#throws)): an `overhead_weapon`, a `GUITAR`-material object or a held
-   `dyn_cashreg` wears on every contact; any other held object only on a contact whose other side is a human, when the
-   holder's body record's `+0x38` is 0 (not traced); its last test, of a contact with no object and flag
-   `0x10000`, can never pass after the human test. The wear is `WorldObject_TakeHit(obj, −1)` (`0x00393450`): a held
-   object other than the register spends
-   its first counter `+0x10d` (`CfgObj`'s 4th argument), one a hit.
-2. **The break** (`WorldObject_OnContact`'s end): when either counter is 0, `WorldObject_Break` (`0x00393e20`) with
+   does with each contact, [Wear on contact](#throws); confirmed (code)): an `overhead_weapon`, a `GUITAR`-material
+   object or a held `dyn_cashreg` wears on every contact; any other held object only on a contact whose other side is
+   a human, when the holder's body record's `+0x38` is 0 (not traced); its last test, of a contact with no object and
+   flag `0x10000`, can never pass after the human test. The wear is `WorldObject_TakeHit(obj, −1)` (`0x00393450`): a
+   held object other than the register spends its first counter `+0x10d` (`CfgObj`'s 4th argument), one a hit.
+2. **The break** (`WorldObject_OnContact`'s end; confirmed (code)): when either counter is 0, `WorldObject_Break`
+   (`0x00393e20`) with
    the holder. It first **drops** the object (`Human_DropHeld`: the held set's move style removed, the hand emptied,
    message `0x1c` to the object, whose `MeleeWeapon_Detach` `0x003fe6b8` clears the holder `+0x18`), then sends the
    object **message 1** with the contact's normal and point, kind −1 and strength 100.

@@ -1024,7 +1024,7 @@ status = "compared"
 [[function]]
 address = 0x003fd600
 name = "MeleeWeapon_Break"
-page = "objects.md#held-break"
+page = "objects.md#held"
 role = "a melee weapon's message 1: two dust clouds, pieces by model, hidden, message 7 to the holder it still names, removed unless the kind is -2"
 level = "confirmed-code"
 note = "confirmed (code); runtime, run r-20261129-held-bat-wear"
