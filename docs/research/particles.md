@@ -635,6 +635,12 @@ are dropped at once rather than at their next update, and their draws come from 
   normalises to not-a-number, passing the 0.9 test) or a camera looking straight down (a zero forward axis) ever
   occurs in a level. To answer: count the degenerate triangles of every level's collision mesh with a disc check, and
   read the camera's lowest pitch on the rainy levels in PCSX2.
+- **The splashes' size on the screen**{#q-rain-splash-size}: in the original at level93's checkpoint 2 the splash
+  crowns look about 18 px across at 960 x 720 in the near half of the floor, Coney's about 12 px in its level93-rain
+  clip (run r-20261129-rain-level93; speculative, since the two cameras look different ways down the alley, so the
+  distances are not the same). The size path (`sub_splash`'s size times the configured one, doubled and scaled by the
+  rectangle in `ParticleTask_Draw`) reads the same in both. To answer: read one live splash's sizes (task `+0xbc`,
+  `+0xc0`) and its sprite's corners in a GS dump in PCSX2, and Coney's quad for the same size, from one camera.
 - **The embers' shared random stream**{#q-embers-stream}: the ambient stream (`0x006eb8a8`) is shared with the lights,
   the fog and smoke, the cars and some gameplay, so the embers' draws depend on theirs; Coney gives the embers an index
   of their own, starting at 0 with the level's effects. To answer: list every caller that draws from `0x006eb8a8` in
