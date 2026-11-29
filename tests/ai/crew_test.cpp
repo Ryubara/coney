@@ -212,6 +212,65 @@ TEST_CASE("a fighting follower beyond the far range of its attacker turns to him
     CHECK_FALSE(moved);
 }
 
+TEST_CASE("a fighting follower measures its attacker's range in 3D: one on a ledge within it across the ground but "
+          "beyond it in 3D is only turned to",
+          "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002deb68: Vec_DistSq of the two humans (x, y and z)
+    // against the range squared; at or beyond it the turn alone, within it the band
+    AiScene scene;
+    // A 3.5 m ledge east of the follower.
+    scene.mesh = coney::test::makeMesh(coney::test::join(coney::test::floorAt(0.0F, 0.0F, 80.0F, 0.0F, 80.0F),
+                                                         coney::test::floorAt(3.5F, 46.0F, 49.0F, 38.0F, 42.0F)));
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 1, 3.0F, members);
+    follow(scene, gang);
+    scene.run(2);
+    Brain& follower = *members[0];
+
+    // An attacker on the ledge, 4 m off across the ground and 3.5 m up: 5.3 m in 3D, beyond the 5 m far range.
+    Brain& above = scene.add({47.0F, 40.0F, 3.5F}, 0.0F);
+    REQUIRE(above.human().position().z > 3.4F);
+    above.addEnemy(follower);
+    above.setTarget(&follower);
+    REQUIRE(follower.attackSlots().size() == 1);
+    REQUIRE(follower.distanceTo(above) < follower.meleeFar());
+    // While he stays beyond the range in 3D (he walks toward the follower and off the ledge after some updates).
+    bool moved = false;
+    bool turned = false;
+    for (int k = 0; k < 30; ++k) {
+        if (coney::anim::distance(follower.human().position(), above.human().position()) < follower.meleeFar()) {
+            break;
+        }
+        scene.run(1);
+        moved = moved || dynamic_cast<const coney::ai::MoveToHumanAction*>(follower.frontAction()) != nullptr;
+        turned = turned || dynamic_cast<const coney::ai::TurnAction*>(follower.frontAction()) != nullptr;
+    }
+    CHECK(follower.target() == &above);
+    CHECK(turned);
+    CHECK_FALSE(moved);
+}
+
+TEST_CASE("a follower on a ledge within 9 m of its leader across the ground but beyond it in 3D follows",
+          "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002de7c0: the stand test compares Vec_DistSq of the
+    // two humans (x, y and z) with the stand distance squared (a leader 2.2 m up counts his height, confirmed
+    // (runtime))
+    AiScene scene;
+    // A 5 m ledge 8 m east of the chief.
+    scene.mesh = coney::test::makeMesh(coney::test::join(coney::test::floorAt(0.0F, 0.0F, 80.0F, 0.0F, 80.0F),
+                                                         coney::test::floorAt(5.0F, 46.0F, 50.0F, 36.0F, 44.0F)));
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 0, 0.0F, members);
+    // 8 m off across the ground and 5 m up: 9.4 m in 3D, beyond the 9 m stand distance.
+    Brain& above = scene.add({48.0F, 40.0F, 5.0F}, 0.0F);
+    REQUIRE(above.human().position().z > 4.9F);
+    scene.brains.gangs().addMember(gang, above);
+    REQUIRE(above.distanceTo(scene.player()) <= coney::ai::kCrewFollowDistance);
+    follow(scene, gang);
+    scene.run(2);
+    CHECK(above.findGoal(GoalType::FollowFormation) != nullptr);
+}
+
 TEST_CASE("the chief's automatic commands: attack 1.5 s after his target is close while he has attackers, follow "
           "1.5 s after the fight",
           "[ai][crew]") {
