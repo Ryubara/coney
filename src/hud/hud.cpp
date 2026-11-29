@@ -623,7 +623,8 @@ void Hud::setRadarRange(float near, float far) {
 }
 
 // The radar's step: Radar_Update's copy of the player's place and the camera and, while radar 0 is on, its blip loop
-// with the police hint it may give; Radar_Render's easing of the zoom, which Coney steps here with the rest.
+// with the police hint and hint 22 it may give; Radar_Render's easing of the zoom, which Coney steps here with the
+// rest.
 // @orig 0x001c5210 Radar_Update (RadarHUD.cpp)
 // @orig 0x001c60b0 Radar_Render (RadarHUD.cpp)
 void Hud::updateRadar(const HudFrame& frame) {

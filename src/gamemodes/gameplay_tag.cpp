@@ -118,6 +118,7 @@ void GameplayMode::beginTagSpray() {
         m_context.hud->tagSprayStarted();
     }
     m_tagSpots.setTagger(intro.tag, intro.human);
+    // Not ported (#70): Tag_StartSpray's spray mist particle, its voice line and its hashed-name call on the human.
     callTagStart(intro.human, intro.tag, intro.flag);
 }
 
@@ -204,6 +205,8 @@ void GameplayMode::updateTagging(const Pads& pads, double seconds) {
     if (finished) {
         sayTagLine(human, kTagDoneCommand);
     }
+    // Not ported (#70): Tag_End's bonus for a finished tag (Stats_AddBonus), the release of a flag the tagger stands
+    // on, the clearing of the player record's two bytes at +0x1c and +0x1d, and the stop of the tagger's voice.
     if (m_context.messages != nullptr) {
         m_context.messages->deliver(m_scripts, human, kTagEndEvent, 0.0, tag, finished ? 1.0 : 0.0);
     }

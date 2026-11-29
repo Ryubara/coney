@@ -249,12 +249,6 @@ what = "the objectives' blink runs on Coney's radar update count, not each blip'
 relation = "stand-in"
 issue = 1018
 
-
-[[function.gaps]]
-what = "hint 22"
-relation = "not-ported"
-issue = 332
-
 [[function.gaps]]
 what = "the two-player arrow icons"
 relation = "not-ported"
