@@ -615,8 +615,11 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
 unless his `+0x3ac` is 1: the swap prompt between the two players, as the Warrior's step 7 (within 1.5 m, both out
 of the fight stance, not blocked, standing, one holding something, the other player's attack slots empty).
 
-**Events** (`PlayerBrain_OnEvent` `0x00303e90`): **0** → `PlayerBrain_OnPrompt` (`0x00303468`); **`0xb`**, **`0xc`**,
-**`0x14`** dropped; others the shared handler (so the attack warning, `0x10`, reaches a player's brain too).
+**Events** (`PlayerBrain_OnEvent` `0x00303e90`): **0** → `PlayerBrain_OnPrompt` (`0x00303468`), used when it returns
+1, else on to the shared handler; **`0xb`** (a new enemy, the near-enemy scan's), **`0xc`** and **`0x14`** (violence, a
+help call among them) are taken (it returns 1) with no other work, so none of them reaches the shared handler and the
+scan's `0xb` sends no help call; every other id goes to the shared handler (so the attack warning, `0x10`, reaches a
+player's brain too). Confirmed (code) at `0x00303e90`.
 
 ### The weapon swap {#warrior-swap}
 
@@ -694,10 +697,12 @@ gang clip table's names and the event sent as a man comes to lie on the ground
   `Brain_OnViolenceSeen`), then the shared one (a hit, a new enemy or an attack warning sends a 20 m help call; the
   reset clears the brain; an attack warning under a fight goal may be countered). A help call is violence (`0x14`)
   to everyone within its range and the hearer's help hearing; a soldier or Warrior takes a side
-  (`Brain_PickSideInFight`), fights him and pushes HelpRespond. **Coney stand-ins**: the threat test is the enemy list
-  or an enemy gang; the cop's, civilian's, dealer's and shopkeeper's handlers are not built (they take the shared
-  one); the top goals' own hit handlers, the Mark goal's noise reaction and the look-around are not built. A hit
-  whose hurt flag (`+0x11`) is clear (an object's hit on a friend of its thrower,
+  (`Brain_PickSideInFight`), fights him and pushes HelpRespond. A player's brain takes `0xb`, `0xc` and `0x14` and
+  does nothing with them ([The player](#think-player)), so his near-enemy scan calls no one. **Coney stand-ins**: the
+  threat test is the enemy list or an enemy gang; the cop's, civilian's, dealer's and shopkeeper's handlers are not
+  built (they take the shared one, so a new enemy, `0xb`, which each of them takes, sends its help call); the top
+  goals' own hit handlers, the Mark goal's noise reaction and the look-around are not built. A hit whose hurt flag
+  (`+0x11`) is clear (an object's hit on a friend of its thrower,
   [Combat: an object's hit](combat-throws.md#object-hits)) starts no fight and calls no one, as in the original. A
   soldier's answer to a stranger's hit is followed by the shared 20 m help call, he only adds and targets the hitter
   under a Melee or `0x3f` goal (`Brain::hasFightGoal`), and a Warrior hit by a stranger fights him (`Brain::fight`)
