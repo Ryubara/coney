@@ -523,6 +523,32 @@ TEST_CASE("CamCanSee: in range, inside the picture and with no wall in the way; 
     CHECK_FALSE(rig.cameras.canSee(3.0, 0.0F));
 }
 
+TEST_CASE("a camera sees through low fences, glass, railings and no-climb chain-link, and a sphere by its edge",
+          "[camera]") {
+    // Expected: ai-gangs.md#spawner-unseen, confirmed (code) at Camera_CanSeePoint (0x00122548): the range and the
+    // frustum take the sphere's radius, and the ray to its centre, short of the sphere, skips the materials 30, 2, 122
+    // and 107 (collision.md: the list ends with 1).
+    // A camera at the origin looking along +y, 65° wide (the window 0.637 wide, 0.478 high), far clip 115.
+    const CameraView view =
+        coney::camera::viewLookingAt(Vec3{0.0F, 0.0F, 1.0F}, Vec3{0.0F, 10.0F, 1.0F}, 65.0F, 0.1F, 115.0F);
+    // A see-through wall across y = 15 hides nothing; a wall of another material hides what is beyond it.
+    for (const std::uint8_t material : std::array<std::uint8_t, 4>{30, 2, 122, 107}) {
+        const auto clear =
+            coney::test::makeMesh(coney::test::wallFacingMinusY(15.0F, -10.0F, 10.0F, -1.0F, 10.0F, 0, material));
+        CHECK(coney::camera::canSeePoint(view, Vec3{0.0F, 20.0F, 1.0F}, 0.0F, clear.get(), 0.3F));
+    }
+    const auto solid = coney::test::makeMesh(coney::test::wallFacingMinusY(15.0F, -10.0F, 10.0F, -1.0F, 10.0F, 0, 5));
+    CHECK_FALSE(coney::camera::canSeePoint(view, Vec3{0.0F, 20.0F, 1.0F}, 0.0F, solid.get(), 0.3F));
+    // A sphere whose centre is just outside the side of the picture, or beyond the range, is seen by its edge.
+    CHECK_FALSE(coney::camera::canSeePoint(view, Vec3{6.6F, 10.0F, 1.0F}, 0.0F, nullptr));
+    CHECK(coney::camera::canSeePoint(view, Vec3{6.6F, 10.0F, 1.0F}, 0.0F, nullptr, 0.3F));
+    CHECK_FALSE(coney::camera::canSeePoint(view, Vec3{0.0F, 20.2F, 1.0F}, 20.0F, nullptr));
+    CHECK(coney::camera::canSeePoint(view, Vec3{0.0F, 20.2F, 1.0F}, 20.0F, nullptr, 0.3F));
+    // A wall the sphere's own surface reaches past its near side does not hide it: the ray stops short of the sphere.
+    const auto close = coney::test::makeMesh(coney::test::wallFacingMinusY(19.9F, -10.0F, 10.0F, -1.0F, 10.0F, 0, 5));
+    CHECK(coney::camera::canSeePoint(view, Vec3{0.0F, 20.0F, 1.0F}, 0.0F, close.get(), 0.3F));
+}
+
 TEST_CASE("a player's camera sees a point within the range, inside the picture; no camera sees nothing", "[camera]") {
     // Expected: camera.md#code-index, confirmed (code): Cameras_CanSeePointExcept (0x00120380) asks each player's
     // camera Camera_CanSeePoint (0x00122548), whose range is capped at the camera's far clip; Humans_Update asks it

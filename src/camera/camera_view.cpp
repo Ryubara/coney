@@ -42,7 +42,9 @@ anim::Vec3 viewUp(const CameraView& view) {
     return anim::transformDirection(anim::matrixFromQuat(view.orientation), anim::Vec3{0.0F, 0.0F, 1.0F});
 }
 
-bool canSeePoint(const CameraView& view, anim::Vec3 point, float range, const raycast::CollisionMesh* mesh) {
+bool canSeePoint(const CameraView& view, anim::Vec3 point, float range, const raycast::CollisionMesh* mesh,
+                 float radius) {
+    static_cast<void>(radius);
     const float reach = range > 0.0F ? std::min(range, view.farClip) : view.farClip;
     const anim::Vec3 to = anim::subtract(point, view.position);
     const float distance = anim::length(to);
