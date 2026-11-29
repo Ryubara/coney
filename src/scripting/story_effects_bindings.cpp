@@ -401,7 +401,9 @@ NativeFunction makeInitFallingEmbers(const BindingContext& context) {
             at = world_objects::WorldFlags::position(*flag, locate);
         }
         if (at) {
-            const auto rate = [&args](std::size_t i) { return static_cast<std::int32_t>(unsignedArg(args, i)); };
+            const auto rate = [&args](std::size_t i) {
+                return static_cast<std::int32_t>(binding::unsignedArg(args, i));
+            };
             context->effects->embers.start(anim::Vec3{(*at)[0], (*at)[1], (*at)[2]}, rate(1), rate(2));
         }
         return binding::none();
