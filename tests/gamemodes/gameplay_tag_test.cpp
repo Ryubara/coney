@@ -26,6 +26,8 @@
 #include "gamemodes/game_mode_stack.h"
 #include "gamemodes/gameplay_mode.h"
 #include "gamemodes/level_start.h"
+#include "hud/game_hints.h"
+#include "hud/hud.h"
 #include "scripting/binding_args.h"
 #include "scripting/lua_value.h"
 #include "scripting/message_handlers.h"
@@ -321,4 +323,43 @@ TEST_CASE("a spray whose intro is cut short gives the player event 14 unfinished
     REQUIRE(run.started.size() == 1);
     CHECK(run.started[0] == std::vector<double>{run.player, kTag, kFlag});
     CHECK(run.ended.size() == 1);
+}
+
+TEST_CASE("the level's start turns the game's hints on and hands the HUD the game state's hint word and unlocks",
+          "[gameplay][tag][hints]") {
+    // Expected: scripting.md#level87-hints, confirmed (code)
+    TagRun run;
+    coney::hud::Hud& hud = run.scripts.hud();
+    // GameState_ResetForLevel sets the game's hints on at every level's start.
+    CHECK(hud.gameTutorialText());
+    // Hint 16's record, unlocked as level80's end unlocks it, and hint 0x15's, as level87's does (type 11, data the
+    // hint's id).
+    run.call("UM_SetNumUnlockables", {Value(2.0)});
+    run.call("UM_SetUnlockable",
+             {Value(0.0), Value(80.0), Value(0.0), Value(0.0), Value(11.0), Value(0.0), Value(16.0)});
+    run.call("UM_SetUnlockable",
+             {Value(1.0), Value(87.0), Value(0.0), Value(0.0), Value(11.0), Value(0.0), Value(21.0)});
+    run.call("UM_Unlock", {Value(80.0), Value(0.0), Value(0.0)});
+    run.call("UM_Unlock", {Value(87.0), Value(0.0), Value(0.0)});
+    coney::hud::HudFrame frame;
+    frame.levelNumber = coney::hud::kTagHintLevel;
+    hud.update(frame);
+    // A finished tag is counted in the game state's word (bits 19-20).
+    run.scripts.state().player.inventory.setSprayPaint(0, 3);
+    run.call("HuTag", {Value(run.player), Value(kTag), Value(kFlag)});
+    REQUIRE(run.gameplay->tagSession() != nullptr);
+    CHECK(hud.hints().showing().has_value());
+    constexpr int kMaxFrames = 30 * 60;
+    for (int f = 0; f < kMaxFrames && run.gameplay->tagSession() != nullptr; ++f) {
+        const auto [x, y] = coney::test::tagStick(run.gameplay->tagSession()->game());
+        run.pad.x = x;
+        run.pad.y = y;
+        run.frames(1);
+    }
+    REQUIRE(run.gameplay->tagSession() == nullptr);
+    CHECK(((run.scripts.state().hintFlags() >> coney::hud::kTagHintCountShift) & coney::hud::kHintCountMask) == 1);
+    CHECK_FALSE(hud.hints().showing().has_value());
+    // A bonus objective's hint 0x15 sets its flag in the same word.
+    hud.setObjective(1, "bonus", 0, false, 0);
+    CHECK((run.scripts.state().hintFlags() & coney::hud::kFirstObjectiveHintFlag) != 0);
 }

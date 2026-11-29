@@ -126,6 +126,27 @@ TEST_CASE("an autosave keeps the banked money and the unlocks, not the checkpoin
     CHECK(fresh.checkPoint == 1); // not saved
 }
 
+TEST_CASE("a save keeps the game-hint word's low 32 bits; a load sets them and leaves the high ones",
+          "[disk_profile_store]") {
+    // Expected: save.md#record, confirmed (code)
+    TempDir dir;
+    GameState state;
+    DiskProfileStore store(dir.path(), state);
+    REQUIRE(store.create(0, chosen("CLEON")));
+    store.setInUse(true);
+    // Hint 22's flag (bit 28), two finished tags (bits 19-20) and hint 26's flag (bit 35, above the saved half).
+    constexpr std::uint64_t kWord = 0x10000000ULL | (2ULL << 19) | 0x800000000ULL;
+    state.setHintFlags(kWord);
+    CHECK(state.hintFlags() == kWord);
+    REQUIRE(store.save());
+
+    GameState fresh;
+    fresh.setHintFlags(0x100000000ULL); // a bit of the unsaved half this session already set
+    DiskProfileStore reread(dir.path(), fresh);
+    REQUIRE(reread.load(0));
+    CHECK(fresh.hintFlags() == (0x10000000ULL | (2ULL << 19) | 0x100000000ULL));
+}
+
 TEST_CASE("six profiles fill the store; deleting one frees its slot and file", "[disk_profile_store]") {
     TempDir dir;
     GameState state;

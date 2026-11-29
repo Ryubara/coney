@@ -21,6 +21,7 @@
 #include "hud/crew_status.h"
 #include "hud/crime_panel.h"
 #include "hud/fixed_cam_icon.h"
+#include "hud/game_hints.h"
 #include "hud/hint_box.h"
 #include "hud/hud_audio.h"
 #include "hud/hud_canvas.h"
@@ -344,6 +345,16 @@ class Hud {
     void setGameTutorialText(bool on) { m_gameTutorialText = on; }
     /// Whether the game's tutorial hints are on.
     [[nodiscard]] bool gameTutorialText() const { return m_gameTutorialText; }
+    /// The game state's hint word and unlock test (game_hints.h).
+    void setGameHints(GameHintHost host) { m_gameHints = std::move(host); }
+    /// The game-hint flag word in force.
+    [[nodiscard]] std::uint64_t gameHintFlags() const { return 0; }
+    /// A spray starts (stub).
+    void tagSprayStarted() {}
+    /// A tag ends (stub).
+    void tagEnded(bool /*finished*/) {}
+    /// A player is knocked down (stub).
+    void playerKnockedDown() {}
 
     /// `HUDSetAnnounceMsg(kind, text, flag)`: kind 5 shows `text` centred at (0.5, 0.25), any other the built-in
     /// announcement `kind` at the bottom left with cue 0x14. Each call replaces that widget's text at once; it lasts
@@ -638,6 +649,7 @@ class Hud {
     ScriptedBars m_bars;
     InstructionArrow m_arrow;
     RadarState m_radar;
+    GameHintHost m_gameHints; // the game state's word and unlocks (setGameHints())
     std::function<std::optional<anim::Vec3>(double)> m_locate;
     std::function<std::optional<int>(double)> m_brainOf;
     std::function<std::optional<anim::Vec3>(std::uint32_t)> m_locateFollowed;

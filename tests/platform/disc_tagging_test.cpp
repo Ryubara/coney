@@ -3,9 +3,10 @@
 // Checks against the player's own disc that the third story mission's tagging plays end to end
 // (docs/research/crimes.md#tagging): in `level87` at checkpoint 1, player 1 put at the first tag spot sees the spot's
 // action prompt, triangle hands it to the script, which starts the spray (the intro clip where he stands, then the
-// stick game as the loop starts), and tracing the pattern with the left
-// stick finishes the tag; the level's start callback runs without a script error
-// (docs/research/crimes.md#tag-callbacks). It runs only when the environment variable CONEY_DISC names the disc and
+// stick game as the loop starts), and tracing the pattern with the left stick finishes the tag; the level's start
+// callback runs without a script error (docs/research/crimes.md#tag-callbacks). And that the same checkpoint on a story
+// profile gives game hint 22 and then hint 16 at each spray until two tags are finished
+// (docs/research/scripting.md#level87-hints). It runs only when the environment variable CONEY_DISC names the disc and
 // skips otherwise; it prints counts only (LEGAL.md).
 
 #include <algorithm>
@@ -15,6 +16,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <expected>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -39,12 +41,15 @@
 #include "gamemodes/game_mode_stack.h"
 #include "gamemodes/gameplay_mode.h"
 #include "gamemodes/level_start.h"
+#include "hud/game_hints.h"
 #include "hud/hud.h"
 #include "human/human_animator.h"
 #include "human/player.h"
 #include "platform/play_level_mode.h"
 #include "platform/render_engine.h"
 #include "scripting/config_strings.h"
+#include "scripting/lua_value.h"
+#include "scripting/lua_vm.h"
 #include "scripting/message_handlers.h"
 #include "scripting/script_system.h"
 #include "support/tag_driver.h"
@@ -99,64 +104,92 @@ class DrivenPad final : public coney::InputSource {
 
 } // namespace
 
+namespace {
+
+// level87 at checkpoint 1 as `--play-level level87 --checkpoint 1` loads it, on the Null renderer, driven by a pad the
+// test sets each frame; every log line is kept.
+struct Level87Run {
+    coney::io::Wad& wad;
+    std::unique_ptr<coney::platform::RenderEngine> engine;
+    coney::world::SectorBudget budget{coney::world::kSectorPoolSize};
+    std::vector<std::string> log;
+    std::function<void(std::string_view)> print = [this](std::string_view line) { log.emplace_back(line); };
+    std::vector<std::uint32_t> table;
+    std::optional<coney::LevelScripts> scripts;
+    std::optional<coney::GameplayMode> gameplay;
+    DrivenPad pad;
+    coney::GameModeStack stack;
+    coney::GameTimer timer;
+
+    explicit Level87Run(coney::io::Wad& disc) : wad(disc) {
+        auto started = coney::platform::RenderEngine::start(coney::platform::RenderBackend::Null, {});
+        REQUIRE(started.has_value());
+        engine = std::move(*started);
+        coney::LevelScriptOptions options;
+        if (auto words =
+                coney::io::readExecutableWords(wad.disc(), coney::GameRandom::kExecutableName,
+                                               coney::GameRandom::kTableAddress, coney::GameRandom::kTableSize)) {
+            table = std::move(*words);
+            options.randomTable = table;
+        }
+        scripts.emplace(coney::script::wadScriptSource(wad), "level87", 1, print, options);
+        coney::GameplayMode::LevelLoader loader =
+            [this](const coney::LevelStart& start,
+                   const coney::ScriptedCast& cast) -> std::expected<std::unique_ptr<coney::GameMode>, coney::Error> {
+            std::optional<coney::human::PlayerStart> playerStart;
+            coney::platform::PlayerSetup setup;
+            setup.ai = coney::ai::aiConfigFrom(scripts->recorded());
+            setup.types = coney::characters::CharacterTypes::fromRecorded(scripts->recorded());
+            if (start.player) {
+                const coney::HumanCreation& player = *start.player;
+                const std::array<float, 3> p =
+                    player.teleported ? player.teleported->position : player.position.value_or(std::array<float, 3>{});
+                playerStart = coney::human::PlayerStart{
+                    .position = coney::anim::Vec3{p[0], p[1], p[2]},
+                    .headingDegrees = player.teleported ? player.teleported->headingDegrees : player.headingDegrees};
+                setup.model = player.model.empty() ? std::string(coney::human::kPlayerModel) : player.model;
+                setup.type = player.type;
+                setup.snapToGround = !player.teleported;
+            }
+            auto mode = coney::platform::PlayLevelMode::create(*engine, wad, start.level, budget, print, playerStart,
+                                                               setup, &cast);
+            if (!mode) {
+                return std::unexpected(std::move(mode.error()));
+            }
+            // The mode steps and draws the scripts' HUD, as the game session's does.
+            (*mode)->useHud(scripts->hud());
+            return std::unique_ptr<coney::GameMode>(std::move(*mode));
+        };
+        gameplay.emplace(*engine, scripts->scripts(), scripts->context(), scripts->state(), scripts->humans(),
+                         scripts->flags(), scripts->recorded(), std::move(loader), print);
+        gameplay->setLevel("level87");
+        stack.setInput(&pad);
+        stack.push(*gameplay);
+        timer.setFixedStep(true);
+    }
+
+    // Plays `frames` frames.
+    void run(std::uint64_t frames) { stack.runUntilEmpty(timer, {}, frames); }
+    // The play mode.
+    [[nodiscard]] coney::platform::PlayLevelMode* play() {
+        return dynamic_cast<coney::platform::PlayLevelMode*>(gameplay->level());
+    }
+};
+
+} // namespace
+
 TEST_CASE("the disc's level87 offers its first tag spot, starts the stick game and reports the finished tag",
           "[disc][story][tagging]") {
     std::optional<coney::io::Wad> wad = openDisc();
     if (!wad) {
         SKIP("CONEY_DISC is not set: no disc to check");
     }
-    auto engine = coney::platform::RenderEngine::start(coney::platform::RenderBackend::Null, {});
-    REQUIRE(engine.has_value());
-    coney::platform::RenderEngine& renderer = **engine;
-    coney::world::SectorBudget budget(coney::world::kSectorPoolSize);
-    std::vector<std::string> log;
-    const auto print = [&log](std::string_view line) { log.emplace_back(line); };
-
-    // level87 at checkpoint 1 as `--play-level level87 --checkpoint 1` loads it.
-    coney::LevelScriptOptions options;
-    std::vector<std::uint32_t> table;
-    if (auto words = coney::io::readExecutableWords(wad->disc(), coney::GameRandom::kExecutableName,
-                                                    coney::GameRandom::kTableAddress, coney::GameRandom::kTableSize)) {
-        table = std::move(*words);
-        options.randomTable = table;
-    }
-    coney::LevelScripts scripts(coney::script::wadScriptSource(*wad), "level87", 1, print, options);
-    coney::GameplayMode::LevelLoader loader =
-        [&renderer, &wad, &budget, &scripts,
-         &print](const coney::LevelStart& start,
-                 const coney::ScriptedCast& cast) -> std::expected<std::unique_ptr<coney::GameMode>, coney::Error> {
-        std::optional<coney::human::PlayerStart> playerStart;
-        coney::platform::PlayerSetup setup;
-        setup.ai = coney::ai::aiConfigFrom(scripts.recorded());
-        setup.types = coney::characters::CharacterTypes::fromRecorded(scripts.recorded());
-        if (start.player) {
-            const coney::HumanCreation& player = *start.player;
-            const std::array<float, 3> p =
-                player.teleported ? player.teleported->position : player.position.value_or(std::array<float, 3>{});
-            playerStart = coney::human::PlayerStart{
-                .position = coney::anim::Vec3{p[0], p[1], p[2]},
-                .headingDegrees = player.teleported ? player.teleported->headingDegrees : player.headingDegrees};
-            setup.model = player.model.empty() ? std::string(coney::human::kPlayerModel) : player.model;
-            setup.type = player.type;
-            setup.snapToGround = !player.teleported;
-        }
-        auto mode = coney::platform::PlayLevelMode::create(renderer, *wad, start.level, budget, print, playerStart,
-                                                           setup, &cast);
-        if (!mode) {
-            return std::unexpected(std::move(mode.error()));
-        }
-        return std::unique_ptr<coney::GameMode>(std::move(*mode));
-    };
-    coney::GameplayMode gameplay(renderer, scripts.scripts(), scripts.context(), scripts.state(), scripts.humans(),
-                                 scripts.flags(), scripts.recorded(), std::move(loader), print);
-    gameplay.setLevel("level87");
-    DrivenPad pad;
-    coney::GameModeStack stack;
-    stack.setInput(&pad);
-    stack.push(gameplay);
-    coney::GameTimer timer;
-    timer.setFixedStep(true);
-    const auto run = [&stack, &timer](std::uint64_t frames) { stack.runUntilEmpty(timer, {}, frames); };
+    Level87Run level(*wad);
+    coney::LevelScripts& scripts = *level.scripts;
+    coney::GameplayMode& gameplay = *level.gameplay;
+    DrivenPad& pad = level.pad;
+    std::vector<std::string>& log = level.log;
+    const auto run = [&level](std::uint64_t frames) { level.run(frames); };
 
     // The opening scene plays out until the script gives the first tag spot its prompt (SetMsgHandlerEx).
     const coney::script::MessageHandlers* messages = scripts.context().messages;
@@ -256,4 +289,99 @@ TEST_CASE("the disc's level87 offers its first tag spot, starts the stick game a
     CHECK(scripts.scripts().errors() == 0);
     std::printf("  level87 tagging: %zu path points, finished in %d frames, 336 for %d updates, %zu prompts left\n",
                 pathPoints, frames, endUpdates, messages->prompts().size());
+}
+
+TEST_CASE("the disc's level87 checkpoint 1 gives hint 22 and then hint 16 at the spray, which a finished tag counts",
+          "[disc][story][tagging][hints]") {
+    // Expected: scripting.md#level87-hints, confirmed (runtime)
+    // The reference run's order (2026-10-08): hint 22 once the first objective and the burner's radar flag are up,
+    // then hint 16 at the spray. The profile is a story one: level80 finished, so hints 16, 22 and 24 are unlocked
+    // (`UM_Unlock(80, 0, 0)`, as MissionCompleteUnlocks does at level80's end).
+    std::optional<coney::io::Wad> wad = openDisc();
+    if (!wad) {
+        SKIP("CONEY_DISC is not set: no disc to check");
+    }
+    Level87Run level(*wad);
+    coney::LevelScripts& scripts = *level.scripts;
+    coney::hud::Hud& hud = scripts.hud();
+    level.run(1);
+    coney::script::LuaVm& vm = scripts.scripts().vm();
+    const std::vector<coney::script::Value> unlock{coney::script::Value(80.0), coney::script::Value(0.0),
+                                                   coney::script::Value(0.0)};
+    REQUIRE(vm.call(vm.global("UM_Unlock"), unlock).has_value());
+    const std::string heightHint = hud.services().tutorialString(coney::hud::kHeightHint);
+    const std::string tagHint = hud.services().tutorialString(coney::hud::kTagHint);
+    REQUIRE_FALSE(heightHint.empty());
+    REQUIRE(heightHint != tagHint);
+    // The game hints in the order they were queued, read every frame.
+    std::vector<std::uint32_t> order;
+    bool heightSeen = false;
+    bool tagSeen = false;
+    const auto play = [&](int frames) {
+        for (int i = 0; i < frames; ++i) {
+            level.run(1);
+            if (!heightSeen && hud.hints().contains(heightHint)) {
+                heightSeen = true;
+                order.push_back(coney::hud::kHeightHint);
+            }
+            const bool tagNow = hud.hints().contains(tagHint);
+            if (tagNow && !tagSeen) {
+                order.push_back(coney::hud::kTagHint);
+            }
+            tagSeen = tagNow;
+        }
+    };
+    const auto tagCount = [&] {
+        return static_cast<unsigned>((scripts.state().hintFlags() >> coney::hud::kTagHintCountShift) &
+                                     coney::hud::kHintCountMask);
+    };
+
+    // The opening plays until player 1 has the pad and the tag spot its prompt; then he stands a few seconds, as the
+    // reference's player did while the burner's flag came up on the raised ground ahead.
+    const coney::script::MessageHandlers* messages = scripts.context().messages;
+    REQUIRE(messages != nullptr);
+    constexpr int kWaitFrames = 30 * 120;
+    for (int i = 0; i < kWaitFrames &&
+                    (messages->prompts().empty() || level.play() == nullptr || !level.play()->player().padControlled());
+         ++i) {
+        play(1);
+    }
+    REQUIRE(level.play() != nullptr);
+    REQUIRE(level.play()->player().padControlled());
+    REQUIRE(hud.gameTutorialText());
+    REQUIRE_FALSE(messages->prompts().empty());
+    play(300);
+    CHECK((scripts.state().hintFlags() & coney::hud::kHeightHintFlag) != 0);
+
+    // The spray at the spot: hint 16 while it lasts, withdrawn at its end, the finished tag counted.
+    const coney::world_objects::WorldFlag* flag = scripts.flags().find(messages->prompts().begin()->first);
+    REQUIRE(flag != nullptr);
+    level.play()->teleportPlayer(coney::world_objects::Placement{.position = flag->position, .headingDegrees = 0.0F});
+    play(30);
+    level.pad.buttons = coney::pad::kTriangle;
+    play(2);
+    level.pad.buttons = 0;
+    for (int i = 0; i < 300 && level.gameplay->tagSession() == nullptr; ++i) {
+        play(1);
+    }
+    REQUIRE(level.gameplay->tagSession() != nullptr);
+    CHECK(hud.hints().contains(tagHint));
+    int frames = 0;
+    for (; frames < kWaitFrames && level.gameplay->tagSession() != nullptr; ++frames) {
+        const auto [x, y] = coney::test::tagStick(level.gameplay->tagSession()->game());
+        level.pad.leftX = x;
+        level.pad.leftY = y;
+        play(1);
+    }
+    level.pad.leftX = 0.0F;
+    level.pad.leftY = 0.0F;
+    REQUIRE(level.gameplay->tagSession() == nullptr);
+    CHECK_FALSE(hud.hints().contains(tagHint));
+    CHECK(tagCount() == 1);
+    // 22 first, then 16.
+    CHECK(order == std::vector<std::uint32_t>{coney::hud::kHeightHint, coney::hud::kTagHint});
+    CHECK(scripts.scripts().errors() == 0);
+    std::printf("  level87 hints: %zu game hints in order (22 first: %s), spray of %d frames, %u tag counted\n",
+                order.size(), !order.empty() && order.front() == coney::hud::kHeightHint ? "yes" : "no", frames,
+                tagCount());
 }
