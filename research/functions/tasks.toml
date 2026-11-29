@@ -310,11 +310,11 @@ name = "WorldObject_OnImpact"
 page = "tasks.md#code-objects-dynamic-objects"
 role = "On contact: impact sound by material, damage, a hearing event; kind 8 reports a crime."
 level = "confirmed-code"
-coney = "src/gamemodes/play_level_simulation.h:PlayLevelSimulation::flyingBreak"
-status = "legacy"
+coney = "src/world_objects/loose_objects.h:LooseObjects::contact"
+status = "compared"
 
 [[function.gaps]]
-what = "compared for LooseObjects::contact (with impactSound and flyingBreak): the own pair's 0.1 for material 86 moving down and the plain-pair fallback are not built, and +0x13c is counted per flight"
+what = "compared for LooseObjects::contact, with the pieces impactSound and flyingBreak hold: the own pair's 0.1 for material 86 moving down and the plain-pair fallback are not built, and +0x13c is counted per flight"
 relation = "stand-in"
 issue = 656
 
