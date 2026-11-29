@@ -285,12 +285,10 @@ class Brain {
     /// @orig 0x0028c3b0 Brain_OnKnockedOut (unknown)
     Brain* knockOut(bool humanKnockedOut = true);
     /// Back up (`Human_WakeUp` → `Brain_EnableAndResume`): the brain runs again.
-    void wakeUp() {
-        m_knockedOut = false;
-        m_stoppedPastKnockOut = false;
-    }
-    /// Whether the brain stays stopped after its human's knock-out has ended, as a wound ending it leaves it
-    /// (knockOut()), so that his health back does not wake it (Brains::reportDowns()); wakeUp() ends it.
+    void wakeUp() { m_knockedOut = false; }
+    /// Whether the brain, stopped, stays so after its human's knock-out has ended, as a wound ending it leaves it
+    /// (knockOut()), so that his health back does not wake it (Brains::reportDowns()); the next knock-out clears it,
+    /// and it means nothing once wakeUp() runs the brain again.
     [[nodiscard]] bool stoppedPastKnockOut() const { return m_stoppedPastKnockOut; }
     /// Whether he is knocked out (the brain stopped).
     [[nodiscard]] bool knockedOut() const { return m_knockedOut; }

@@ -354,6 +354,7 @@ Brain* Brain::knockOut(bool humanKnockedOut) {
         // Brain_ClearEnemies: the enemies go and the brain stops.
         m_enemies.clear();
         m_knockedOut = true;
+        m_stoppedPastKnockOut = false;
     } else if (m_knockedOut) {
         // Coney's choice: the wound leaves the enabled byte cleared; Coney marks it so that the health back, which
         // stands in for the wake of a health knock-out, does not run the brain again.
