@@ -117,6 +117,12 @@ class Cameras {
     /// @orig 0x0011dd78 Camera_CanSeeObject (unknown)
     [[nodiscard]] bool canSee(double handle, float range) const;
 
+    /// Whether a player's camera sees a sphere of `radius` at `point`: within `range` of the current camera (at most
+    /// its far clip), inside its view and with nothing of the level's collision mesh (the last update's) on the line to
+    /// it. False while no camera is current.
+    /// @orig 0x00120380 Cameras_CanSeePointExcept (unknown)
+    [[nodiscard]] bool seesPoint(anim::Vec3 point, float radius, float range) const;
+
     /// `CamSetupFollow(name, target)`: puts the follow camera on its target behind it (its reset) and returns its
     /// handle, `handle` the first time and the same one after (without a follow camera yet, it is reset when one is
     /// attached).

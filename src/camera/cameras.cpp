@@ -408,6 +408,13 @@ bool Cameras::canSee(double handle, float range) const {
     return canSeePoint(m_view, *point, range, m_lastMesh);
 }
 
+bool Cameras::seesPoint(anim::Vec3 point, float radius, float range) const {
+    static_cast<void>(point);
+    static_cast<void>(radius);
+    static_cast<void>(range);
+    return false;
+}
+
 std::optional<anim::Vec3> Cameras::positionOf(double handle) const {
     const std::optional<CameraRef> ref = find(handle);
     if (!ref) {

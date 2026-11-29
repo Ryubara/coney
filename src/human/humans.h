@@ -94,6 +94,11 @@ class Humans {
     static constexpr int kFadeStep = 10;
     /// While his fade is at least this he fades; below it he is destroyed.
     static constexpr int kFadeFloor = 11;
+    /// Whether any player's camera sees a sphere of `radius` at `point` within `range` (`Cameras_CanSeePointExcept`,
+    /// camera::Cameras::seesPoint()): what keeps a knocked-out or dead human from being made dead or taken away.
+    using Sees = std::function<bool(anim::Vec3 point, float radius, float range)>;
+    /// Sets the camera test (update()); empty: no camera sees anything.
+    void setSees(Sees sees) { m_sees = std::move(sees); }
     /// Sets what an airborne human's body touches (Human::BodyContact), given to every human it steps; empty: nothing.
     void setBodyContact(Human::BodyContact contact) { m_bodyContact = std::move(contact); }
     /// Sets what a walking human slides along beyond the walls (Human::ObjectPush), given to every human it steps;
@@ -221,6 +226,7 @@ class Humans {
     std::unordered_map<const Combatant*, std::size_t> m_slotOf; // each human's slot, kept by add() and remove()
     BrainsHook m_brains;
     Destroy m_destroy;
+    Sees m_sees;
     Human::BodyContact m_bodyContact;
     Human::ObjectPush m_objectPush;
     Human::StrikeContact m_strikeContact;

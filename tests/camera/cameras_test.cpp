@@ -519,3 +519,22 @@ TEST_CASE("CamCanSee: in range, inside the picture and with no wall in the way; 
     CHECK_FALSE(rig.cameras.canSee(1.0, 5.0F));
     CHECK_FALSE(rig.cameras.canSee(3.0, 0.0F));
 }
+
+TEST_CASE("a player's camera sees a point within the range, inside the picture; no camera sees nothing", "[camera]") {
+    // Expected: camera.md#code-index, confirmed (code): Cameras_CanSeePointExcept (0x00120380) asks each player's
+    // camera Camera_CanSeePoint (0x00122548), whose range is capped at the camera's far clip; Humans_Update asks it
+    // with 0.3 m and 70 m (0x0050cc60) about a knocked-out or dead human (characters-ground.md#taken-away). A manager
+    // with no camera at all sees nothing.
+    const Cameras none;
+    CHECK_FALSE(none.seesPoint(Vec3{40.0F, 40.0F, 0.3F}, 0.3F, 70.0F));
+    Rig rig;
+    rig.cameras.makeActive(kLockedHandle, 0.0F);
+    rig.step();
+    // The cut-away at (50, 40, 3) looks along -x, 10° down: 10 m ahead is seen within 70 m, not within 5 m; behind it
+    // nothing is.
+    CHECK(rig.cameras.seesPoint(Vec3{40.0F, 40.0F, 0.3F}, 0.3F, 70.0F));
+    CHECK_FALSE(rig.cameras.seesPoint(Vec3{40.0F, 40.0F, 0.3F}, 0.3F, 5.0F));
+    CHECK_FALSE(rig.cameras.seesPoint(Vec3{60.0F, 40.0F, 0.3F}, 0.3F, 70.0F));
+    // Beyond the 70 m asked, though inside the far clip of 150.
+    CHECK_FALSE(rig.cameras.seesPoint(Vec3{-30.0F, 40.0F, -11.0F}, 0.3F, 70.0F));
+}

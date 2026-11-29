@@ -605,6 +605,9 @@ class Human final : public Holdable {
     /// one without flag `0x4` may be wounded (flag `0x8`) or made dead by a kind-29 hit instead, without the bit, and a
     /// human with no record (`+0xd4`) counts as knocked out (every Coney human has one).
     [[nodiscard]] bool knockedOut() const { return m_fighter.healthOut() || m_script.knockedOut; }
+    /// Dead (state `0x100000000`): made so by the characters' step once a knocked-out human who is not revivable has
+    /// lain 14 s where no camera sees him (human::Humans::update(), docs/research/characters-ground.md#taken-away).
+    [[nodiscard]] bool dead() const { return m_dead; }
     /// Whether `Player_UseItemCommand` refuses the flash's press outright: down or dead, cuffed, airborne
     /// (`0x1c00000000`) or climbing over. A knockdown, a stun, a hit reaction or a climb's first or last clip is none
     /// of these: there the flash is used at once (docs/research/combat-rage.md#flash-mid-move).
@@ -1428,6 +1431,7 @@ class Human final : public Holdable {
     TurnState m_turn;
     bool m_airborne = false;
     bool m_outOfWorld = false;
+    bool m_dead = false;           // dead(): state 0x100000000
     int m_fade = kWholeFade;       // the character instance's colour alpha (+0x2b): fade()
     bool m_blockHumansFlag = true; // body flag 0x4 BLOCKHUMANS, on with every new body
     bool m_aimTurning = false;     // a throw aim's turn clip (470) plays
