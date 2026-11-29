@@ -392,20 +392,30 @@ void WarriorFollowTactic::start(Gang& gang) {
 int WarriorFollowTactic::update(Gang& gang) { return gang.leader() == nullptr ? 1 : 0; }
 
 bool WarriorFollowTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
-    // Violence heard of (a help call naming its victim): the tactic's own answer, and taken, so the member's handler
-    // never sides in the fight; with no victim the original passes it on.
-    if (event.id == kEventViolence && event.victim != nullptr) {
+    // 20, violence heard of (a help call naming its caller): the tactic's own answer, and taken, so the member's
+    // handler never sides in the fight. With no human named the original passes any event on. **Coney stand-in**: only
+    // 20 asks for one, as Coney's 19 and 22 name the member the gang hands the tactic, not a human in the event.
+    if (event.id == kEventViolence) {
+        if (event.victim == nullptr) {
+            return false;
+        }
         onViolence(gang, member, event);
         return true;
     }
+    // 19: the member's follow goal given again, in mode 1. **Coney stand-in** (#677): it asks that the member has a
+    // goal and may act (canAct), where the original asks for an AI member of this gang but the leader, and it is taken
+    // where the original passes it on (nothing after the tactic answers 19).
     if (event.id == kEventRegoal && member.handle() != m_chief && member.goalCount() > 0 && canAct(member)) {
         follow(member, kRegoalMode);
         return true;
     }
+    // 22 with argument 1: every member's goal given again. **Coney stand-in** (#677): taken where the original passes
+    // it on (nothing after the tactic answers 22).
     if (event.id == kEventGoalsAgain && event.value == 1) {
         start(gang);
         return true;
     }
+    // Not ported (#677): 11 seen by a Warrior, the new enemy's gang's warning line (Gang_SayWarnLine).
     return false;
 }
 
