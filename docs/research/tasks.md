@@ -335,14 +335,21 @@ before on [Characters](characters/index.md#update):
    thinks on one step in five (brain *i* when *i* mod 5 = (`0x005104f4` >> 1) mod 5, confirmed (runtime)) and updates
    every step. Brains write their human's **command** into its per-player record `+0x20`, as a pad would.
 6. With `0x005e5360`, each human's animation step (`0x0023bd78`), then `0x00105570` (refresh the playing anim ids).
-7. Per human: an effect for flag `0x4000`, the player gang checks.
+7. While the nearest pending world load (`WorldManager_NearestPendingDistance`, world manager `0x005147c4`) is under
+   60 m, every player's stamina (record `+0x14a`, an s16) is set to 0: each human of the game state's player list
+   (`+0x224` count, handles from `+0x228`). Then per human: the heat distortion 1.3 m above a burning human (state
+   `0x4000`) with a player id (`DistortionMgr_SetHeatPosition`), `HUD_TagAddHuman` for a member of player 1's gang, and
+   hint 6 the first time a player's gang is wanted (gang `+0x5e8` set; game state `+0x56e2` set, not an Armies level,
+   hint 6 unlocked, game flag `0x80` not yet set). Confirmed (code) at `0x00249108`; the stamina was read before as an attack
+   spacing byte (issue #1584's list), which is the brain's `+0x14a`, not the record's.
 8. With `0x005e5364`, each human's **state update**: vtable `+0x13c` (the locomotion for a pad-controlled human,
    [Characters](characters-locomotion.md#locomotion)), unless `0x0023d790` says it is not ready.
 9. With `0x005e5368`, each human's **actions**, the order alternating (0 → 59, then 59 → 0) between steps:
    `Human_UpdateActions` (`0x00254e78`) runs `Player_UpdateActions` (`0x0027c120`, the dispatcher,
    [Combat](combat/index.md#dispatch)) unless the state word has any of `0x1f80974000` or per-player `+0x1e` is set,
    then the anim state choice. A dead or knocked-out human takes another path (`0x00221108`, `0x00256f28`,
-   `0x00265f70`).
+   `0x00265f70`); a knocked-out human who is not revivable is made dead and a dead one taken away ([Dead and taken
+   away](characters-ground.md#taken-away)).
 10. The cameras (`0x0011e878`).
 
 So an AI human's command is written in step 5 and taken by the same dispatcher as the player's in step 9 of the same

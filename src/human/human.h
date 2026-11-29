@@ -194,6 +194,9 @@ class Human final : public Holdable {
     /// A whole human's fade (the character instance's colour alpha, `+0x2b`): 255 at runtime before a fall (run
     /// r-20261122-fall-out-of-world, docs/research/characters-ground.md#out-of-world).
     static constexpr int kWholeFade = 255;
+    /// How long a knock-out lasts before the characters' step looks at him, ms: record `+0xf0` = now + this at the
+    /// knock-out (`Human_KnockOut`, the s32 at `0x00510794`; docs/research/characters-ground.md#taken-away).
+    static constexpr std::uint64_t kKnockOutMs = 14000;
     /// After this many airborne updates with the body unable to move as long, the human is put back on its last
     /// ground.
     static constexpr std::uint32_t kStuckUpdates = 60;
@@ -420,7 +423,7 @@ class Human final : public Holdable {
     /// stood): where a human stuck in the air for two seconds lands.
     [[nodiscard]] anim::Vec3 lastGround() const { return m_lastGround; }
     /// With a skeleton and in the world, its spine and head shapes are posed each update for the strike test.
-    [[nodiscard]] bool struckByShapes() const override { return m_skeleton != nullptr && !m_outOfWorld; }
+    [[nodiscard]] bool struckByShapes() const override { return m_skeleton != nullptr && !m_outOfWorld && !m_dead; }
     /// The head (bone 6) as posed now, in the world; the position without a skeleton.
     /// @orig 0x0023cd30 Human_UpdateLedSlots (unknown)
     [[nodiscard]] anim::Vec3 ledPoint() const override;
@@ -604,10 +607,30 @@ class Human final : public Holdable {
     /// Stand-in: Coney keeps no state word, so a health run out counts as knocked out for every human; in the original
     /// one without flag `0x4` may be wounded (flag `0x8`) or made dead by a kind-29 hit instead, without the bit, and a
     /// human with no record (`+0xd4`) counts as knocked out (every Coney human has one).
-    [[nodiscard]] bool knockedOut() const { return m_fighter.healthOut() || m_script.knockedOut; }
+    [[nodiscard]] bool knockedOut() const { return !m_dead && (m_fighter.healthOut() || m_script.knockedOut); }
     /// Dead (state `0x100000000`): made so by the characters' step once a knocked-out human who is not revivable has
     /// lain 14 s where no camera sees him (human::Humans::update(), docs/research/characters-ground.md#taken-away).
+    /// A dead human is no longer knocked out (the step clears `0x40000`: knockedOut()), stays down by state
+    /// (downOrDead(): his health run out or his script knock-out stays) and has no body the strikes meet
+    /// (`Human_FreePhysicsBody`: struckByShapes()).
     [[nodiscard]] bool dead() const { return m_dead; }
+    /// Sets dead() (the characters' step makes him so, docs/research/characters-ground.md#taken-away).
+    void setDead(bool dead) { m_dead = dead; }
+    /// Takes him away (record state `0x200000000`, as a fall out of the world does: outOfWorld()): the characters'
+    /// step fades him out and destroys him.
+    void takeAway() { m_outOfWorld = true; }
+    /// Record `+0xf0`: the game time (nowMs()'s clock) at which his knock-out, his death or his wound has run its
+    /// course, which the characters' step reads (docs/research/characters-ground.md#taken-away). **Coney stand-in**:
+    /// a script's wound keeps its own copy (ScriptState::woundedUntilMs), which nothing reads yet.
+    [[nodiscard]] std::uint64_t downUntilMs() const { return m_downUntilMs; }
+    /// Sets record `+0xf0` (downUntilMs()).
+    void setDownUntilMs(std::uint64_t ms) { m_downUntilMs = ms; }
+    /// `Human_KnockOut`'s stamp of record `+0xf0`, now + 14 s, on the first call after he is knocked out
+    /// (knockedOut(): by his health running out or by a script); nothing while he stays knocked out, as the original's
+    /// knock-out does nothing to a human knocked out already. The characters' step calls it around each human's
+    /// actions, where the health-out knock-out comes.
+    /// @orig 0x00230328 Human_KnockOut (unknown)
+    void noteKnockOut();
     /// Whether `Player_UseItemCommand` refuses the flash's press outright: down or dead, cuffed, airborne
     /// (`0x1c00000000`) or climbing over. A knockdown, a stun, a hit reaction or a climb's first or last clip is none
     /// of these: there the flash is used at once (docs/research/combat-rage.md#flash-mid-move).
@@ -1431,10 +1454,12 @@ class Human final : public Holdable {
     TurnState m_turn;
     bool m_airborne = false;
     bool m_outOfWorld = false;
-    bool m_dead = false;           // dead(): state 0x100000000
-    int m_fade = kWholeFade;       // the character instance's colour alpha (+0x2b): fade()
-    bool m_blockHumansFlag = true; // body flag 0x4 BLOCKHUMANS, on with every new body
-    bool m_aimTurning = false;     // a throw aim's turn clip (470) plays
+    bool m_dead = false;             // dead(): state 0x100000000
+    std::uint64_t m_downUntilMs = 0; // record +0xf0: downUntilMs()
+    bool m_knockOutNoted = false;    // noteKnockOut() stamped this knock-out
+    int m_fade = kWholeFade;         // the character instance's colour alpha (+0x2b): fade()
+    bool m_blockHumansFlag = true;   // body flag 0x4 BLOCKHUMANS, on with every new body
+    bool m_aimTurning = false;       // a throw aim's turn clip (470) plays
     std::uint32_t m_airborneUpdates = 0;
     std::uint32_t m_blockedUpdates = 0;
     anim::Vec3 m_lastGround;

@@ -99,6 +99,12 @@ class Humans {
     using Sees = std::function<bool(anim::Vec3 point, float radius, float range)>;
     /// Sets the camera test (update()); empty: no camera sees anything.
     void setSees(Sees sees) { m_sees = std::move(sees); }
+    /// The camera test's sphere round a down human's place, m (`Humans_Update`'s 0.3).
+    static constexpr float kSeeRadius = 0.3F;
+    /// The camera test's range, m (the float at `0x0050cc60`).
+    static constexpr float kSeeRange = 70.0F;
+    /// A dead human is taken away this long after he was made dead or last seen, ms (the s32 at `0x00510790`).
+    static constexpr std::uint64_t kTakeAwayMs = 500;
     /// Sets what an airborne human's body touches (Human::BodyContact), given to every human it steps; empty: nothing.
     void setBodyContact(Human::BodyContact contact) { m_bodyContact = std::move(contact); }
     /// Sets what a walking human slides along beyond the walls (Human::ObjectPush), given to every human it steps;
@@ -187,6 +193,17 @@ class Humans {
         Humans* m_owner = nullptr;          // set by begin(): a moved Humans stays its own
         mutable std::vector<Human*> m_near; // the last near()'s answer
     };
+    // Whether any player's camera sees `human` (setSees()).
+    // @orig 0x00249108 Humans_Update (unknown)
+    [[nodiscard]] bool seen(const Human& human) const;
+    // A knocked-out human's turn before his actions: one who is not revivable made dead once his 14 s have passed
+    // where no camera sees him (docs/research/characters-ground.md#taken-away).
+    // @orig 0x00249108 Humans_Update (unknown)
+    void stepDown(Human& human) const;
+    // A dead human's turn in place of his actions: taken away once his 500 ms have passed unseen, else his down update.
+    // @orig 0x00249108 Humans_Update (unknown)
+    void stepDead(Human& human, std::span<Combatant* const> targets, std::size_t slot,
+                  const raycast::CollisionMesh* mesh);
     // Builds the grid from where the humans stand now.
     // @coney-only Coney's broad phase for the target searches
     void buildTargetGrid();

@@ -130,7 +130,7 @@ visibility tests, `0x0011e1b0`-`0x001204f0`. Confirmed (code).
 | `0x00120188` | `Cam_GetWin` | The one win camera Cam_Win (`0x0050b174`, 0x200 bytes), made on first use when asked. | confirmed (code) |
 | `0x00120230` | `Cameras_MinDistanceSq` | Smallest squared distance from a point to any player's current camera (FLT_MAX with no views). | confirmed (code) |
 | `0x001202e8` | `Camera_AnyPlayerCanSeePoint` | Is a point within range of and seen by any player's current camera (Camera_CanSeePoint). | confirmed (code) |
-| `0x00120380` | `Cameras_CanSeePointExcept` | As Camera_AnyPlayerCanSeePoint, but a player whose human has `+0x1d8` == 1.0 does not count. | confirmed (code) |
+| `0x00120380` | `Cameras_CanSeePointExcept` | As Camera_AnyPlayerCanSeePoint, but a player whose screen effects (`0x005fdeb8` + player × 4) read a fade level `+0x1d8` of 1.0 (faded out fully) does not count; `Humans_Update` asks it before making a knocked-out human dead or taking a dead one away ([Dead and taken away](characters-ground.md#taken-away)). | confirmed (code) |
 | `0x00120450` | `CameraStack_Push` | Pushes a camera on the 2-deep stack `0x005d9190` (index `0x0050b180`): the camera to return to after a scene. | confirmed (code) |
 | `0x00120488` | `CameraStack_Pop` | Pops the camera stack `0x005d9190` (null when empty). | confirmed (code) |
 | `0x001204c0` | `CameraStack_Top` | Top of the camera stack `0x005d9190` without popping (null when empty). | confirmed (code) |

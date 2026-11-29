@@ -1279,9 +1279,11 @@ while his end clip plays), `repo:tests/human/human_grab_test.cpp` (a tackled pla
 is never down by state, under the tackle or breaking free), `repo:tests/ai/gangs_test.cpp` (a lethal hit's event 1
 carries all the health it took, the 1 left counting as none) and `repo:tests/platform/disc_rumble_gang_count_test.cpp`
 (in the disc's WAR PARTY every fighter down by state has 1 health, and the HUD's count is the standing members on the
-updates a health count would get wrong). **Not ported:** the original's knocked-out fighters are made dead 14 s after
-the knock-out when no camera sees them, and deleted 41 updates later (`Humans_Update`, `0x00249108`; [the WAR PARTY's
-table](#down-health)); Coney's stay knocked out to the end of the match.
+updates a health count would get wrong). A knocked-out fighter who is not revivable is made dead 14 s after
+the knock-out when no camera sees him, and taken away and deleted 42 updates later, as the original's (`Humans_Update`,
+`0x00249108`; [the WAR PARTY's table](#down-health); Coney's port: [Dead and taken
+away](characters-ground.md#coneys-implementation)); a revivable one (the crew, the players) stays knocked out
+([#1584](issue:1584)).
 
 **Stand-ins:** the blends between the chain's clips are recorded (`Victim::deathChain()`) but not built: a clip hands
 over to the next at once, as every chained clip in Coney does (the end blend, `kAttackFade` in

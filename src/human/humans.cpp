@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "core/perf.h"
+#include "human/human_flags.h"
 
 namespace coney::human {
 
@@ -360,6 +361,49 @@ void Humans::gatherVictims(std::size_t slot) {
                    [](const Human* victim) { return victim->position().x - victim->capsuleRadius(); });
 }
 
+bool Humans::seen(const Human& human) const {
+    // Cameras_CanSeePointExcept(0.3, 70 m, the human's place in the position table): Coney's place is his feet.
+    return m_sees && m_sees(human.position(), kSeeRadius, kSeeRange);
+}
+
+void Humans::stepDown(Human& human) const {
+    // A knocked-out human who is not revivable (human flag 0x4), whose record +0xf0 has passed and who holds no flag
+    // of a clip: dead where no camera sees him, his 500 ms to the take-away from now; seen, 14 s more.
+    if (human.hasFlag(flag::kRevivable) || !human.knockedOut() || human.downUntilMs() >= human.nowMs() ||
+        human.animator().flags() != 0) {
+        return;
+    }
+    if (!seen(human)) {
+        // State 0x100000000 set, which clears the knock-out 0x40000 (knockedOut() is false for the dead, whose
+        // health out or script knock-out stays to keep him down by state), and the body freed (struckByShapes()).
+        // **Coney stand-in**: the human slot's flag word (0x00715390) cleared here is not kept by Coney, whose
+        // searches look at every human.
+        human.setDead(true);
+        human.setDownUntilMs(human.nowMs() + kTakeAwayMs);
+    } else {
+        human.setDownUntilMs(human.nowMs() + Human::kKnockOutMs);
+    }
+}
+
+void Humans::stepDead(Human& human, std::span<Combatant* const> targets, std::size_t slot,
+                      const raycast::CollisionMesh* mesh) {
+    // Seen, his time to the take-away starts again; once it has passed with no flag of a clip held, he is taken away
+    // (and fades from the next update).
+    if (seen(human)) {
+        human.setDownUntilMs(human.nowMs() + kTakeAwayMs);
+    }
+    if (human.nowMs() > human.downUntilMs() && human.animator().flags() == 0) {
+        human.takeAway();
+        return;
+    }
+    // Otherwise his down update. **Coney stand-in**: Coney runs it from the actions (Fighter::stepVictim), which do
+    // nothing else for a human out of health that the down update would not.
+    m_slotTargets.begin(*this, slot, targets);
+    human.setTargetSource(&m_slotTargets);
+    human.updateActions({}, mesh);
+    human.setTargetSource(nullptr);
+}
+
 void Humans::update(const raycast::CollisionMesh* mesh, std::span<Combatant* const> targets, float stepSeconds) {
     // The step every human advances by this time.
     for (Human* human : m_humans) {
@@ -392,6 +436,12 @@ void Humans::update(const raycast::CollisionMesh* mesh, std::span<Combatant* con
             }
         }
     }
+    // **Coney stand-in** (#1584 step 1): the original zeroes every player's stamina (record +0x14a) while the nearest
+    // pending world load is within 60 m. Coney's scenery streaming is the renderer's, outside the simulation, so the
+    // step does not read it: a step that did would depend on how fast the machine loads
+    // (docs/research/tasks.md#humans-update).
+    // **Coney stand-in** (#1584 step 2): the heat distortion 1.3 m above a burning human (state 0x4000) with a player
+    // id is not set, as nothing in Coney burns.
     // Every walking body meets the others' capsules (docs/research/physics.md#human-contacts), from a list of its own
     // so that a human added during the pass does not move it.
     m_contactList = m_humans;
@@ -434,7 +484,8 @@ void Humans::update(const raycast::CollisionMesh* mesh, std::span<Combatant* con
         Human& human = *m_humans[slot];
         // A human taken away (record state 0x200000000) fades out instead of acting, and is destroyed once faded.
         // **Coney stand-in**: the down latch that keeps one from it (`Human_HasDownLatch`) is never set in Coney, and
-        // the down update the original runs while he fades is left out, as a fallen human is not down.
+        // the down update the original runs while he fades is left out: Coney runs it from the actions, which a human
+        // taken away (fallen, or dead and taken away by stepDead()) no longer runs.
         if (human.outOfWorld()) {
             if (human.fade() >= kFadeFloor) {
                 human.setFade(human.fade() - kFadeStep);
@@ -444,10 +495,19 @@ void Humans::update(const raycast::CollisionMesh* mesh, std::span<Combatant* con
             keepTargetGrid(slot);
             continue;
         }
-        m_slotTargets.begin(*this, slot, targets);
-        human.setTargetSource(&m_slotTargets);
-        human.updateActions({}, mesh);
-        human.setTargetSource(nullptr);
+        // A knock-out that came since his last actions (a script's) is stamped before it is read.
+        human.noteKnockOut();
+        if (!human.dead()) {
+            stepDown(human);
+            m_slotTargets.begin(*this, slot, targets);
+            human.setTargetSource(&m_slotTargets);
+            human.updateActions({}, mesh);
+            human.setTargetSource(nullptr);
+            // The health-out knock-out comes in the actions: stamped the update it comes.
+            human.noteKnockOut();
+        } else {
+            stepDead(human, targets, slot, mesh);
+        }
         keepTargetGrid(slot);
     }
     m_grid.valid = false;

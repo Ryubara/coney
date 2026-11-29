@@ -423,6 +423,7 @@ void Human::standAfresh(bool keepMeters) {
     m_velocity = anim::Vec3{};
     m_airborne = false;
     m_outOfWorld = false;
+    m_dead = false;
     // Not Human_Init's: the original's human gets a new character instance, whose alpha starts whole; Coney reuses
     // the human, so a fade a fall left is undone here.
     m_fade = kWholeFade;
@@ -2241,6 +2242,16 @@ void Human::updateState(const raycast::CollisionMesh* mesh) {
 }
 
 // @orig 0x00254e78 Human_UpdateActions (unknown)
+void Human::noteKnockOut() {
+    const bool knocked = knockedOut();
+    // Human_KnockOut returns at once for a human knocked out already (state 0x40000); otherwise its first write is
+    // record +0xf0 = now + 14000 ms (0x00510794).
+    if (knocked && !m_knockOutNoted) {
+        m_downUntilMs = nowMs() + kKnockOutMs;
+    }
+    m_knockOutNoted = knocked;
+}
+
 void Human::updateActions(std::span<Combatant* const> targets, const raycast::CollisionMesh* mesh) {
     // The calm list given for this call only.
     const std::span<Combatant* const> calm = std::exchange(m_calm, {});
