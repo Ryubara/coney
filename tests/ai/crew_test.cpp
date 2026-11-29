@@ -12,6 +12,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "ai/brain.h"
+#include "ai/brain_events.h"
 #include "ai/crew.h"
 #include "ai/formations.h"
 #include "ai/gangs.h"
@@ -19,6 +20,7 @@
 #include "ai/move_action.h"
 #include "ai/move_to_human_action.h"
 #include "ai/route_planner.h"
+#include "ai/taunt_action.h"
 #include "ai/turn_action.h"
 #include "human/human.h"
 #include "human/locomotion.h"
@@ -36,12 +38,13 @@ namespace {
 // The distance in plan between two points.
 float planDistance(Vec3 a, Vec3 b) { return std::hypot(b.x - a.x, b.y - a.y); }
 
-// The player's crew: a gang holding the player as chief and `count` AI members `away` metres east of him.
-int makeCrew(AiScene& scene, int count, float away, std::vector<Brain*>& members) {
+// The player's crew: a gang holding the player as chief and `count` AI members of `type` `away` metres east of him.
+int makeCrew(AiScene& scene, int count, float away, std::vector<Brain*>& members,
+             coney::ai::BrainType type = coney::ai::BrainType::Gang) {
     const int gang = scene.brains.gangs().create(1, "Warriors");
     scene.brains.gangs().addMember(gang, scene.player());
     for (int k = 0; k < count; ++k) {
-        Brain& member = scene.add({40.0F + away, 40.0F + 2.0F * static_cast<float>(k), 0.0F}, 0.0F);
+        Brain& member = scene.add({40.0F + away, 40.0F + 2.0F * static_cast<float>(k), 0.0F}, 0.0F, type);
         scene.brains.gangs().addMember(gang, member);
         members.push_back(&member);
     }
@@ -287,6 +290,88 @@ TEST_CASE("a standing follower keeps its failed walk past the second's wait; it 
     scene.run(40);
     CHECK(follower.findGoal(GoalType::FollowFormation) == nullptr);
     CHECK(follower.moveFailure() == coney::ai::MoveFailure::Stuck);
+}
+
+TEST_CASE("a Warrior under the follow tactic who hears a help call against a threat joins no fight", "[ai][crew]") {
+    // Expected: ai-code.md#t1-warrior-follow, confirmed (code) at 0x00311928: the follow tactic takes event 0x14 (its
+    // OnViolence 0x00311250, then 1), so the Warrior's own handler (0x003063b0, Brain_OnViolenceSeen) never sides in
+    // the fight; at level34 checkpoint 5 a Rogue hit by a Fury calls for help within the AI Warriors' hearing
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int crew = makeCrew(scene, 1, 3.0F, members, coney::ai::BrainType::Warrior);
+    follow(scene, crew);
+    Brain& follower = *members[0];
+    // A stranger hit by a man of a gang at war with the crew (a threat to the Warrior), 4 m from him.
+    const int rogues = scene.brains.gangs().create(19, "Rogues");
+    Brain& victim = scene.add({47.0F, 40.0F, 0.0F}, 0.0F);
+    scene.brains.gangs().addMember(rogues, victim);
+    const int furies = scene.brains.gangs().create(21, "Furies");
+    Brain& aggressor = scene.add({48.0F, 40.0F, 0.0F}, 0.0F);
+    scene.brains.gangs().addMember(furies, aggressor);
+    scene.brains.gangs().makeEnemies(crew, furies);
+    scene.run(2);
+    REQUIRE(follower.topGoal() != nullptr);
+    REQUIRE(follower.topGoal()->type() == GoalType::FollowPlayer);
+
+    // The shared handler's 20 m help call, as a hit Rogue makes it (0x00292d80).
+    coney::ai::broadcastHelpCall(victim, coney::ai::kHelpCallShared, &aggressor, 124);
+    CHECK(follower.target() == nullptr);
+    CHECK(follower.findGoal(GoalType::Fight) == nullptr);
+    CHECK(follower.findGoal(GoalType::HelpRespond) == nullptr);
+    CHECK(follower.topGoal()->type() == GoalType::FollowPlayer);
+    // The tactic takes the event: nothing after it hears it.
+    CHECK(coney::ai::deliverEvent(
+        follower, coney::ai::BrainEvent{.id = coney::ai::kEventViolence, .other = &aggressor, .victim = &victim}));
+}
+
+TEST_CASE("a Warrior under the follow tactic near a stranger the chief knocked out may taunt him, one time in ten",
+          "[ai][crew]") {
+    // Expected: ai-code.md#t1-warrior-follow, confirmed (code) at 0x00311250: with the aggressor a player, a free
+    // member picks a side; one whose actions are blocked or who is busy, within the member's far melee range + 2 m,
+    // gets a draw under 10 of Random_Int(100): a turn to him and the taunt of kind 8 with line 0xc2 over a man down and
+    // not wounded
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int crew = makeCrew(scene, 1, 3.0F, members, coney::ai::BrainType::Warrior);
+    follow(scene, crew);
+    Brain& follower = *members[0];
+    const int rogues = scene.brains.gangs().create(19, "Rogues");
+    Brain& victim = scene.add({44.5F, 40.0F, 0.0F}, 0.0F);
+    scene.brains.gangs().addMember(rogues, victim);
+    scene.run(2);
+    victim.human().script().knockedOut = true;
+
+    // The player's hit on him, told to the Warrior again and again: some draws taunt, most do not, none fights.
+    const coney::ai::BrainEvent seen{.id = coney::ai::kEventViolence, .other = &scene.player(), .victim = &victim};
+    int taunts = 0;
+    constexpr int kTries = 200;
+    for (int k = 0; k < kTries; ++k) {
+        static_cast<void>(follower.clearActions());
+        CHECK(coney::ai::deliverEvent(follower, seen));
+        if (follower.actionCount() == 2) {
+            ++taunts;
+            CHECK(dynamic_cast<const coney::ai::TurnAction*>(follower.frontAction()) != nullptr);
+        }
+    }
+    CHECK(taunts > 0);
+    CHECK(taunts < kTries / 4);
+    CHECK(follower.target() == nullptr);
+    CHECK(follower.findGoal(GoalType::Fight) == nullptr);
+
+    // The last taunt queued: once the turn is done, the taunt over the downed man.
+    for (int k = 0; k < kTries && follower.actionCount() != 2; ++k) {
+        static_cast<void>(follower.clearActions());
+        static_cast<void>(coney::ai::deliverEvent(follower, seen));
+    }
+    REQUIRE(follower.actionCount() == 2);
+    const coney::ai::TauntAction* taunt = nullptr;
+    for (int k = 0; k < 60 && taunt == nullptr; ++k) {
+        scene.run(1);
+        taunt = dynamic_cast<const coney::ai::TauntAction*>(follower.frontAction());
+    }
+    REQUIRE(taunt != nullptr);
+    CHECK(taunt->kind() == 8);
+    CHECK(taunt->line() == 0xc2);
 }
 
 TEST_CASE("the chief's automatic commands: attack 1.5 s after his target is close while he has attackers, follow "
