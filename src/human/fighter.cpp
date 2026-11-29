@@ -1893,7 +1893,9 @@ void Fighter::updateStance(const FighterInput& input, std::uint32_t phase) {
         return;
     }
     // 4. It holds while L1's release window runs, or while the target is within the far distance; a target beyond the
-    // mid distance is swapped for a threat within the near one.
+    // mid distance is swapped for a threat within the near one. No target counts as at the far distance (0x0027d034),
+    // so a hidden player, whom step 3 skips, still takes a threat within the near one as his target, without the stance
+    // or the lock (docs/research/combat-targets.md#fight-stance, step 4; issue #356).
     if (m_target != nullptr && input.nowMs < m_l1WindowEndMs) {
         return;
     }
