@@ -544,8 +544,9 @@ offender raises `+0x200`.
 - **6, 7**, with a Shopkeeper goal: when the store's box (the goal's `+0x3c` handle) contains the object (event `+0x04`
   for 6, `+0x00` for 7): disturbance (the human at `+0x24`, reason 0, the object, no call).
 - **10**, with a Shopkeeper goal whose `+0x54` (the disturbed byte, cleared by `ShopkeeperGoal_Reset` `0x002e65b0`)
-  and `+0x30` (its state, 11 when robbed) are clear: when a player's squared distance is within `+0x38` × 0.25, at
-  least 16, goals above the Shopkeeper goal are popped. `+0x38` is the range squared (`ShopkeeperGoal_Init`
+  and `+0x30` (its state, 11 when robbed) are clear: when a player's squared **horizontal** distance (x and y only,
+  no z term, unlike `Vec_DistSq` `0x00336ce0`) is within `+0x38` × 0.25, at least 16, goals above the Shopkeeper goal
+  are popped. `+0x38` is the range squared (`ShopkeeperGoal_Init`
   `0x002e5ae0`), so the reach is half the range, at least 4 m: the greeting's radius. Confirmed (code) at
   `0x00304228` and `0x002e5ae0`.
 - **`0xb`**: dropped. **`0x10`**: disturbance (the attacker, reason 1, call help). **`0x14`**: disturbance (the side
@@ -729,7 +730,8 @@ gang clip table's names and the event sent as a man comes to lie on the ground
   [Shopkeepers](#think-shopkeeper)) take `0xb` with no work too, and answer an attack or a hurting hit with a 30 m
   help call (the attack warning, `DealerBrain_OnHit`, the disturbance) where the shared handler's was 20 m; a
   civilian free to react flees from an attacker, from violence within 15 m (`PedestrianReactionGoal`, Coney's flight)
-  or fights back with ped type 3; a disturbed shopkeeper, or one told a player is spotted within half his range, pops
+  or fights back with ped type 3; a disturbed shopkeeper, or one told a player is spotted within half his range
+  across the ground, pops
   back to his Shopkeeper goal. Confirmed (code) at the cited addresses; tests:
   `repo:tests/ai/civilian_events_test.cpp`. **Coney stand-ins**: the threat test is the enemy list or an enemy gang;
   the cop's handler is not built (it takes the shared one: its `0xb` goes on to the shared handler in the original as

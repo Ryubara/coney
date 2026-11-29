@@ -40,15 +40,19 @@ constexpr float kShopReturnShare = 0.25F;
 constexpr int kReasonAttack = 1;
 constexpr int kReasonViolence = 2;
 
-// Whether `other` is a friend of `brain` (their gangs, `Brain_IsFriendly`).
-// @coney-only a shorthand for the friendly test the handlers make in place
-bool friendly(const Brain& brain, const Brain& other) { return Gangs::friends(brain.gang(), other.gang()); }
-
 // The squared distance between two brains' humans, in 3D (`Vec_DistSq`).
 // @coney-only a shorthand for the distance the handlers measure in place
 float distanceSquared(const Brain& brain, const Brain& other) {
     const anim::Vec3 offset = anim::subtract(other.human().position(), brain.human().position());
     return anim::dot(offset, offset);
+}
+
+// The squared distance between two brains' humans across the ground (x and y only), as the shopkeeper's event 10
+// measures it in place.
+// @coney-only a shorthand for the distance the shopkeeper's handler measures in place
+float groundDistanceSquared(const Brain& brain, const Brain& other) {
+    const anim::Vec3 offset = anim::subtract(other.human().position(), brain.human().position());
+    return (offset.x * offset.x) + (offset.y * offset.y);
 }
 
 // The top goal's id as the original's numbers it, -1 for none.
@@ -131,7 +135,7 @@ void civilianAttacked(Brain& brain, Brain* attacker) {
         if (top == static_cast<int>(GoalType::MoveToUseFlag) || top == static_cast<int>(GoalType::PlayDynIdle)) {
             brain.popGoal();
         }
-        if (brain.senses().pedType == kStandsUpPedType && !friendly(brain, *attacker)) {
+        if (brain.senses().pedType == kStandsUpPedType && !isFriendly(brain, *attacker)) {
             if (!isThreat(brain, *attacker)) {
                 makeGangsEnemies(brain, *attacker);
             }
@@ -143,7 +147,7 @@ void civilianAttacked(Brain& brain, Brain* attacker) {
         pushPedReaction(brain, *attacker);
     }
     // Not built (#1749, #640): CallPolice_SayOnce under a CallPolice top goal, PeddlerGoal_OnAttacked under a Peddler.
-    if (!friendly(brain, *attacker)) {
+    if (!isFriendly(brain, *attacker)) {
         brain.countAttackWarning();
     }
     // stand-in: the attacker's head turn to a busy civilian (Brain_LookAtTarget, 3 s) is not built
@@ -189,11 +193,25 @@ void civilianSeesViolence(Brain& brain, const BrainEvent& event) {
     pushPedReaction(brain, *side);
 }
 
+// Whether a dealer may react to a hit (`DealerBrain_CanReactToHit`): not down or dead, and an empty stack or on top the
+// dealer goal (`0x80`), goal 1 (MoveToFlag), or a Spectate goal (`0x10`) while he has no fight goal.
+// @orig 0x00302df8 DealerBrain_CanReactToHit (unknown)
+bool canReactToHit(Brain& brain) {
+    if (humanIsDownOrDead(brain)) {
+        return false;
+    }
+    const int top = topGoalId(brain);
+    if (top < 0 || top == static_cast<int>(GoalType::Dealer) || top == static_cast<int>(GoalType::MoveToFlag)) {
+        return true;
+    }
+    return top == static_cast<int>(GoalType::Spectate) && !brain.hasFightGoal();
+}
+
 // A dealer's answer to an attack by `attacker` (`DealerBrain_OnHit`): a Warrior who is no threat counts only when the
-// dealer is his gang's chosen target; then a help call within 30 m, and an attacker who is not a friend raises the
-// attack-warning count (`+0x200`). **Coney stand-in**: an attacker throwing at him gets no help call first
-// (`Brain_CallForHelp`). **Not built** (#75): the flight or fight (`DealerBrain_CanReactToHit`,
-// `DealerBrain_FleeOrFight`, the dealer goal's state 5 and its run chance).
+// dealer is his gang's chosen target; then a help call within 30 m; when he may react, a gang soldier's attack ends
+// there; an attacker who is not a friend raises the attack-warning count (`+0x200`). **Coney stand-in**: an attacker
+// throwing at him gets no help call first (`Brain_CallForHelp`). **Not built** (#75): the flight or fight for an
+// attacker who is not a gang soldier (`DealerBrain_FleeOrFight`, the dealer goal's state 5 and its run chance).
 // @orig 0x00302ff0 DealerBrain_OnHit (unknown)
 void dealerAttacked(Brain& brain, Brain* attacker) {
     if (attacker == nullptr) {
@@ -207,9 +225,14 @@ void dealerAttacked(Brain& brain, Brain* attacker) {
         }
     }
     broadcastHelpCall(brain, kHelpCallBystander, attacker);
-    // Not built (#75): DealerBrain_CanReactToHit, then for an attacker who is not a gang soldier the dealer goal's
-    // state 5 and DealerBrain_FleeOrFight with its run chance (50 without the goal).
-    if (!friendly(brain, *attacker)) {
+    if (canReactToHit(brain)) {
+        if (attacker->type() == BrainType::Gang) {
+            return;
+        }
+        // Not built (#75): the dealer goal's state 5 and DealerBrain_FleeOrFight with its run chance (50 without the
+        // goal).
+    }
+    if (!isFriendly(brain, *attacker)) {
         brain.countAttackWarning();
     }
 }
@@ -246,13 +269,14 @@ void shopkeeperDisturbed(Brain& brain, Brain* offender, int reason, bool callHel
         // Not built (#640): ShopkeeperGoal_OnDisturbed(goal, him, offender, reason, object).
         static_cast<void>(reason);
     }
-    if (!friendly(brain, *offender)) {
+    if (!isFriendly(brain, *offender)) {
         brain.countAttackWarning();
     }
 }
 
 // A shopkeeper told a player is spotted (event 10): minding his store undisturbed, a player within half its range (at
-// least 4 m) sends him back to the Shopkeeper goal. **Coney stand-ins**: the goal's undisturbed state (`+0x54` clear,
+// least 4 m) across the ground (x and y only) sends him back to the Shopkeeper goal. **Coney stand-ins**: the goal's
+// undisturbed state (`+0x54` clear,
 // `+0x30` 0) is Coney's minding mood; the players are the scene's player brains.
 // @orig 0x00304228 CivlCoDiBrain_OnEvent (unknown)
 void shopkeeperSpotted(Brain& brain) {
@@ -271,7 +295,7 @@ void shopkeeperSpotted(Brain& brain) {
     }
     // stand-in: the game state's player list is the scene's player brains
     const bool near = std::ranges::any_of(*peers, [&](const std::unique_ptr<Brain>& peer) {
-        return peer->type() == BrainType::Player && distanceSquared(brain, *peer) <= limit;
+        return peer->type() == BrainType::Player && groundDistanceSquared(brain, *peer) <= limit;
     });
     if (near) {
         popToShopkeeper(brain);
