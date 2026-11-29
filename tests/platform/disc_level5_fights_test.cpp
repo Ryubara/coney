@@ -316,8 +316,8 @@ FightRun playFight(const coney::io::Wad& wad, int checkpoint, std::vector<std::s
     while (run.frame < lastFrame && !done(scripts)) {
         stack.runUntilEmpty(timer, {}, 1);
         ++run.frame;
-        // The foes made: a knocked-out foe no camera sees is made dead and taken away 14 s on, and leaves the world
-        // (docs/research/characters-ground.md#taken-away), so the count at the end is not all of them.
+        // The most foes present at once: a knocked-out foe no camera sees is made dead and taken away 14 s on, and
+        // leaves the world (docs/research/characters-ground.md#taken-away), so the count at the end is not all of them.
         if (const coney::platform::PlayLevelMode* level = play(); level != nullptr) {
             run.foes = std::max(run.foes, foeBrains(*level).size());
         }

@@ -176,6 +176,16 @@ world](#out-of-world) ends him. In the loop's order (`0x00249108`), for a human 
    held flag, he is **taken away** (state `0x200000000`), and from the next update he fades; until then the down update
    (`Human_UpdateDown`, `0x00256f28`) runs in place of his actions.
 
+From the dead step until his destroy a dead human is no longer knocked out (`0x40000` cleared), so each test of the
+dead state (`Human_HasStateFlag100000000`, `0x00227eb0`) decides alone what he counts as: not standing
+(`Gang_CountStanding` `0x00166220`, the scripts' `GangGetStandingCount`), not up (`Human_IsUp` `0x0029ce40`, a player
+drops him as his target) and not a living scan target (`Brain_CanSeeLiving` `0x0029be58`). `Gang_NoneAbleToHelp`
+(`0x00169dd8`) tests only cuffed, knocked out and wounded, so a dead member counts there as **free to help** until he is
+deleted. Confirmed (code) at those addresses. Coney reads `human::Human::dead()` in the dead tests (`ai::Gang::standing`,
+`ai::scanNearEnemies`, `ai::updatePlayerBrain`), each with a **Coney stand-in**: a human out of health counts as dead
+too, since Coney gives him none of the original's states (dying, wounded, dead) while his dying reaction plays, and
+without it a fight a script ends at none standing would wait on him. `ai::Gang::noneAbleToHelp` has no dead test.
+
 `+0xf0` is first written at the knock-out: `Human_KnockOut` (`0x00230328`) sets it to now + 14 s for a human not
 knocked out already, whether the knock-out comes from his health running out (`Human_OnHealthOut` `0x002674c0`, at the
 end of the dying chain, [Combat reactions](combat-reactions.md#knockout-timing)) or from a script

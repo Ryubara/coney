@@ -440,8 +440,9 @@ void Humans::update(const raycast::CollisionMesh* mesh, std::span<Combatant* con
     // pending world load is within 60 m. Coney's scenery streaming is the renderer's, outside the simulation, so the
     // step does not read it: a step that did would depend on how fast the machine loads
     // (docs/research/tasks.md#humans-update).
-    // **Coney stand-in** (#1584 step 2): the heat distortion 1.3 m above a burning human (state 0x4000) with a player
-    // id is not set, as nothing in Coney burns.
+    // **Coney stand-in** (#1584 step 2): a burning human's (state 0x4000) heat distortion, the slot +0x6c4 that
+    // Human_StartFireEffect (0x0021adf8) keeps, is not moved to 1.3 m above him (DistortionMgr_SetHeatPosition
+    // 0x0019c3f0), as nothing in Coney burns.
     // Every walking body meets the others' capsules (docs/research/physics.md#human-contacts), from a list of its own
     // so that a human added during the pass does not move it.
     m_contactList = m_humans;

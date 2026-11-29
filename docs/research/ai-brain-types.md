@@ -750,8 +750,12 @@ the objects' search rather than among them by distance; the two-player swap is n
   (`ai::refreshCrewRange`, from `GameplayMode::stepCrew`) sorts the crew's member slots nearest him first
   (`ai::Gang::sortMembersNearest`) and keeps the [out-of-range flag](ai-gangs.md#warrior-range-flag) in
   `CharacterRules::crewOutOfRange`, which the Warrior command menu's text reads. The hostile counts are read from the
-  lists (`ai::huntersOf`). **Coney's readings**: dead is a brain made dead or its human's health run out; every player
-  leads his crew. The sort is the original's own (`coney::bsdQsort()`, [The library sort](ai-code.md#library-sort)),
+  lists (`ai::huntersOf`). Dead (for the target drop, `Human_IsUp` `0x0029ce40`, and the scan's filter) is the
+  human's dead state (`human::Human::dead()`, set by the [characters' step](characters-ground.md#taken-away)),
+  confirmed (code) at `0x0029ce40` and `0x0029be58`. **Coney's readings**: his health run out counts as dead too, as
+  Coney gives a human whose health runs out none of the original's states until his dying reaction ends; every player
+  leads his crew. The sort is
+  the original's own (`coney::bsdQsort()`, [The library sort](ai-code.md#library-sort)),
   so of equal distances in a crew of 7 or more its partition decides, as in the original. **Coney stand-ins**:
   distances are in plan (#1594); the radar's enemy marks are not built (#1011); only player 1's crew is checked (#548,
   #565). **Not built** (#1520): the TauntPlayer ring (nothing sets `+0x2e4` yet, and Coney has no TauntPlayer goal),

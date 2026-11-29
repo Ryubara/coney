@@ -41,10 +41,12 @@ constexpr float kNoBounds = 1.0e9F;
 // The handle of `brain`, or the null handle (0) for none.
 double handleOf(const Brain* brain) { return brain != nullptr ? brain->handle() : 0.0; }
 
-// Whether `brain`'s human is dead (Human_HasStateFlag100000000, 0x00227eb0). Coney's stand-in: Coney keeps no dead
-// bit, so out of health stands for dead, as Gang::standing() reads it.
-// @coney-only stand-in for the dead state flag, which Coney does not keep
-bool dead(const Brain& brain) { return brain.human().fighter().health().depleted(); }
+// Whether `brain`'s human is dead (Human_HasStateFlag100000000, 0x00227eb0, state 0x100000000): human::Human::dead(),
+// set by the characters' step (docs/research/characters-ground.md#taken-away). **Coney stand-in**: his health run out
+// counts too, as Coney gives a human whose health runs out none of the original's states (dying, wounded or dead)
+// until his dying reaction ends (human::Human::knockedOut()).
+// @coney-only a named test of the dead state the original reads through 0x00227eb0, with Coney's health-out stand-in
+bool dead(const Brain& brain) { return brain.human().dead() || brain.human().fighter().health().depleted(); }
 
 // Whether `brain`'s human is cuffed (Human_IsCuffed, 0x00223b70): the script's arrested state.
 // @coney-only stand-in for the cuffed flag, which Coney reads from the script's arrested state
@@ -111,8 +113,8 @@ int Gang::standing() const {
     // 0x10000). Knocked down alive is none of them: he stands.
     return static_cast<int>(std::ranges::count_if(m_members, [](const Brain* member) {
         const human::Human& human = member->human();
-        // Stand-in: Coney keeps no dead bit, so the health run out stands for dead, as HuIsDead reads it.
-        return !human.knockedOut() && !human.fighter().health().depleted() && !human.script().wounded;
+        // Not dead: human::Human::dead(), and (Coney stand-in, as in dead() above) not out of health.
+        return !human.knockedOut() && !dead(*member) && !human.script().wounded;
     }));
 }
 
@@ -738,7 +740,8 @@ bool Gang::noneAbleToHelp(const Brain* except) const {
     if (m_members.empty()) {
         return false;
     }
-    // Free: not cuffed, not knocked out and not wounded.
+    // Free: not cuffed, not knocked out and not wounded. The original reads no dead flag here, and its dead step clears
+    // the knock-out (knockedOut() is false for the dead), so a dead member counts as free until he is deleted.
     return std::ranges::none_of(m_members, [except](const Brain* member) {
         const human::Human& body = member->human();
         return member != except && !body.script().arrested && !body.knockedOut() && !body.script().wounded;
@@ -818,8 +821,8 @@ void Gang::setSharedTarget(Brain* target) {
 
 Brain* Gang::leader() const {
     // The stored leader stays unless he is gone or dead, or is an AI cuffed or down: a player leader keeps the lead
-    // while arrested or down. Coney's stand-in: dead is out of health and cuffed the script's arrested state, as
-    // Coney keeps no human state flags (docs/research/gang-records.md#q-state-flags).
+    // while arrested or down. Coney's stand-in: cuffed is the script's arrested state, as Coney keeps no
+    // human state word (docs/research/gang-records.md#q-state-flags); dead is dead() above.
     Brain* stored = resolve(m_orders.leader);
     if (stored != nullptr && !dead(*stored) &&
         (stored->type() == BrainType::Player || (!cuffed(*stored) && !humanIsDownOrDead(*stored)))) {

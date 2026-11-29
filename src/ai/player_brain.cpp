@@ -25,10 +25,12 @@ float planDistance(const Brain& a, const Brain& b) {
     return std::hypot(offset.x, offset.y);
 }
 
-// Whether `brain`'s human counts as dead: **Coney's reading** (Coney keeps no dead bit), as Gang::standing() reads it,
-// a brain made dead or its human's health run out.
-// @coney-only Coney's reading of the dead state flag 0x100000000, for which Coney keeps no bit
-bool deadHuman(const Brain& brain) { return brain.dead() || brain.human().fighter().health().depleted(); }
+// Whether `brain`'s human is dead (state 0x100000000, Human_HasStateFlag100000000): human::Human::dead(), set by the
+// characters' step (docs/research/characters-ground.md#taken-away); the brain's own dead flag (+0x09) is not read.
+// **Coney stand-in**: his health run out counts too, as for Gang::standing(), since Coney gives a human whose health
+// runs out no state of the original's until his dying reaction ends.
+// @coney-only a named test of the dead state the original reads through 0x00227eb0, with Coney's health-out stand-in
+bool deadHuman(const Brain& brain) { return brain.human().dead() || brain.human().fighter().health().depleted(); }
 
 // `Brain_CanSeeLiving`, the scan's filter: not dead, not knocked out and a threat to `player` (`Human_IsThreatTo`).
 // @orig 0x0029be58 Brain_CanSeeLiving (unknown)

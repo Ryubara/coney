@@ -340,8 +340,11 @@ before on [Characters](characters/index.md#update):
 6. With `0x005e5360`, each human's animation step (`0x0023bd78`), then `0x00105570` (refresh the playing anim ids).
 7. While the nearest pending world load (`WorldManager_NearestPendingDistance`, world manager `0x005147c4`) is under
    60 m, every player's stamina (record `+0x14a`, an s16) is set to 0: each human of the game state's player list
-   (`+0x224` count, handles from `+0x228`). Then per human: the heat distortion 1.3 m above a burning human (state
-   `0x4000`) with a player id (`DistortionMgr_SetHeatPosition`), `HUD_TagAddHuman` for a member of player 1's gang, and
+   (`+0x224` count, handles from `+0x228`). Then per human: for a human whose heat-distortion slot (`+0x6c4`) is not
+   -1, that distortion moved to 1.3 m above him while he burns (state `0x4000`; `DistortionMgr_SetHeatPosition`
+   `0x0019c3f0`, which takes the slot as an index under 3; `Human_StartFireEffect` `0x0021adf8` stores the slot that
+   `DistortionMgr_StartHeat` returns, `Human_StopHeatEffect` `0x0021adb0` stops it and puts back -1),
+   `HUD_TagAddHuman` for a member of player 1's gang, and
    hint 6 the first time a player's gang is wanted (gang `+0x5e8` set; game state `+0x56e2` set, not an Armies level,
    hint 6 unlocked, game flag `0x80` not yet set). Confirmed (code) at `0x00249108`; the stamina was read before as an attack
    spacing byte, which is the brain's `+0x14a`, not the record's.
