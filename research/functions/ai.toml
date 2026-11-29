@@ -2793,6 +2793,21 @@ coney = "src/ai/scripted_brains.h:ScriptedBrains::flagNetTraverse"
 status = "legacy"
 
 [[function]]
+address = 0x002aa490
+name = "PedReactionGoal_Push"
+page = "ai-goals.md#goal-ped-reaction"
+kind = "pusher"
+role = "stops the human's clip and pushes a pedestrian reaction goal against a target on his brain"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.cpp:pushPedReaction"
+status = "compared"
+
+[[function.gaps]]
+what = "the goal is Coney's flight from the target's spot (PedestrianReactionGoal) and the clip is not stopped first"
+relation = "stand-in"
+issue = 1749
+
+[[function]]
 address = 0x002aae30
 name = "PedestrianGoal_Init"
 page = "ai-goals.md#goal-pedestrian"
@@ -5754,6 +5769,66 @@ coney = "src/scripting/story_bindings.cpp:makeGetDistanceTweenHumans"
 status = "legacy"
 
 [[function]]
+address = 0x002ff198
+name = "CivilianBrain_CanReactToCrime"
+page = "ai-brain-types.md#think-civilian"
+kind = "type 4 helper"
+role = "whether a civilian may react: alive, up, and an empty stack or a top goal not already a reaction, with no fight goal and no gang tactic"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.cpp:canReactToCrime"
+status = "compared"
+
+[[function.gaps]]
+what = "the bum's own test under BumLogic (Bum_IsBusy) answers no: Coney's BumLogic keeps no deal state"
+relation = "stand-in"
+issue = 1749
+
+[[function]]
+address = 0x002ff898
+name = "CivilianBrain_OnAttackWarning"
+page = "ai-brain-types.md#think-civilian"
+kind = "type 4 event"
+role = "a civilian attacked: a 30 m help call, then ped type 3 fights and anyone else flees; the attack-warning count"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.cpp:civilianAttacked"
+status = "compared"
+
+[[function.gaps]]
+what = "a thrower gets no Brain_CallForHelp first, and the attacker's head does not turn to a busy civilian"
+relation = "stand-in"
+issue = 1749
+
+[[function.gaps]]
+what = "a CallPolice goal's line (CallPolice_SayOnce)"
+relation = "not-ported"
+issue = 1749
+
+[[function.gaps]]
+what = "a Peddler goal's answer (PeddlerGoal_OnAttacked)"
+relation = "not-ported"
+issue = 640
+
+[[function]]
+address = 0x002ffb30
+name = "CivilianBrain_OnEvent"
+page = "ai-brain-types.md#think-civilian"
+kind = "type 4 event"
+role = "civilians' events: hits and attack warnings, thefts, violence seen, crimes seen; 0xb taken with no work"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.cpp:civilianEvent"
+status = "compared"
+
+[[function.gaps]]
+what = "no crime is ever reportable: the police and gang calls (events 7 and 0x14) and the crime seen (0x17) are not built"
+relation = "not-ported"
+issue = 1749
+
+[[function.gaps]]
+what = "the bum's money (event 0) and item (event 1), and ped type 3's fight in a kind-0x17 gang"
+relation = "not-ported"
+issue = 1749
+
+[[function]]
 address = 0x00300678
 name = "CopBrain_Think"
 page = "ai-brain-types.md#think-cop"
@@ -5772,6 +5847,51 @@ question = "ai-brain-types.md#q-event-senders"
 what = "the radar blip and steps 5 to 9 (trespassing, store flags, tag spots, lock picks and thefts seen)"
 relation = "not-ported"
 issue = 1662
+
+[[function]]
+address = 0x00302df8
+name = "DealerBrain_CanReactToHit"
+page = "ai-scripting.md#dealer-buy"
+kind = "type 5 helper"
+role = "whether a dealer may react to a hit: not down or dead, and an empty stack or the dealer goal, goal 1 or Spectate with no fight goal on top"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.cpp:canReactToHit"
+status = "compared"
+
+[[function]]
+address = 0x00302ff0
+name = "DealerBrain_OnHit"
+page = "ai-scripting.md#dealer-buy"
+kind = "type 5 event"
+role = "a dealer attacked: the Warrior test, a 30 m help call, the flight or fight, the attack-warning count"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.cpp:dealerAttacked"
+status = "compared"
+
+[[function.gaps]]
+what = "a thrower gets no Brain_CallForHelp first"
+relation = "stand-in"
+issue = 1749
+
+[[function.gaps]]
+what = "the flight or fight (state 5, DealerBrain_FleeOrFight)"
+relation = "not-ported"
+issue = 75
+
+[[function]]
+address = 0x00303178
+name = "DealerBrain_OnEvent"
+page = "ai-brain-types.md#think-dealer"
+kind = "type 5 event"
+role = "dealers' events: 0 the deal, 1 and 0x10 the hit answer, 0xb and 0x14 taken with no work"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.h:dealerEvent"
+status = "compared"
+
+[[function.gaps]]
+what = "event 0 is taken with no work: Coney's triangle reaches the deal from the play mode"
+relation = "stand-in"
+issue = 1749
 
 [[function]]
 address = 0x003035d8
@@ -5822,6 +5942,56 @@ status = "compared"
 what = "event 0, the prompt (PlayerBrain_OnPrompt, the two-player swap), is not built"
 relation = "not-ported"
 issue = 550
+
+[[function]]
+address = 0x00304030
+name = "Brain_IsFreeToFight"
+page = "ai-brain-types.md#think-shopkeeper"
+kind = "type 6 helper"
+role = "not down or dead and no fight goal"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.cpp:freeToFight"
+status = "compared"
+
+[[function]]
+address = 0x00304070
+name = "ShopkeeperBrain_OnDisturbance"
+page = "ai-brain-types.md#think-shopkeeper"
+kind = "type 6 event"
+role = "the shopkeeper disturbed: an optional 30 m help call, back to his Shopkeeper goal, the goal told; the attack-warning count"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.cpp:shopkeeperDisturbed"
+status = "compared"
+
+[[function.gaps]]
+what = "a thrower gets no Brain_CallForHelp first"
+relation = "stand-in"
+issue = 1749
+
+[[function.gaps]]
+what = "the goal is not told (ShopkeeperGoal_OnDisturbed)"
+relation = "not-ported"
+issue = 640
+
+[[function]]
+address = 0x00304228
+name = "CivlCoDiBrain_OnEvent"
+page = "ai-brain-types.md#think-shopkeeper"
+kind = "type 6 event"
+role = "the shopkeeper's events: hits, attack warnings and violence disturb him, a player spotted near sends him back to his store; 0xb taken"
+level = "confirmed-code"
+coney = "src/ai/civilian_events.cpp:shopkeeperEvent"
+status = "compared"
+
+[[function.gaps]]
+what = "the goal's undisturbed state is Coney's minding mood, and the players are the scene's player brains"
+relation = "stand-in"
+issue = 1749
+
+[[function.gaps]]
+what = "the player's action (0, ShopkeeperGoal_OnPlayerAction) and the store thefts (6, 7)"
+relation = "not-ported"
+issue = 640
 
 [[function]]
 address = 0x00304608

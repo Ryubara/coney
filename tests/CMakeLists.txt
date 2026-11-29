@@ -553,6 +553,7 @@ target_sources(coney_tests PRIVATE
     ai/fight_reactions_test.cpp
     ai/boss_goals_test.cpp
     ai/brain_events_test.cpp
+    ai/civilian_events_test.cpp
     ai/brain_test.cpp
     ai/goal_lifecycle_test.cpp
     ai/crew_test.cpp

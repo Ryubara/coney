@@ -435,6 +435,7 @@ target_sources(coney_core PRIVATE
     ai/boss_goals.cpp
     ai/brain.cpp
     ai/brain_events.cpp
+    ai/civilian_events.cpp
     ai/brains.cpp
     ai/chase_goals.cpp
     ai/crew.cpp

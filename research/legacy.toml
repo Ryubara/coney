@@ -52,7 +52,6 @@ skeleton = 8
 verified = 1
 evidence = 96
 address-resolve = 3
-history = 2
 
 ["docs/research/ai-world.md"]
 front-matter = 1

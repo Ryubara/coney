@@ -237,6 +237,8 @@ class ShopkeeperGoal final : public Goal {
     [[nodiscard]] int kind() const { return m_kind; }
     [[nodiscard]] Mood mood() const { return m_mood; }
     [[nodiscard]] bool broom() const { return m_broom; }
+    /// The store's range, metres (the original keeps it squared, `+0x38`).
+    [[nodiscard]] float range() const { return m_range; }
 
   private:
     // The first crime in the store: the callback, then the kind's reaction.

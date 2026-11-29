@@ -4,9 +4,10 @@ system: ai
 owns:
   functions: [
     "0x0021c0a8", "0x0028ac80", "0x0028af88", "0x0028fae8", "0x002912b0", "0x00291960", "0x00292d80", "0x00293640",
-    "0x00293768", "0x0029be58", "0x0029c7e8", "0x0029ca28", "0x002b75b8", "0x002fef40", "0x002ffb30", "0x00300678",
-    "0x00302340", "0x00302cd8", "0x00303178", "0x00303260", "0x00303468", "0x003035d8", "0x00303e90", "0x00303f10",
-    "0x00304228", "0x00304608", "0x00304fa8", "0x003052f0", "0x00306040", "0x003063b0",
+    "0x00293768", "0x0029be58", "0x0029c7e8", "0x0029ca28", "0x002b75b8", "0x002fef40", "0x002ff198", "0x002ff898",
+    "0x002ffb30", "0x00300678", "0x00302340", "0x00302cd8", "0x00303178", "0x00303260", "0x00303468", "0x003035d8",
+    "0x00303e90", "0x00303f10", "0x00304030", "0x00304070", "0x00304228", "0x00304608", "0x00304fa8", "0x003052f0",
+    "0x00306040", "0x003063b0",
   ]
 ---
 # AI brain types: think and event handlers
@@ -460,15 +461,18 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
 
 **Events** (`CivilianBrain_OnEvent` `0x002ffb30`):
 
-- **0**: a bum (class `+0x11b` 6 or 7) under BumLogic (`0x4f`) takes the money (`Bum_TakeMoney`).
+- **0**: a bum (class `+0x11b` 6 or 7) under BumLogic (`0x4f`) takes the money (`Bum_TakeMoney`); when that does not
+  answer 1, and for anyone else, the event goes on to the shared handler.
 - **1**: a bum with BumLogic anywhere on the stack gives the hitter an item (`Bum_GiveItem`); then, with `+0x11` = 1,
-  the attack warning below.
+  the attack warning below. A bum whose **top** goal is BumLogic gets the attack warning whether `+0x11` is set or
+  not (the jump to `0x002ffc64`). The event is taken either way.
 - **`0x10`** → `CivilianBrain_OnAttackWarning(brain, attacker)` (`0x002ff898`): one throwing at him first calls for
   help; a help call within 30 m; when he may react: MoveToUseFlag (4) or PlaySpecialIdle (`0x23`) on top is popped;
-  ped type 3 and the attacker not friendly → threat 2 and `Brain_Fight(attacker, −1, 0)`; otherwise
-  **PedReaction** (`0x6b`, no line). A CallPolice goal (`0x6d`) or Peddler (`0x50`) on top hears of it too. A
-  non-friendly attacker raises `+0x200`; when he is busy and the attacker has a pad, the attacker's head turns to him
-  for 3 s.
+  ped type 3 and the attacker not friendly → the gangs made enemies unless the attacker is already a threat
+  (`Brain_IsThreat`), threat 2 and `Brain_Fight(attacker, −1, 0)`, and nothing more (no count, no look); otherwise
+  **PedReaction** (`0x6b`, no line; `PedReactionGoal_Push` `0x002aa490` stops his clip and pushes it). A CallPolice
+  goal (`0x6d`) or Peddler (`0x50`) on top hears of it too. A non-friendly attacker raises `+0x200`; when he is busy
+  and the attacker has a pad, the attacker's head turns to him for 3 s.
 - **7** (a theft by the human at `+0x24`, within 15 m): when he may react, the crime can be reported
   (`GameState_CanReportCrime` `0x0041cf80`), `Random_Int(100)` ≤ 60, the thief in his field of view and in line of
   sight, a spawner in state 1 exists and game state `+0x29f` is set: MoveToUseFlag popped, he becomes the crime's
@@ -489,8 +493,24 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
        queue tutorial hint 7 once. With no spawner in state 1 but one in state 0: he reports and pushes **CallGang**
        (`0x6e`, `Goal_CallGang(15 m, self, offender, 2, 0, 0)`).
     5. Otherwise, any but ped type 3: **PedReaction** (`0x6b`) against the offender, no line.
-- **`0x17`** within 15 m of the crime object: `Brain_OnCrimeSeen` (→ `CivilianBrain_OnCrimeSeen` `0x002ff2b0`).
+- **`0x17`** within 15 m of the crime object: `Brain_OnCrimeSeen` (→ `CivilianBrain_OnCrimeSeen` `0x002ff2b0`);
+  farther, the event goes on to the shared handler.
+- **`0xb`**: taken with no work.
 - Others: the shared handler.
+
+"He may react" is `CivilianBrain_CanReactToCrime` (`0x002ff198`): his brain not dead (`+0x09`), his human not down or
+dead (`Human_IsDownOrDead`), and either an empty goal stack or a top goal other than PedReaction, MoveToExitFlag (2),
+CallPolice, CallGang, ThrowObject (`0x5d`), `0x11`, Peddler and StationaryThrower (`0x8c`) with no fight goal and no
+gang tactic; under BumLogic the answer is the bum's own (`Bum_IsBusy`, a deal under way). Every civilian distance above
+is a squared distance against 225 (`Vec_DistSq`). Confirmed (code) at `0x002ffb30`, `0x002ff898` and `0x002ff198`. That
+a civilian's handler takes `0xb` with no work, and answers `0x10` from the player by popping MoveToUseFlag and
+pushing PedReaction: confirmed (runtime), run r-20261129-civilian-events.
+
+So a civilian free to react who is struck gets the stun's reaction goal ([Reaction goals](ai/index.md#reaction-goals)):
+the strike's event 1 is sent at once (`Human_DealDamage` `0x0021d680`), before his next update, and the PedReaction
+his handler pushes is a flee goal, which ends his calm exemption in `Brain_UpdateReactionGoal` (`0x0028f2b0`). A
+civilian who may not react pushes nothing and stays calm. Confirmed (code) at `0x0021d680`, `0x002ffb30`, `0x002ff898`
+and `0x0028f2b0`.
 
 ### Dealers (type 5) {#think-dealer}
 
@@ -523,13 +543,18 @@ offender raises `+0x200`.
 - **1** with `+0x11` = 1: disturbance (the hitter, reason 1, no object, call help).
 - **6, 7**, with a Shopkeeper goal: when the store's box (the goal's `+0x3c` handle) contains the object (event `+0x04`
   for 6, `+0x00` for 7): disturbance (the human at `+0x24`, reason 0, the object, no call).
-- **10**, with a Shopkeeper goal whose `+0x54` and `+0x30` are clear: when a player is within the goal's range
-  (`+0x38` × 0.25, at least 16; compared with a squared distance, inferred from the comparison), goals above the
-  Shopkeeper goal are
-  popped.
+- **10**, with a Shopkeeper goal whose `+0x54` (the disturbed byte, cleared by `ShopkeeperGoal_Reset` `0x002e65b0`)
+  and `+0x30` (its state, 11 when robbed) are clear: when a player's squared **horizontal** distance (x and y only,
+  no z term, unlike `Vec_DistSq` `0x00336ce0`) is within `+0x38` × 0.25, at least 16, goals above the Shopkeeper goal
+  are popped. `+0x38` is the range squared (`ShopkeeperGoal_Init`
+  `0x002e5ae0`), so the reach is half the range, at least 4 m: the greeting's radius. Confirmed (code) at
+  `0x00304228` and `0x002e5ae0`.
 - **`0xb`**: dropped. **`0x10`**: disturbance (the attacker, reason 1, call help). **`0x14`**: disturbance (the side
-  `Brain_PickSideInFight` picks, reason 2, no call).
+  `Brain_PickSideInFight` picks, reason 2, no call; no side, nothing).
 - Others: the shared handler.
+
+"Free to fight" (`Brain_IsFreeToFight` `0x00304030`) is not down or dead and no fight goal. The disturbance's help call
+is the only one: the shopkeeper's handler takes `0xb`, so his enemy scan calls no one. Confirmed (code).
 
 ### The Warriors (type 3) {#think-warrior}
 
@@ -700,11 +725,21 @@ gang clip table's names and the event sent as a man comes to lie on the ground
   reset clears the brain; an attack warning under a fight goal may be countered). A help call is violence (`0x14`)
   to everyone within its range and the hearer's help hearing; a soldier or Warrior takes a side
   (`Brain_PickSideInFight`), fights him and pushes HelpRespond. A player's brain takes `0xb`, `0xc` and `0x14` and
-  does nothing with them ([The player](#think-player)), so his near-enemy scan calls no one. **Coney stand-ins**: the
-  threat test is the enemy list or an enemy gang; the cop's, civilian's, dealer's and shopkeeper's handlers are not
-  built (they take the shared one); the civilian's, dealer's and shopkeeper's take a new enemy (`0xb`) with no work,
-  so in Coney it sends their shared 20 m help call, a gap left for [#1749](issue:1749), while the cop's sends `0xb` on
-  to the shared handler in the original as well, so its help call is faithful; the top
+  does nothing with them ([The player](#think-player)), so his near-enemy scan calls no one. The civilian's, dealer's
+  and shopkeeper's handlers (`repo:src/ai/civilian_events.h`, [Civilians](#think-civilian), [Dealers](#think-dealer),
+  [Shopkeepers](#think-shopkeeper)) take `0xb` with no work too, and answer an attack or a hurting hit with a 30 m
+  help call (the attack warning, `DealerBrain_OnHit`, the disturbance) where the shared handler's was 20 m; a
+  civilian free to react flees from an attacker, from violence within 15 m (`PedestrianReactionGoal`, Coney's flight)
+  or fights back with ped type 3; a disturbed shopkeeper, or one told a player is spotted within half his range
+  across the ground, pops
+  back to his Shopkeeper goal. Confirmed (code) at the cited addresses; tests:
+  `repo:tests/ai/civilian_events_test.cpp`. **Coney stand-ins**: the threat test is the enemy list or an enemy gang;
+  the cop's handler is not built (it takes the shared one: its `0xb` goes on to the shared handler in the original as
+  well, so its help call is faithful; the crime answers of its 1, `0x10`, 7, `0x14` and `0x17` are left on
+  [#1749](issue:1749)); no crime is reported, so a civilian's police or gang call never comes and a side picked
+  ends in the flight; the pedestrian reaction is Coney's flight from the target's spot; a thrower gets no
+  `Brain_CallForHelp` first; the bum's money and item, the dealer's flight or fight ([#75](issue:75)) and the
+  shopkeeper goal's own disturbance answer and sale ([#640](issue:640)) are not built; the top
   goals' own hit handlers, the Mark goal's noise reaction and the look-around are not built. A hit whose hurt flag
   (`+0x11`) is clear (an object's hit on a friend of its thrower,
   [Combat: an object's hit](combat-throws.md#object-hits)) starts no fight and calls no one, as in the original. A
@@ -725,7 +760,8 @@ modelled); the detail level is taken as 0, so a distant brain tests every 1.5 s 
 `Brain_Think`'s scene gate is not built (#1662), so a brain in a scene tests during it, where the original's skips
 its handler then (inferred from the code); a player's index is his order among the scene's player brains; the line's
 volume and cutting are the sound's; a brain with no gang says no line. The civilian's, the dealer's and the
-shopkeeper's thinks, whose step 1 it is too, are not built.
+shopkeeper's thinks, whose step 1 it is too, are not built. So nothing sends a civilian, dealer or shopkeeper event
+10 yet; the shopkeeper's answer to it is built for when it comes.
 
 A think counts; for a cop, a gang soldier or a Warrior it first runs the spot test, then turns a non-empty enemy list
 into a fight (`Brain::thinkFightOnSight`, `repo:src/ai/brain.cpp`: the cop's and the soldier's step 3, the Warrior's

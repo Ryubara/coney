@@ -35,8 +35,9 @@ inline constexpr float kHelpCallBusy = 30.0F;   ///< A busy gang soldier hit by 
 void gloatOver(Brain& downed);
 
 /// `brain`'s answer to `event` (dead brains are left out by the caller): the type's handler (a player's, a gang
-/// soldier's or a Warrior's; the other types' are not built and take the shared one), then the shared one for the ids
-/// the type did not take. Returns whether it was used.
+/// soldier's, a Warrior's, a civilian's, a dealer's or a shopkeeper's, ai::civilianEvent() and its neighbours; the
+/// cop's is not built, #1749, and takes the shared one), then the shared one for the ids the type did not take.
+/// Returns whether it was used.
 /// @orig 0x00303e90 PlayerBrain_OnEvent (unknown)
 /// @orig 0x00304fa8 GangBrain_OnEvent (unknown)
 /// @orig 0x003063b0 WarriorBrain_OnEvent (unknown)

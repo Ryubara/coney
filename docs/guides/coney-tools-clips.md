@@ -209,6 +209,13 @@ original's player brain takes the event, and he stays where he is
 ([The player](../research/ai-brain-types.md#think-player)). The player's own crew follows his gang's tactic, which
 takes the call's fight goal back at once, so the scene uses a Warrior with no tactic.
 
+`level99-dealer-hit` is the scenario for a dealer's answer to a hit: at level99's checkpoint 2 the developer console's
+`lua` adds the flash dealer (`AddFDealer`) with his dealer goal (`GoalDealer`, as the second lesson gives it) and sends
+the player to him (`HuTeleportNearHuman`); the player walks up and punches him twice. A build whose dealer takes the
+shared handler's answer makes the dealer gang the player's enemy, and the dealer goes wary and drops his "$20 For
+Flash" offer; with the dealer's own handler (`DealerBrain_OnHit`, [Buying](../research/ai-scripting.md#dealer-buy))
+he keeps offering.
+
 `level99-run-release` is the scenario for a run's release: in level99's tutorial yard Rembrandt runs up and to the
 right at full stick and is let go at a steady run, on an update whose measured speed lands on the run speed, so he
 skids into the run stop (417) where a measure a unit short stops him in the idle (388), for a change to the run's
