@@ -253,7 +253,8 @@ std::vector<bool> nearestSeen(std::span<const SightCandidate> candidates, std::s
 }
 
 int scanEnemies(const Gangs& gangs, Brain& scanner) {
-    // Down or out: the list goes.
+    // Down or out: the list goes. **Coney stand-in** (#1743): forget() also clears the target, attack slot, sectors
+    // and detour on each, where the original only empties the list.
     if (down(scanner)) {
         const std::vector<Brain*> old = scanner.enemies();
         for (const Brain* enemy : old) {
