@@ -151,6 +151,56 @@ is destroyed as well (`Human_Destroy`'s player branch takes him off the player l
 human](characters/index.md#destroy) step 9); inferred from the code, not run. Coney keeps its put-back for the player
 ([In Coney](#coneys-implementation)).
 
+#### Dead and taken away {#taken-away}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
+A knocked-out human who cannot be revived does not lie there for ever: the actions loop of `Humans_Update`
+(`0x00249108`) makes him dead and then takes him away, out of every camera's sight, and the fade of [a fall out of the
+world](#out-of-world) ends him. In the loop's order (`0x00249108`), for a human with a record and human flag `0x1`
+(every human that acts):
+
+1. **Taken away already** (record state `0x200000000`, no down latch): the fade and `Human_Destroy` of [a fall out of
+   the world](#out-of-world), step 3.
+2. **Knocked out, not revivable** (not dead `0x100000000`; human flag `0x4` clear; knocked out, `Human_IsKnockedOut`
+   `0x00227dd8`; record `+0xf0` earlier than the game time, game state `0x0050b734` `+0x48`; no held flag at all):
+   `Cameras_CanSeePointExcept` (`0x00120380`) is asked about a sphere of 0.3 m at his place in the position table
+   (`0x00714b00` + slot `+0x92` × 32) within **70 m** (the float at `0x0050cc60`, the humans' draw distance,
+   [Graphics](graphics.md#human-draw)). Unseen, he is made **dead**: state `0x100000000` set, the knock-out `0x40000`
+   cleared, his physics body freed (`Human_FreePhysicsBody` `0x0021cf20`, through `IPhysics_FreeHumanBody`
+   `0x0033ce00`), record `+0xf0` = now + **500 ms** (the s32 at `0x00510790`) and his slot's word in the flag table
+   `0x00715390` zeroed, so the searches through `Humans_FindAhead` (`0x002274a8`) no longer list him. Seen, `+0xf0` =
+   now + **14 s** (the s32 at `0x00510794`), so the test comes round again 14 s later.
+3. Not dead: the radar icons of a player's gang and the per-player paths, then his actions.
+4. **Dead**: his radar handle removed; seen, `+0xf0` = now + 500 ms; once the game time is past `+0xf0` and he holds no
+   held flag, he is **taken away** (state `0x200000000`), and from the next update he fades; until then the down update
+   (`Human_UpdateDown`, `0x00256f28`) runs in place of his actions.
+
+From the dead step until his destroy a dead human is no longer knocked out (`0x40000` cleared), so each test of the
+dead state (`Human_HasStateFlag100000000`, `0x00227eb0`) decides alone what he counts as: not standing
+(`Gang_CountStanding` `0x00166220`, the scripts' `GangGetStandingCount`), not up (`Human_IsUp` `0x0029ce40`, a player
+drops him as his target) and not a living scan target (`Brain_CanSeeLiving` `0x0029be58`). `Gang_NoneAbleToHelp`
+(`0x00169dd8`) tests only cuffed, knocked out and wounded, so a dead member counts there as **free to help** until he is
+deleted. Confirmed (code) at those addresses. Coney reads `human::Human::dead()` in the dead tests (`ai::Gang::standing`,
+`ai::scanNearEnemies`, `ai::updatePlayerBrain`), each with a **Coney stand-in**: a human out of health counts as dead
+too, since Coney gives him none of the original's states (dying, wounded, dead) while his dying reaction plays, and
+without it a fight a script ends at none standing would wait on him. `ai::Gang::noneAbleToHelp` has no dead test.
+
+`+0xf0` is first written at the knock-out: `Human_KnockOut` (`0x00230328`) sets it to now + 14 s for a human not
+knocked out already, whether the knock-out comes from his health running out (`Human_OnHealthOut` `0x002674c0`, at the
+end of the dying chain, [Combat reactions](combat-reactions.md#knockout-timing)) or from a script
+(`HuSetConscious(h, false)`, `Human_SetConscious` `0x00237778`). Confirmed (code) at those addresses.
+
+`Cameras_CanSeePointExcept` asks each player's current camera `Camera_CanSeePoint` (`0x00122548`: within the range,
+capped at the far clip, the sphere inside the frustum, and no collision on the ray from the camera), leaving out a player
+whose screen effects (`0x005fdeb8` + player × 4) read a fade level (`+0x1d8`) of 1.0: a screen faded out fully sees
+nothing. Confirmed (code) at `0x00120380`; [Camera](camera.md#code-index) named that word the human's before.
+
+At runtime the WAR PARTY shows the whole road (confirmed (runtime), run r-20261122-war-party, [Combat
+reactions](combat-reactions.md#down-health); the Rumble brawls of [Who sets and clears the knocked-out
+bit](combat-reactions.md#knocked-out-bit) agree): knocked out for 420 or 421 updates (840-841 when a camera saw him),
+then dead for 41-42 updates until deleted: the 500 ms (15 or 16 updates) before the take-away and the fade's 26.
+
 #### Walls and steps {#walls}
 
 The physics body of a human holds a capsule shape (type 3, shape `+0x30`; its radius at shape `+0x40`, 0.35 for a human
@@ -495,6 +545,18 @@ Its rate is random (confirmed (code), above), so its length varies from one land
   end (`ai::AiHumans::destroy()`). **Coney's choice**: the player is put back at the start instead of failing the
   mission or, outside one, being destroyed. **Not ported** ([#1640](issue:1640)): the rest of `Human_Destroy` (the
   statistics, event 2, the held object, sounds, icons and spawner).
+- **Dead and taken away** ([Dead and taken away](#taken-away)): `human::Humans::update()` makes a knocked-out human
+  without flag `0x4` dead (`Human::dead()`) 14 s after his knock-out (`Human::noteKnockOut()` stamps record `+0xf0`,
+  `Human::downUntilMs()`, the update he is knocked out) where no camera sees him (`Humans::setSees()`, which
+  `human::Player` gives player 1's camera through `camera::Cameras::seesPoint()`), and takes a dead one away 500 ms
+  after he was made dead or last seen; the fade and the destroy above follow. A dead human is not knocked out, stays down
+  by state and is met by no strike. Tests: `repo:tests/human/humans_test.cpp` (421 updates to dead, 16 more to the
+  take-away, the destroy 26 after; a camera's sight; a health-out knock-out) and `repo:tests/camera/cameras_test.cpp`.
+  **Stand-ins**: the camera test leaves no faded-out screen out; Coney keeps
+  no human flag table (`0x00715390`), so his slot is not cleared from the searches; the dead human's down update runs
+  from Coney's actions (`Fighter::stepVictim`), the face, meters and stance included; the fade is kept, not drawn, so a
+  body vanishes at the destroy where the original's fades. `HuIsDead` still reads a health run out, not this bit
+  (`ai::Gangs`'s stand-in).
 
 ### Notes for implementers {#notes-for-implementers}
 

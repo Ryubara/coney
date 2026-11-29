@@ -1,0 +1,13 @@
+# The early Destroyer taken away at level87 checkpoint 3, for the `level87-taken-away` clips pair scenario
+# (tools/clips/level87-taken-away.toml), played from checkpoint 3 (`--play-level level87 --checkpoint 3 --skip-movies`).
+# The route is `level87-down-drop`'s: cross skips the opening scene and player 1 walks to the crew's fight by the fence,
+# where one of the two early Destroyers is beaten down (about frame 906) and knocked out. At frame 1000 the developer
+# console's lua line moves player 1 about 90 m off (a civilian's spawn point of the checkpoint), beyond the camera
+# test's 70 m, past the knocked-out man's 14 s and the half second after it
+# (docs/research/characters-ground.md#taken-away); at frame 1440 a second one puts him back 3 m short of where he
+# stood, facing the alley the fight is in. Frames are 1/30 s from the level's first frame of play.
+100 tap cross
+480 steer 60 374.1,94.8
+760 stick left 0 0
+1000 console lua "Teleport(player, {413.8, 177.6, 0.3}, 0)"
+1440 console lua "Teleport(player, {370.5, 93.0, 0.3}, 90)"

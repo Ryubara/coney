@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include <catch2/catch_test_macros.hpp>
@@ -155,4 +156,89 @@ TEST_CASE("the disc's WAR PARTY knocks fighters out with 1 health left, down by 
     CHECK(downUpdates > 0);
     CHECK(downWithHealth == downUpdates);
     CHECK(downAtOne == downUpdates);
+}
+
+TEST_CASE("the disc's WAR PARTY makes a knocked-out fighter dead 421 updates on and deletes him 42 updates later",
+          "[disc][rumble][combat]") {
+    // Expected: characters-ground.md#taken-away, confirmed (code) at Humans_Update (0x00249108) and Human_KnockOut
+    // (0x00230328); confirmed (runtime) combat-reactions.md#knocked-out-bit, run r-20261122-war-party: knocked out for
+    // 420 or 421 updates, or 840-841 when a camera saw him, then dead 41-42 updates until deleted.
+    std::optional<coney::io::Wad> wad = coney::test::openDisc();
+    if (!wad) {
+        SKIP("CONEY_DISC is not set: no disc to check");
+    }
+    coney::test::DiscGame game(*wad, coney::test::kQuickRumbleScript,
+                               coney::RumbleLaunch{.gameType = 14, .arena = 102, .gangSize = 5, .aiPlayer = true});
+    game.flow().setAiSeed(kAiSeed);
+    game.run(1000);
+    REQUIRE(game.stack().topId() == coney::GameplayMode::kId);
+    // Per fighter: the update his knock-out began and the update he was made dead (-1: not yet).
+    struct Road {
+        int knockedOutAt = -1;
+        int deadAt = -1;
+    };
+    std::vector<std::pair<const coney::human::Human*, Road>> roads;
+    std::vector<int> knockedOutFor; // updates from the knock-out to dead
+    std::vector<int> deadFor;       // updates from dead to deleted
+    int goneAlive = 0;              // fighters gone from the brains without being dead
+    const auto roadOf = [&roads](const coney::human::Human* human) -> Road& {
+        for (auto& [who, road] : roads) {
+            if (who == human) {
+                return road;
+            }
+        }
+        return roads.emplace_back(human, Road{}).second;
+    };
+    for (int i = 0; i < kMaxUpdates; ++i) {
+        game.run(1);
+        const coney::ai::Brains* brains = game.flow().gameplay().brains();
+        if (brains == nullptr) {
+            continue;
+        }
+        std::vector<const coney::human::Human*> present;
+        for (std::size_t b = 0; b < brains->size(); ++b) {
+            const coney::human::Human& human = brains->at(b).human();
+            present.push_back(&human);
+            Road& road = roadOf(&human);
+            if (road.knockedOutAt < 0 && human.knockedOut()) {
+                road.knockedOutAt = i;
+            }
+            if (road.deadAt < 0 && human.dead()) {
+                road.deadAt = i;
+                knockedOutFor.push_back(road.knockedOutAt >= 0 ? i - road.knockedOutAt : -1);
+            }
+        }
+        // A fighter gone from the brains since the last update was deleted (his human is not read again); one gone
+        // without being dead left with the match (the play mode's end), not by the step.
+        for (auto it = roads.begin(); it != roads.end();) {
+            if (std::ranges::find(present, it->first) == present.end()) {
+                if (it->second.deadAt >= 0) {
+                    deadFor.push_back(i - it->second.deadAt);
+                } else {
+                    ++goneAlive;
+                }
+                it = roads.erase(it);
+            } else {
+                ++it;
+            }
+        }
+    }
+    std::printf("  war party take-away: %zu fighters made dead, %zu deleted dead; knocked out for",
+                knockedOutFor.size(), deadFor.size());
+    for (const int n : knockedOutFor) {
+        std::printf(" %d", n);
+    }
+    std::printf(" updates; dead for");
+    for (const int n : deadFor) {
+        std::printf(" %d", n);
+    }
+    std::printf(" updates; %d gone without being dead\n", goneAlive);
+    REQUIRE_FALSE(knockedOutFor.empty());
+    REQUIRE_FALSE(deadFor.empty());
+    for (const int n : knockedOutFor) {
+        CHECK((n > 0 && n % 421 == 0));
+    }
+    for (const int n : deadFor) {
+        CHECK(n == 42);
+    }
 }

@@ -408,6 +408,16 @@ bool Cameras::canSee(double handle, float range) const {
     return canSeePoint(m_view, *point, range, m_lastMesh);
 }
 
+bool Cameras::seesPoint(anim::Vec3 point, float radius, float range) const {
+    // Each player's camera in turn (Coney has player 1's alone), and none while none is current. **Coney stand-in**:
+    // a player whose screen has faded out fully (his screen effects' fade level 1.0) is not left out, Coney keeping no
+    // such level here.
+    if (m_current.kind == CameraKind::None) {
+        return false;
+    }
+    return canSeePoint(m_view, point, range, m_lastMesh, radius);
+}
+
 std::optional<anim::Vec3> Cameras::positionOf(double handle) const {
     const std::optional<CameraRef> ref = find(handle);
     if (!ref) {

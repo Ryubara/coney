@@ -2232,8 +2232,18 @@ coney = "src/human/humans.h:Humans::update"
 status = "compared"
 
 [[function.gaps]]
-what = "player 1's gang's attack-spacing bytes cleared near a pending world load, the burning human's heat distortion, hint 6, and the knocked-out and dead humans' steps (made dead unseen, the down path, a dead human taken away unseen) are not ported"
+what = "hint 6 the first time a player's gang is wanted, a knocked-out revivable human's down path in place of the actions, and a knocked-out player made dead when his gang has no conscious player are not ported"
 relation = "not-ported"
+issue = 1584
+
+[[function.gaps]]
+what = "the players' stamina zeroed near a pending world load (Coney's scenery streaming is outside the simulation) and the burning human's heat distortion (nothing burns in Coney) are stand-ins"
+relation = "stand-in"
+issue = 1584
+
+[[function.gaps]]
+what = "the dead and the take-away: the slot's flag word (0x00715390) is not kept, and a dead human's down update runs from Coney's actions"
+relation = "stand-in"
 issue = 1584
 
 [[function.gaps]]

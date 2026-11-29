@@ -15,6 +15,7 @@
 #include "combat/commands.h"
 #include "human/human.h"
 #include "human/human_animator.h"
+#include "human/human_flags.h"
 #include "human/locomotion_gate.h"
 #include "support/collision_fixtures.h"
 #include "support/fight_fixtures.h"
@@ -353,4 +354,124 @@ TEST_CASE("a human more than 20 m below the mesh's lowest point fades by 10 an u
     pair.other.putBack(pair.mesh.get(), coney::anim::Vec3{45.0F, 40.0F, 0.0F}, 0.0F);
     CHECK_FALSE(pair.other.outOfWorld());
     CHECK(pair.other.fade() == 255);
+}
+
+TEST_CASE("a knocked-out human who is not revivable is made dead 421 updates on when no camera sees him, then taken "
+          "away 16 updates later and faded",
+          "[human][humans]") {
+    // Expected: characters-ground.md#taken-away, confirmed (code) at 0x00249108 (the dead at +0xf0 passed, +0xf0 then
+    // now + 500 ms, 0x0051078c-0x00510794; the take-away once it has passed) and 0x00230328 (+0xf0 = now + 14000 at the
+    // knock-out); confirmed (runtime) combat-reactions.md#knocked-out-bit: knocked out for 420 or 421 updates, then
+    // dead 40-42 updates until deleted (the fade of 26 updates, characters-ground.md#out-of-world).
+    Pair pair;
+    std::vector<int> destroyedAt;
+    int step = 0;
+    pair.humans.setDestroy([&](Human& human) {
+        CHECK(&human == &pair.other);
+        destroyedAt.push_back(step);
+    });
+    // Knocked out by a script before the first step, without flag 0x4 (an enemy's brain gives none); the player,
+    // revivable as every player is, too.
+    pair.other.setFlag(coney::human::flag::kRevivable, false);
+    pair.other.script().knockedOut = true;
+    REQUIRE(pair.player.hasFlag(coney::human::flag::kRevivable));
+    pair.player.script().knockedOut = true;
+    for (step = 1; step <= 421; ++step) {
+        pair.humans.update(pair.mesh.get());
+        REQUIRE(pair.other.knockedOut());
+        REQUIRE_FALSE(pair.other.dead());
+    }
+    // The update after his 14 s have passed: dead, no longer knocked out, his body gone from the strikes.
+    step = 422;
+    pair.humans.update(pair.mesh.get());
+    CHECK(pair.other.dead());
+    CHECK_FALSE(pair.other.knockedOut());
+    CHECK(pair.other.downOrDead());
+    CHECK_FALSE(pair.other.struckByShapes());
+    CHECK_FALSE(pair.other.outOfWorld());
+    // 500 ms on (15 updates) he is still there; the update after, taken away.
+    for (step = 423; step <= 437; ++step) {
+        pair.humans.update(pair.mesh.get());
+        REQUIRE_FALSE(pair.other.outOfWorld());
+    }
+    step = 438;
+    pair.humans.update(pair.mesh.get());
+    CHECK(pair.other.outOfWorld());
+    CHECK(pair.other.fade() == 255);
+    // Then the fade of 25 updates, and the destroy on the 26th.
+    for (step = 439; step <= 464 && destroyedAt.empty(); ++step) {
+        pair.humans.update(pair.mesh.get());
+    }
+    CHECK(destroyedAt == std::vector<int>{464});
+    // The revivable player was never made dead (his own path is #1584's).
+    CHECK(pair.player.knockedOut());
+    CHECK_FALSE(pair.player.dead());
+}
+
+TEST_CASE("while a camera sees him a knocked-out human's 14 s start again, and a dead one is not taken away",
+          "[human][humans]") {
+    // Expected: characters-ground.md#taken-away, confirmed (code) at 0x00249108 (Cameras_CanSeePointExcept with 0.3 m
+    // and 70 m at the human's place: +0xf0 moved 14 s on for the knocked out, 500 ms on for the dead)
+    Pair pair;
+    bool seen = true;
+    int asked = 0;
+    pair.humans.setSees([&](coney::anim::Vec3 point, float radius, float range) {
+        CHECK(point.x == pair.other.position().x);
+        CHECK(point.y == pair.other.position().y);
+        CHECK(radius == Catch::Approx(0.3F));
+        CHECK(range == 70.0F);
+        ++asked;
+        return seen;
+    });
+    pair.other.setFlag(coney::human::flag::kRevivable, false);
+    pair.other.script().knockedOut = true;
+    int step = 0;
+    const auto runTo = [&](int last) {
+        while (step < last) {
+            ++step;
+            pair.humans.update(pair.mesh.get());
+        }
+    };
+    // Seen at 422: not dead, his time 14 s on from there; unseen from 600, dead at 843.
+    runTo(422);
+    CHECK(asked == 1);
+    CHECK_FALSE(pair.other.dead());
+    runTo(599);
+    seen = false;
+    runTo(842);
+    CHECK_FALSE(pair.other.dead());
+    runTo(843);
+    CHECK(pair.other.dead());
+    // Dead and seen: asked every update, never taken away; unseen from 943, taken away 500 ms after 942's sight.
+    seen = true;
+    runTo(942);
+    CHECK_FALSE(pair.other.outOfWorld());
+    seen = false;
+    runTo(957);
+    CHECK_FALSE(pair.other.outOfWorld());
+    runTo(958);
+    CHECK(pair.other.outOfWorld());
+}
+
+TEST_CASE("a human beaten out of health is made dead 421 updates after the update his knock-out comes",
+          "[human][humans]") {
+    // Expected: characters-ground.md#taken-away, confirmed (code): Human_KnockOut (0x00230328), from
+    // Human_OnHealthOut at the dying chain's end, stamps +0xf0 = now + 14000 (combat-reactions.md#knockout-timing)
+    Pair pair;
+    pair.other.setFlag(coney::human::flag::kDemiGod, false);
+    pair.other.setFlag(coney::human::flag::kRevivable, false);
+    pair.other.takeHit(coney::human::IncomingHit{
+        .damage = 900, .attackAnim = 12, .code = 0x0a, .flags = 0x800, .attacker = {45.0F, 41.0F, 0.0F}});
+    int step = 0;
+    while (!pair.other.knockedOut() && step < 600) {
+        pair.humans.update(pair.mesh.get());
+        ++step;
+    }
+    REQUIRE(pair.other.knockedOut());
+    const int knockedOutAt = step;
+    while (!pair.other.dead() && step < knockedOutAt + 600) {
+        pair.humans.update(pair.mesh.get());
+        ++step;
+    }
+    CHECK(step - knockedOutAt == 421);
 }

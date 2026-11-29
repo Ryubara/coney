@@ -1,0 +1,10 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level87 checkpoint 3, the crew's fight with the
+# early Destroyers by the fence (as `level87-down-drop`). Once one of them is knocked out, player 1 is moved some 90 m
+# off for 14 s, out of the camera's sight of him, and comes back. For a change to the dead and the take-away of a
+# knocked-out human who is not revivable (docs/research/characters-ground.md#taken-away): the body is gone.
+description = "level87 checkpoint 3: a knocked-out early Destroyer is taken away while player 1 is far off"
+level = "level87"
+checkpoint = 3
+input = "tools/clips/level87-taken-away.txt"
+start_frame = 1430
+seconds = 10

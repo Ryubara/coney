@@ -68,6 +68,9 @@ constexpr std::uint64_t kTapEvery = 10;
 constexpr float kFightRange = 2.5F;
 // A preferred foe standing within this distance (metres) of the player is fought before a nearer one.
 constexpr float kPreferRange = 6.0F;
+// With blocking on, R1 is held on every frame square is not pressed while a standing foe holding an attacker's place on
+// player 1 is within this distance (metres).
+constexpr float kBlockRange = 3.0F;
 
 // The disc named by CONEY_DISC, opened; nothing when it is not set.
 std::optional<coney::io::Wad> openDisc() {
@@ -117,18 +120,23 @@ std::string fightScript(std::uint64_t lastFrame) {
     return script;
 }
 
-// The script's pad with square let through only while `allowed` says so.
+// The script's pad with square let through only while `allowed` says so, and R1 (block) held on the frames without
+// square while `block` (none: never) says so.
 class FightPad final : public coney::InputSource {
   public:
-    FightPad(coney::ScriptedInput& script, std::function<bool()> allowed)
-        : m_script(script), m_allowed(std::move(allowed)) {}
+    FightPad(coney::ScriptedInput& script, std::function<bool()> allowed, std::function<bool()> block)
+        : m_script(script), m_allowed(std::move(allowed)), m_block(std::move(block)) {}
 
-    // The script's samples, port 1's square taken out when it is not allowed.
+    // The script's samples, port 1's square taken out when it is not allowed and R1 held when `block` says so.
     [[nodiscard]] coney::PortSamples sample(std::uint64_t frame) override {
         coney::PortSamples samples = m_script.sample(frame);
         if (!m_allowed()) {
             samples[0].buttons = static_cast<std::uint16_t>(samples[0].buttons & ~coney::pad::kSquare);
             samples[0].pressure[static_cast<std::size_t>(coney::pad::Pressure::Square)] = 0;
+        }
+        if (m_block && (samples[0].buttons & coney::pad::kSquare) == 0 && m_block()) {
+            samples[0].buttons = static_cast<std::uint16_t>(samples[0].buttons | coney::pad::kR1);
+            samples[0].pressure[static_cast<std::size_t>(coney::pad::Pressure::R1)] = 0xff;
         }
         return samples;
     }
@@ -136,12 +144,13 @@ class FightPad final : public coney::InputSource {
   private:
     coney::ScriptedInput& m_script;
     std::function<bool()> m_allowed;
+    std::function<bool()> m_block;
 };
 
 // What a fight's run found.
 struct FightRun {
     std::uint64_t frame = 0;     // the frame the run stopped on
-    std::size_t foes = 0;        // the humans the run counted as foes
+    std::size_t foes = 0;        // the most humans the run counted as foes at once
     int standing = 0;            // of those, the ones with health left at the end
     int health = 0;              // player 1's health at the end
     std::uint64_t errors = 0;    // the scripts' errors
@@ -150,10 +159,11 @@ struct FightRun {
 
 // Plays `level5` at `checkpoint` as --play-level does, the pad fighting every human whose name starts with one of
 // `foes`, those starting with `prefer` (none when empty) first while one stands within kPreferRange, until `done` holds
-// or `lastFrame`. The log is shown when `done` never held.
+// or `lastFrame`. With `block`, player 1 blocks between his strikes while a foe swinging at him is near (kBlockRange).
+// The log is shown when `done` never held.
 FightRun playFight(const coney::io::Wad& wad, int checkpoint, std::vector<std::string_view> foes,
                    std::string_view prefer, std::uint64_t lastFrame,
-                   const std::function<bool(coney::LevelScripts&)>& done) {
+                   const std::function<bool(coney::LevelScripts&)>& done, bool block = false) {
     FightRun run;
     auto engine = coney::platform::RenderEngine::start(coney::platform::RenderBackend::Null, {});
     REQUIRE(engine.has_value());
@@ -302,7 +312,21 @@ FightRun playFight(const coney::io::Wad& wad, int checkpoint, std::vector<std::s
     });
     // Square only with a standing foe in reach: pressed near a downed one it would start ground strikes on him
     // (combat-moves.md, 661 and 194) and hold the player there.
-    FightPad fightPad(pad, inReach);
+    // R1 between the square taps while a standing foe holding an attacker's place on player 1 is within kBlockRange.
+    const auto blocks = [&play, &foeBrains]() {
+        const coney::platform::PlayLevelMode* level = play();
+        const coney::ai::Brain* self = level != nullptr ? playerBrainOf(*level) : nullptr;
+        if (self == nullptr) {
+            return false;
+        }
+        const coney::anim::Vec3 feet = level->playerFeet();
+        return std::ranges::any_of(foeBrains(*level), [self, &feet](const coney::ai::Brain* foe) {
+            const coney::anim::Vec3 at = foe->human().position();
+            return !foe->human().health().depleted() && self->fightBook().places.holds(foe) &&
+                   std::hypot(at.x - feet.x, at.y - feet.y) < kBlockRange;
+        });
+    };
+    FightPad fightPad(pad, inReach, block ? std::function<bool()>(blocks) : std::function<bool()>{});
     coney::GameModeStack stack;
     stack.setInput(&fightPad);
     stack.push(gameplay);
@@ -316,6 +340,11 @@ FightRun playFight(const coney::io::Wad& wad, int checkpoint, std::vector<std::s
     while (run.frame < lastFrame && !done(scripts)) {
         stack.runUntilEmpty(timer, {}, 1);
         ++run.frame;
+        // The most foes present at once: a knocked-out foe no camera sees is made dead and taken away 14 s on, and
+        // leaves the world (docs/research/characters-ground.md#taken-away), so the count at the end is not all of them.
+        if (const coney::platform::PlayLevelMode* level = play(); level != nullptr) {
+            run.foes = std::max(run.foes, foeBrains(*level).size());
+        }
         if (const coney::platform::PlayLevelMode* level = play(); run.firstSeen == 0 && level != nullptr) {
             for (const coney::ai::Brain* foe : foeBrains(*level)) {
                 if (std::ranges::any_of(foe->enemies(), [](const coney::ai::Brain* enemy) {
@@ -329,7 +358,7 @@ FightRun playFight(const coney::io::Wad& wad, int checkpoint, std::vector<std::s
     }
     if (const coney::platform::PlayLevelMode* level = play(); level != nullptr) {
         const std::vector<const coney::ai::Brain*> found = foeBrains(*level);
-        run.foes = found.size();
+        run.foes = std::max(run.foes, found.size());
         for (const coney::ai::Brain* brain : found) {
             run.standing += brain->human().health().depleted() ? 0 : 1;
         }
@@ -348,16 +377,25 @@ FightRun playFight(const coney::io::Wad& wad, int checkpoint, std::vector<std::s
 
 TEST_CASE("the disc's level5: the bar fight, won with the pad, moves the mission to the chase",
           "[disc][story][scenes]") {
+    // Expected: scripting.md#level5, inferred (level5_chapter1a: every Hurricane of both bar gangs down, then the
+    // scene l5_c5 and NextMission, SetCheckPoint(3))
     std::optional<coney::io::Wad> wad = openDisc();
     if (!wad) {
         SKIP("CONEY_DISC is not set: no disc to check");
     }
-    // The Hurricanes of both bar gangs: the humans the chapter names `HurrB...`.
+    // The Hurricanes of both bar gangs: the humans the chapter names `HurrB...`. The pad blocks between its strikes:
+    // striking alone it won on main (2c1d9c2cf) with 14 of player 1's 1530 health left, so any faithful change to the
+    // fight after its first knock-outs flipped it; once knocked-out Hurricanes no camera sees are taken away
+    // (characters-ground.md#taken-away) the fight goes otherwise from frame 2250 and player 1 went down at 2850.
+    // Blocking, it wins with 1391 health left, on main and with the take-away alike.
     double checkPoint = 0.0;
-    const FightRun run = playFight(*wad, 2, {"HurrB"}, {}, 15000, [&checkPoint](coney::LevelScripts& scripts) {
-        checkPoint = scripts.state().checkPoint;
-        return checkPoint >= 3;
-    });
+    const FightRun run = playFight(
+        *wad, 2, {"HurrB"}, {}, 15000,
+        [&checkPoint](coney::LevelScripts& scripts) {
+            checkPoint = scripts.state().checkPoint;
+            return checkPoint >= 3;
+        },
+        true);
     std::printf("  level5 bar fight: checkpoint %g at frame %llu, %zu Hurricanes, %d standing, player 1 health %d, "
                 "first seen at frame "
                 "%llu\n",

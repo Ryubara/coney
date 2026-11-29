@@ -2240,6 +2240,16 @@ void Human::updateState(const raycast::CollisionMesh* mesh) {
     m_lastTurn = turn;
 }
 
+void Human::noteKnockOut() {
+    const bool knocked = knockedOut();
+    // Human_KnockOut returns at once for a human knocked out already (state 0x40000); otherwise its first write is
+    // record +0xf0 = now + 14000 ms (0x00510794).
+    if (knocked && !m_knockOutNoted) {
+        m_downUntilMs = nowMs() + kKnockOutMs;
+    }
+    m_knockOutNoted = knocked;
+}
+
 // @orig 0x00254e78 Human_UpdateActions (unknown)
 void Human::updateActions(std::span<Combatant* const> targets, const raycast::CollisionMesh* mesh) {
     // The calm list given for this call only.

@@ -37,12 +37,13 @@ struct CameraView {
 /// The unit up direction of `view`: its orientation's +z.
 [[nodiscard]] anim::Vec3 viewUp(const CameraView& view);
 
-/// Whether `view` sees `point`: no farther than `range` (at most the far clip; 0 or less means the far clip), inside
-/// its view window (the 4:3 picture of its field of view) beyond the near clip, and with no triangle of `mesh` (may be
-/// null) on the line from the camera to it.
+/// Whether `view` sees a sphere of `radius` at `point`: its near side no farther than `range` (at most the far clip; 0
+/// or less means the far clip), not wholly outside its view window (the 4:3 picture of its field of view) or before
+/// the near clip, and no triangle of `mesh` (may be null) on the line from the camera to its centre, short of the
+/// sphere, but those of the see-through materials (30 `LOW_FENCE`, 2 `GLASS`, 122 `RAILING`, 107 `CHAINLINK_NOCLIMB`).
 /// @orig 0x00122548 Camera_CanSeePoint (unknown)
 [[nodiscard]] bool canSeePoint(const CameraView& view, anim::Vec3 point, float range,
-                               const raycast::CollisionMesh* mesh);
+                               const raycast::CollisionMesh* mesh, float radius = 0.0F);
 
 /// A view at `position` looking at `lookAt` (world up), with `fieldOfView`, `nearClip` and `farClip`.
 [[nodiscard]] CameraView viewLookingAt(anim::Vec3 position, anim::Vec3 lookAt, float fieldOfView, float nearClip,

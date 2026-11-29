@@ -73,10 +73,40 @@ TEST_CASE("a player's brain drops a target that is no longer up", "[ai][player]"
     scene.player().setTarget(&rogue);
     scene.run(1);
     CHECK(scene.player().target() == &rogue);
-    // His health run out (Coney's dead), the player's next update lets him go.
+    // His health run out (Coney's stand-in for the original's dead), the player's next update lets him go.
     rogue.human().fighter().health().set(0);
     scene.run(1);
     CHECK(scene.player().target() == nullptr);
+}
+
+TEST_CASE("a player's brain drops a target made dead with health left", "[ai][player]") {
+    // Expected: ai-brain-types.md#think-player, confirmed (code) at 0x003035d8 (the target dropped unless Human_IsUp
+    // 0x0029ce40, which reads the dead state 0x100000000)
+    coney::test::AiScene scene;
+    Brain& rogue = scene.add(Vec3{40.0F, 44.0F, 0.0F}, 180.0F);
+    makeSides(scene, {&rogue});
+    scene.player().setTarget(&rogue);
+    scene.run(1);
+    REQUIRE(scene.player().target() == &rogue);
+    rogue.human().setDead(true);
+    REQUIRE_FALSE(rogue.human().fighter().health().depleted());
+    scene.run(1);
+    CHECK(scene.player().target() == nullptr);
+}
+
+TEST_CASE("a player's near-enemy scan leaves out a hostile made dead with health left", "[ai][player]") {
+    // Expected: ai-code.md#perception, confirmed (code) at 0x0029be58 (Brain_CanSeeLiving: not state 0x100000000 and
+    // not knocked out); characters-ground.md#taken-away (the dead step clears the knock-out)
+    coney::test::AiScene scene;
+    Brain& rogue = scene.add(Vec3{40.0F, 45.0F, 0.0F}, 180.0F);
+    makeSides(scene, {&rogue});
+    std::vector<Brain*> all = everyone(scene);
+    REQUIRE(coney::ai::scanNearEnemies(all, scene.player()) == 1);
+    rogue.human().setDead(true);
+    REQUIRE_FALSE(rogue.human().knockedOut());
+    REQUIRE_FALSE(rogue.human().fighter().health().depleted());
+    CHECK(coney::ai::scanNearEnemies(all, scene.player()) == 0);
+    CHECK(scene.player().enemies().empty());
 }
 
 TEST_CASE("a player's near-enemy scan lists the hostiles within 7.5 m he can see, every 2 s", "[ai][player]") {

@@ -486,7 +486,10 @@ TEST_CASE("CamLockLocked lists a human once; the current locked camera pushes hi
 TEST_CASE("CamCanSee: in range, inside the picture and with no wall in the way; 1 m above a human, 0.3 m above an "
           "object",
           "[camera]") {
-    // A camera at the origin looking along +y, 65° wide, far clip 115.
+    // Expected: camera.md#code-index, confirmed (code): Camera_CanSeeObject (0x0011dd78) asks
+    // Camera_AnyPlayerCanSeePoint about a point 0.3 m (1 m for class flag 0x40) above the object, and
+    // Camera_CanSeePoint (0x00122548) caps the range at the far clip and tests the frustum and the ray. A camera at the
+    // origin looking along +y, 65° wide, far clip 115.
     const CameraView view =
         coney::camera::viewLookingAt(Vec3{0.0F, 0.0F, 1.0F}, Vec3{0.0F, 10.0F, 1.0F}, 65.0F, 0.1F, 115.0F);
     CHECK(coney::camera::canSeePoint(view, Vec3{0.0F, 20.0F, 1.0F}, 0.0F, nullptr));
@@ -518,4 +521,49 @@ TEST_CASE("CamCanSee: in range, inside the picture and with no wall in the way; 
     CHECK(rig.cameras.canSee(2.0, 0.0F));
     CHECK_FALSE(rig.cameras.canSee(1.0, 5.0F));
     CHECK_FALSE(rig.cameras.canSee(3.0, 0.0F));
+}
+
+TEST_CASE("a camera sees through low fences, glass, railings and no-climb chain-link, and a sphere by its edge",
+          "[camera]") {
+    // Expected: ai-gangs.md#spawner-unseen, confirmed (code) at Camera_CanSeePoint (0x00122548): the range and the
+    // frustum take the sphere's radius, and the ray to its centre, short of the sphere, skips the materials 30, 2, 122
+    // and 107 (collision.md: the list ends with 1).
+    // A camera at the origin looking along +y, 65° wide (the window 0.637 wide, 0.478 high), far clip 115.
+    const CameraView view =
+        coney::camera::viewLookingAt(Vec3{0.0F, 0.0F, 1.0F}, Vec3{0.0F, 10.0F, 1.0F}, 65.0F, 0.1F, 115.0F);
+    // A see-through wall across y = 15 hides nothing; a wall of another material hides what is beyond it.
+    for (const std::uint8_t material : std::array<std::uint8_t, 4>{30, 2, 122, 107}) {
+        const auto clear =
+            coney::test::makeMesh(coney::test::wallFacingMinusY(15.0F, -10.0F, 10.0F, -1.0F, 10.0F, 0, material));
+        CHECK(coney::camera::canSeePoint(view, Vec3{0.0F, 20.0F, 1.0F}, 0.0F, clear.get(), 0.3F));
+    }
+    const auto solid = coney::test::makeMesh(coney::test::wallFacingMinusY(15.0F, -10.0F, 10.0F, -1.0F, 10.0F, 0, 5));
+    CHECK_FALSE(coney::camera::canSeePoint(view, Vec3{0.0F, 20.0F, 1.0F}, 0.0F, solid.get(), 0.3F));
+    // A sphere whose centre is just outside the side of the picture, or beyond the range, is seen by its edge.
+    CHECK_FALSE(coney::camera::canSeePoint(view, Vec3{6.6F, 10.0F, 1.0F}, 0.0F, nullptr));
+    CHECK(coney::camera::canSeePoint(view, Vec3{6.6F, 10.0F, 1.0F}, 0.0F, nullptr, 0.3F));
+    CHECK_FALSE(coney::camera::canSeePoint(view, Vec3{0.0F, 20.2F, 1.0F}, 20.0F, nullptr));
+    CHECK(coney::camera::canSeePoint(view, Vec3{0.0F, 20.2F, 1.0F}, 20.0F, nullptr, 0.3F));
+    // A wall the sphere's own surface reaches past its near side does not hide it: the ray stops short of the sphere.
+    const auto close = coney::test::makeMesh(coney::test::wallFacingMinusY(19.9F, -10.0F, 10.0F, -1.0F, 10.0F, 0, 5));
+    CHECK(coney::camera::canSeePoint(view, Vec3{0.0F, 20.0F, 1.0F}, 0.0F, close.get(), 0.3F));
+}
+
+TEST_CASE("a player's camera sees a point within the range, inside the picture; no camera sees nothing", "[camera]") {
+    // Expected: camera.md#code-index, confirmed (code): Cameras_CanSeePointExcept (0x00120380) asks each player's
+    // camera Camera_CanSeePoint (0x00122548), whose range is capped at the camera's far clip; Humans_Update asks it
+    // with 0.3 m and 70 m (0x0050cc60) about a knocked-out or dead human (characters-ground.md#taken-away). A manager
+    // with no camera at all sees nothing.
+    const Cameras none;
+    CHECK_FALSE(none.seesPoint(Vec3{40.0F, 40.0F, 0.3F}, 0.3F, 70.0F));
+    Rig rig;
+    rig.cameras.makeActive(kLockedHandle, 0.0F);
+    rig.step();
+    // The cut-away at (50, 40, 3) looks along -x, 10° down: 10 m ahead is seen within 70 m, not within 5 m; behind it
+    // nothing is.
+    CHECK(rig.cameras.seesPoint(Vec3{40.0F, 40.0F, 0.3F}, 0.3F, 70.0F));
+    CHECK_FALSE(rig.cameras.seesPoint(Vec3{40.0F, 40.0F, 0.3F}, 0.3F, 5.0F));
+    CHECK_FALSE(rig.cameras.seesPoint(Vec3{60.0F, 40.0F, 0.3F}, 0.3F, 70.0F));
+    // Beyond the 70 m asked, though inside the far clip of 150.
+    CHECK_FALSE(rig.cameras.seesPoint(Vec3{-30.0F, 40.0F, -11.0F}, 0.3F, 70.0F));
 }

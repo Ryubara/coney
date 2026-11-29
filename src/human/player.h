@@ -261,7 +261,9 @@ class Player {
     [[nodiscard]] bool combatFraming() const { return m_combatFraming; }
     /// Hands the player's follow camera to `cameras` (which must outlive the player, or be detached with nullptr):
     /// from then on update() steps the cameras rather than the follow camera alone, the stick is turned by the current
-    /// camera's view, the snapshots show it, and the player's slow-motion events reach it.
+    /// camera's view, the snapshots show it, and the player's slow-motion events reach it; the characters' step asks it
+    /// whether a player's camera sees a down human.
+    /// @coney-only wiring of the cameras' manager to the player's follow camera and his characters' step
     void setCameras(camera::Cameras* cameras);
     /// The follow camera's look direction when it is the camera shown (its own when no cameras were given); nothing
     /// under any other camera. A throw's aim takes its heading from it on the first frame

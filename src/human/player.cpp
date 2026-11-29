@@ -345,6 +345,15 @@ void Player::setCameras(camera::Cameras* cameras) {
     if (m_cameras != nullptr) {
         m_cameras->attachFollow(&m_camera);
     }
+    // What the characters' step asks before it makes a knocked-out human dead or takes a dead one away: whether a
+    // player's camera sees him (Cameras_CanSeePointExcept). Without the manager no camera sees him.
+    if (m_cameras != nullptr) {
+        m_humans.setSees([cameras](anim::Vec3 point, float radius, float range) {
+            return cameras->seesPoint(point, radius, range);
+        });
+    } else {
+        m_humans.setSees({});
+    }
     m_current = capture();
     m_previous = m_current;
 }
