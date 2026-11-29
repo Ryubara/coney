@@ -254,8 +254,6 @@ void Hud::applyObjective(int slot, std::string_view text, int mode, bool silent,
     }
 }
 
-// Clears the current objectives: Coney's checklist slot 0.
-// @orig 0x001db248 HUD_RemoveAllGoalText (unknown)
 void Hud::storeHintFlags(std::uint64_t word) {
     if (m_gameHints.store) {
         m_gameHints.store(word);
@@ -313,6 +311,8 @@ void Hud::playerKnockedDown() {
     queueGameHint(hint);
 }
 
+// Clears the current objectives: Coney's checklist slot 0.
+// @orig 0x001db248 HUD_RemoveAllGoalText (unknown)
 void Hud::removeGoalText() { m_checklist.slots.at(0).reset(); }
 
 void Hud::setAnnouncement(int kind, std::string_view text, bool flag) {
