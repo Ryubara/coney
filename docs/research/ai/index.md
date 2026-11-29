@@ -435,6 +435,13 @@ stunned one (`0x18`) after the knocked-down, then on fire (`0x19`, `Human_IsOnFi
 - with game state `+0x158` clear (one player), for the character classes `0x77`, `0x78` and `0x4f`, and, while stunned
   and standing, for `0x80`, `0xb2`, `0x87` and `0x62`.
 
+So a civilian free to react who is struck does get the stun's reaction goal: the strike's event 1 is sent at once
+(`Human_DealDamage` `0x0021d680`, through the human's event handler), before his next update sets the state, and his
+handler answers it with PedReaction (`0x6b`, [Civilians](../ai-brain-types.md#think-civilian)), a flee goal, so the
+exemption is gone when the next update tests it. Confirmed (code) at `0x0021d680`, `0x002ffb30`, `0x002ff898` and
+`0x0028f2b0`. A civilian who may not react (`CivilianBrain_CanReactToCrime` `0x002ff198` answers 0) pushes nothing
+and stays calm. In Coney a struck dealer stays calm too, because his hit answer's flight or fight (#75) is not built.
+
 Confirmed (code) at `0x0028f2b0`. When it does make one, it suspends the stack's top and clears the actions
 (`Brain_SuspendTop`) and returns 0, so neither the stack nor the new goal runs that update: the goal is processed from
 the next update by `Goal_Process`, which starts it once the action queue is empty. An active reaction goal is
