@@ -1,0 +1,11 @@
+# Level93 checkpoint 2 for the `level93-warehouse-spot` clips pair scenario (tools/clips/level93-warehouse-spot.toml):
+# cross every second skips the opening scene, then player 1 is put about 12 m south of the second warehouse group's
+# hangout (fHangWarehouseDestroyers2) through the developer console's lua command (a build with the debug tools), and
+# stands there. Frames are 1/30 s from the level's first frame of play.
+30 tap cross
+60 tap cross
+90 tap cross
+120 tap cross
+150 tap cross
+180 tap cross
+300 console lua "TeleportToFlag(player, AddFlag(\"fClipSpot\", {398.7, 140.5, 0.3}, 0, 0, 0), -1)"
