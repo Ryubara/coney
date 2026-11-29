@@ -339,9 +339,10 @@ void LooseObjects::contact(LooseObject& object, anim::Vec3 point, const RayConta
                            std::optional<LooseImpact>& impact) {
     const anim::Vec3 n = anim::normalise(contact.normal);
     const bool floor = !contact.body && n.z > kFloorNormalZ;
-    // The contact vector +0xb0: the normal × the speed into the surface × the update's length.
+    // The contact vector +0xb0: the normal × the speed into the surface × the update's length (negative when it
+    // moves away from the surface, as the original leaves it).
     const float speed = anim::length(object.velocity);
-    object.contactVector = anim::scale(n, std::max(0.0F, -anim::dot(object.velocity, n)) * dt);
+    object.contactVector = anim::scale(n, -anim::dot(object.velocity, n) * dt);
     // Moved back to kBackOff in front of the surface.
     const float reach = object.shape.reach(object.rotation, anim::scale(n, -1.0F));
     const anim::Vec3 centre = anim::add(point, anim::scale(n, reach + kBackOff));
@@ -389,8 +390,9 @@ void LooseObjects::contact(LooseObject& object, anim::Vec3 point, const RayConta
         object.grounded = true;
         return;
     }
-    // The first floor contact starts a settle onto the nearest face the type allows, while a slot is free.
-    if (floor && !object.settling && (object.axisMask & kSettleAxesMask) != 0 && settlesInUse() < kSettleSlots) {
+    // The first floor contact starts a settle onto the nearest face the type allows, while a slot is free; any bit of
+    // the axis byte starts it (a byte with no axis bit settles onto the turn it has).
+    if (floor && !object.settling && object.axisMask != 0 && settlesInUse() < kSettleSlots) {
         object.settle = SettleTurn{.start = object.rotation,
                                    .end = settleTarget(object.rotation, n, object.axisMask),
                                    .t = 0.0F,
