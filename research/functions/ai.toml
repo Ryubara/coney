@@ -1239,21 +1239,6 @@ coney = "src/ai/brain.h:Brain::stopMove"
 status = "compared"
 
 [[function]]
-address = 0x0028af88
-name = "PlayerBrain_ScanNearEnemies"
-page = "ai-brain-types.md#think-player"
-kind = "type 0 helper"
-role = "the player's enemy list rebuilt from the hostiles within 7.5 m he sees: those in view first (each new one told as event `0xb`), then any other in line of sight"
-level = "confirmed-code"
-coney = "src/ai/player_brain.h:scanNearEnemies"
-status = "compared"
-
-[[function.gaps]]
-what = "the radar's enemy marks (`HUD_RadarMarkEnemies`)"
-relation = "not-ported"
-issue = 1011
-
-[[function]]
 address = 0x0028ac80
 name = "Brain_SpotPlayers"
 page = "ai-brain-types.md#spotting"
@@ -1272,6 +1257,21 @@ issue = 551
 what = "the line's volume 1.5 and its cutting are left to the sound (ScriptServices::say takes neither); a brain with no gang says no line"
 relation = "stand-in"
 question = "ai-brain-types.md#q-spotting"
+
+[[function]]
+address = 0x0028af88
+name = "PlayerBrain_ScanNearEnemies"
+page = "ai-brain-types.md#think-player"
+kind = "type 0 helper"
+role = "the player's enemy list rebuilt from the hostiles within 7.5 m he sees: those in view first (each new one told as event `0xb`), then any other in line of sight"
+level = "confirmed-code"
+coney = "src/ai/player_brain.h:scanNearEnemies"
+status = "compared"
+
+[[function.gaps]]
+what = "the radar's enemy marks (`HUD_RadarMarkEnemies`)"
+relation = "not-ported"
+issue = 1011
 
 [[function]]
 address = 0x0028b358
