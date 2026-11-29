@@ -119,6 +119,55 @@ TEST_CASE("an enemy out of sight is dropped beyond 3 m and kept within it", "[ai
     CHECK(lists(guard, scene.player()));
 }
 
+TEST_CASE("an enemy the scan drops loses only his place in the list: target, attack slot and detour stay",
+          "[ai][scan]") {
+    // Expected: ai-fights.md#enemy-scan, confirmed (code): Brain_ScanEnemies 0x0028b358 drops an old entry out of sight
+    // beyond 3 m by clearing his slot of the list (HandleArray16_ClearAt 0x004de238) and nothing else; the target
+    // (+0x124) goes later, through the fight and Melee goals (ai-fights.md#enemy-scan, "What drops the target"). Issue
+    // 1743.
+    coney::test::AiScene scene;
+    scene.mesh =
+        coney::test::makeMesh(coney::test::join(coney::test::floorAt(0.0F, 0.0F, 80.0F, 0.0F, 80.0F),
+                                                coney::test::wallFacingPlusY(45.0F, 30.0F, 50.0F, 0.0F, 4.0F)));
+    scene.brains.setCollision(scene.mesh.get());
+    Brain& guard = scene.add(Vec3{40.0F, 50.0F, 0.0F}, 180.0F);
+    makeSides(scene, {&guard});
+    scene.run(1);
+    Brain& player = scene.player();
+    // Listed, his target (an attack slot on the player), the player's target (an attack slot on the guard), a detour.
+    guard.addEnemy(player);
+    guard.setTarget(&player);
+    player.setTarget(&guard);
+    coney::ai::setAvoiding(guard, &player);
+    REQUIRE(guard.target() == &player);
+    REQUIRE(std::ranges::find(guard.attackSlots(), &player) != guard.attackSlots().end());
+    const bool inSectors = guard.sectorRecord().heldBy(player);
+    // Behind the wall 10 m off: dropped from the list, the rest kept.
+    scanEnemies(scene.brains.gangs(), guard);
+    CHECK_FALSE(lists(guard, player));
+    CHECK(guard.target() == &player);
+    CHECK(std::ranges::find(guard.attackSlots(), &player) != guard.attackSlots().end());
+    CHECK(guard.steering().avoiding == &player);
+    CHECK(guard.sectorRecord().heldBy(player) == inSectors);
+}
+
+TEST_CASE("a wounded scanner's emptied list leaves his target", "[ai][scan]") {
+    // Expected: ai-fights.md#enemy-scan, confirmed (code): for a scanner Human_IsDownOrDead 0x00227e60 calls down,
+    // Brain_ScanEnemies 0x0028b358 only clears the list (HandleArray16_Clear); the target (+0x124) stays. Issue 1743.
+    coney::test::AiScene scene;
+    scene.brains.setCollision(scene.mesh.get());
+    Brain& guard = scene.add(Vec3{40.0F, 50.0F, 0.0F}, 180.0F);
+    makeSides(scene, {&guard});
+    scene.run(1);
+    REQUIRE(lists(guard, scene.player()));
+    guard.setTarget(&scene.player());
+    REQUIRE(guard.target() == &scene.player());
+    guard.human().setWounded(true);
+    scanEnemies(scene.brains.gangs(), guard);
+    CHECK(guard.enemies().empty());
+    CHECK(guard.target() == &scene.player());
+}
+
 TEST_CASE("the schedule scans each brain once an interval, at most five an update", "[ai][scan]") {
     // Expected: ai-fights.md#enemy-scan, confirmed (code)
     coney::test::AiScene scene;
@@ -373,10 +422,11 @@ TEST_CASE("a brain refers to another through its target, enemy list, attack slot
     CHECK_FALSE(owner.refersTo(other));
 }
 
-TEST_CASE("with more than 16 enemies in sight a scan lists the nearest 16 and still drops a farther target",
-          "[ai][scan]") {
+TEST_CASE("with more than 16 enemies in sight a scan lists the nearest 16 and keeps a farther target", "[ai][scan]") {
     // Expected: ai-fights.md#enemy-scan, confirmed (code): more than 16 found, the 16 nearest are kept and the rest
-    // forgotten (Brain_ScanEnemies 0x0028b358, step 4); a target among them is dropped (Brain::forget()).
+    // lose their slot of the list (Brain_ScanEnemies 0x0028b358, step 4), nothing more: a target among them stays the
+    // target. Corrected by issue 1743: task 1555 pinned the target's drop, which was Coney's stand-in
+    // (Brain::forget()), not the original's.
     coney::test::AiScene scene;
     Brain& guard = scene.add(Vec3{40.0F, 70.0F, 0.0F}, 180.0F);
     // 20 enemies straight ahead, 2 m to 21 m off, listed farthest first.
@@ -402,12 +452,12 @@ TEST_CASE("with more than 16 enemies in sight a scan lists the nearest 16 and st
     guard.setTarget(&farthest);
     REQUIRE(guard.target() == &farthest);
     CHECK(scanEnemies(gangs, guard) == static_cast<int>(kScanMaxEnemies));
-    // The nearest 16, nearest first; the farthest, his target, forgotten.
+    // The nearest 16, nearest first; the farthest, his target, off the list and still the target.
     REQUIRE(guard.enemies().size() == kScanMaxEnemies);
     for (std::size_t k = 0; k < kScanMaxEnemies; ++k) {
         CHECK(guard.enemies()[k] == enemies[enemies.size() - 1 - k]);
     }
-    CHECK(guard.target() != &farthest);
+    CHECK(guard.target() == &farthest);
     CHECK_FALSE(lists(guard, farthest));
 }
 
