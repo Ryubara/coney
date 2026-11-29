@@ -373,6 +373,7 @@ void LooseObjects::contact(LooseObject& object, anim::Vec3 point, const RayConta
     // @orig 0x003939a8 WorldObject_OnImpact (unknown)
     if (!contact.body) {
         impact = LooseImpact{.point = point, .contact = contact, .speed = speed, .index = object.impacts};
+        // Coney stand-in: +0x13c is counted per flight, not kept with the object between flights.
         ++object.impacts;
         object.landing = true;
     }
@@ -394,12 +395,12 @@ void LooseObjects::contact(LooseObject& object, anim::Vec3 point, const RayConta
         object.settling = true;
         object.angularVelocity = {};
     }
-    // Answer 2 (0x20002 on a floor): the velocity bounces off the normal with the type's restitution.
+    // Answer 2 (0x20002 on a floor): the velocity bounces off the normal with the type's restitution e: its part d
+    // along the normal goes when it is into the surface, and e × d goes whatever its sign (so (1 + e) × d into it).
     // @orig 0x0033d8f0 PhysicsVec_Bounce (physics.cpp)
     const float into = anim::dot(object.velocity, n);
-    if (into < 0.0F) {
-        object.velocity = anim::subtract(object.velocity, anim::scale(n, (1.0F + object.restitution) * into));
-    }
+    const float taken = into < 0.0F ? (1.0F + object.restitution) * into : object.restitution * into;
+    object.velocity = anim::subtract(object.velocity, anim::scale(n, taken));
     // On a floor the move keeps the mesh's contact scale: the velocity scaled by it, its z only when upward.
     if (floor) {
         object.velocity.x *= kMeshContactScale;
