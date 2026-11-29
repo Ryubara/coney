@@ -872,20 +872,27 @@ Every distance is measured in three dimensions and compared squared (`Vec_DistSq
    `Brain_DefaultOnEvent` `0x00292d80` through `Brain_ClearEnemies` `0x0028f9e8`) and one they added beside them is
    overwritten or cleared.
 
-<span id="scan-target-kept"></span>**What drops the target.** The scan touches only the list: the down case's
-`HandleArray16_Clear`, step 3's `HandleArray16_ClearAt` (`0x004de238`) and the rewrite are its only writes to the
-brain's humans, so the target (brain `+0x124`), the attack slot it holds on him, the sectors and the detour all stay
-when he leaves the list. Confirmed (code) at `0x0028b358`, and confirmed (runtime), run
+<span id="scan-target-kept"></span>**What drops the target.** Of the scanner's own references the scan writes only the
+list: the down case's `HandleArray16_Clear`, step 3's `HandleArray16_ClearAt` (`0x004de238`) and the rewrite. (It also
+lowers and raises other brains' hostile counts and marks the radar, both #1011 in Coney, and the event `0xb` handlers it
+calls may write anything.) So the target (brain `+0x124`), the attack slot it holds on him, the sectors and the detour
+all stay when he leaves the list. Confirmed (code) at `0x0028b358`, and confirmed (runtime), run
 r-20261129-scan-drop-keeps-target: a bum given a man 34 m away (beyond his 15 m sight range) as enemy and target had the
 list slot emptied by his next scan and kept the target through three scans. A fighter keeps attacking a dropped target
 while his [fight goal](#fight-order) lasts; it ends when the target fails `Brain_ValidateEnemy` or holds no slot for him
-(step 2), is beyond 5.5 m (step 4), has no walkable straight line (step 5) or at its deadline (step 9). The Melee goal
-under it then chooses again (`MeleeGoal_Process` `0x002aebf8` calling `Brain_PickBestEnemy` `0x0029f230`), which clears
-the target first (`Brain_SetTarget(brain, 0, 0)` at `0x0029f290`) and takes the best of the enemy list, so the dropped
-human is no longer a candidate. Confirmed (code) at those addresses. A dropped target is often still near: he leaves the
-list only beyond 3 m and out of sight, out of range or invalid, or as the 17th or farther, which in a crowd can be
-within reach. The other goals that call `Brain_PickBestEnemy` (23 of them, the Spectate, Engage and FollowAndDefend
-goals among them, `Brain_SetTarget`'s callers at `0x0028cfe0`) drop it the same way when they choose.
+(step 2), is beyond 5.5 m (step 4), has no walkable straight line (step 5) or at its deadline (step 9). With a threat
+response (brain `+0x21c` not 0) the [Melee goal](#melee-goal) under it then chooses again (`MeleeGoal_Process`
+`0x002aebf8` calling `Brain_PickBestEnemy` `0x0029f230` at `0x002aecb0`), which clears the target first
+(`Brain_SetTarget(brain, 0, 0)` at `0x0029f290`) and takes the best of the enemy list, so the dropped human is no longer
+a candidate. With `+0x21c` at 0 the Melee goal never picks from the list: it keeps the current target while he is valid
+and holds an attack slot, so a dropped target can stay for good. Confirmed (code) at those addresses. A dropped target
+is often still near: he leaves the list only beyond 3 m and out of sight, out of range or invalid, or as the 17th or
+farther, which in a crowd can be within reach. `Brain_PickBestEnemy` has 29 call sites in 24 functions of 22 goals:
+besides Melee, the SaveHuman, HoldFlag, Ring, StandGround, FollowAndAttack, FollowAndDefend, HoldPosition, RiotCop,
+HTLDefense, HTLOffense, Steal and HideAndSeek goals, StationaryShooterB, and the boss goals BigBrawler, BigFighter,
+BigFighterA, BigLedgeThrower, BigDefender, BigBull, Mace and Grabber (the xrefs to `0x0029f230`); each drops a target no
+longer listed the same way when it chooses. The Spectate (`0x002b4330`) and EngageEnemy (`0x002afa48`) goals do not call
+it: they set or clear the target with `Brain_SetTarget` only. Confirmed (code).
 
 **`Brain_IsThreat(brain, other)`** (`0x00290138`; also `Human_IsThreatTo` `0x00222a48`, which the type
 event handlers call): never himself; a Warrior whose `+0x2e5` is set (hitting back at his chief) and the chief are
