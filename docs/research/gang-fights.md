@@ -74,8 +74,9 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
    distance chief to enemy over 3600 clears the target). Its fight goals last 4000 ms.
 4. **The shared target** (gang `+0x10`) has one writer besides the reset: the Warrior-command dispatcher
    (`WarriorCommand_Dispatch` `0x0041c4e0`). Every command first clears it (`0x0041c758`). Only an **attack command
-   whose forced argument is still 0** goes on (`0x0041c8d8`): one from the player's menu while the chief is not quiet
-   ([Warrior commands](ai-gangs.md#warrior-commands) step 2). Then, confirmed (code) at `0x0041c8e0`-`0x0041c9a4`:
+   whose forced argument is still 0** goes on (`0x0041c8d8`): an unforced one (the player's menu, or a script's
+   unforced call) while the chief is not quiet ([Warrior commands](ai-gangs.md#warrior-commands) step 2). Then,
+   confirmed (code) at `0x0041c8e0`-`0x0041c9a4`:
    - **The chief is locked on** (`Human_IsLocked` `0x00227c88`, state flags `0x8` and `0x4`, called at `0x0041c8e0`):
      the shared target becomes his target (`Human_GetTarget` `0x00226e60`, human `+0xc8`) when there is one, it is not
      friendly to him (`Human_IsFriendly` `0x00222a90`) and it is an AI (pad `+0x1b0` = −1). Otherwise none is set: a
