@@ -99,6 +99,7 @@ struct GameState {
     std::uint32_t hintFlagsHigh = 0;
     /// `+0x00`: the game-hint flag word, 64 bits, its two halves joined: one-shot flags and two-bit counters that keep
     /// the game's own hints from repeating (docs/research/hud-messages.md#hint-flags, hud::GameHintHost).
+    /// @coney-only Coney keeps the word's halves apart, the saved one in the profile's progress; this joins them
     [[nodiscard]] std::uint64_t hintFlags() const {
         return (std::uint64_t{hintFlagsHigh} << 32U) | std::uint64_t{saved.stateWord0};
     }

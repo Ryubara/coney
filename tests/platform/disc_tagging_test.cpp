@@ -115,8 +115,8 @@ struct Level87Run {
     std::vector<std::string> log;
     std::function<void(std::string_view)> print = [this](std::string_view line) { log.emplace_back(line); };
     std::vector<std::uint32_t> table;
-    std::optional<coney::LevelScripts> scripts;
-    std::optional<coney::GameplayMode> gameplay;
+    std::unique_ptr<coney::LevelScripts> scripts;
+    std::unique_ptr<coney::GameplayMode> gameplay;
     DrivenPad pad;
     coney::GameModeStack stack;
     coney::GameTimer timer;
@@ -132,7 +132,8 @@ struct Level87Run {
             table = std::move(*words);
             options.randomTable = table;
         }
-        scripts.emplace(coney::script::wadScriptSource(wad), "level87", 1, print, options);
+        scripts =
+            std::make_unique<coney::LevelScripts>(coney::script::wadScriptSource(wad), "level87", 1, print, options);
         coney::GameplayMode::LevelLoader loader =
             [this](const coney::LevelStart& start,
                    const coney::ScriptedCast& cast) -> std::expected<std::unique_ptr<coney::GameMode>, coney::Error> {
@@ -160,8 +161,9 @@ struct Level87Run {
             (*mode)->useHud(scripts->hud());
             return std::unique_ptr<coney::GameMode>(std::move(*mode));
         };
-        gameplay.emplace(*engine, scripts->scripts(), scripts->context(), scripts->state(), scripts->humans(),
-                         scripts->flags(), scripts->recorded(), std::move(loader), print);
+        gameplay = std::make_unique<coney::GameplayMode>(*engine, scripts->scripts(), scripts->context(),
+                                                         scripts->state(), scripts->humans(), scripts->flags(),
+                                                         scripts->recorded(), std::move(loader), print);
         gameplay->setLevel("level87");
         stack.setInput(&pad);
         stack.push(*gameplay);
@@ -180,6 +182,7 @@ struct Level87Run {
 
 TEST_CASE("the disc's level87 offers its first tag spot, starts the stick game and reports the finished tag",
           "[disc][story][tagging]") {
+    // Expected: crimes.md#tagging, confirmed (code)
     std::optional<coney::io::Wad> wad = openDisc();
     if (!wad) {
         SKIP("CONEY_DISC is not set: no disc to check");

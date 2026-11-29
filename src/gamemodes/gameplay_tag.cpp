@@ -186,7 +186,8 @@ void GameplayMode::updateTagging(const Pads& pads, double seconds) {
     if (!m_tagSession->ended()) {
         return;
     }
-    // The end (Tag_End): the pad freed, the tag-done line on a finish, the tagger's event.
+    // The end (Tag_End): the pad freed, the tag-done line on a finish, the tagger's event. **Coney's stand-in**: the
+    // tag's side of the end (TagSpots::endSpray) ran when the game ended, so before this event; Tag_End sends it after.
     const double human = m_tagSession->human();
     const double tag = m_tagSession->tag();
     const bool finished = m_tagSession->end().finished;

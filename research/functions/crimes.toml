@@ -101,7 +101,7 @@ coney = "src/hud/hud.h:Hud::tagSprayStarted"
 status = "compared"
 
 [[function.gaps]]
-what = "only the hint step carries the tag; the spray's start is GameplayMode::beginTagSpray's, compared with crimes.md#tagging, not with this function"
+what = "the spray's mist particle, its voice line and the human's call by a hashed name are not made (GameplayMode::beginTagSpray)"
 relation = "not-ported"
 issue = 70
 
@@ -111,8 +111,18 @@ name = "Tag_End"
 page = "crimes.md#original-structure"
 role = "the player's tag each update; its end"
 level = "confirmed-code"
-coney = "src/world_objects/tag_spots.h:TagSpots::endSpray"
-status = "legacy"
+coney = "src/gamemodes/gameplay_mode.h:GameplayMode::updateTagging"
+status = "compared"
+
+[[function.gaps]]
+what = "a finished tag's bonus (Stats_AddBonus), the tagger's flag released, the player record's two bytes cleared and the voice stopped are not made"
+relation = "not-ported"
+issue = 70
+
+[[function.gaps]]
+what = "the tag's side of the end (TagSpots::endSpray) runs when the game ends, before the tagger's event 14, where Tag_End sends it after; endSpray itself is not compared side by side"
+relation = "stand-in"
+issue = 70
 
 [[function]]
 address = 0x0022ec18

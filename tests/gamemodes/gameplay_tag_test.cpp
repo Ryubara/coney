@@ -292,6 +292,7 @@ TEST_CASE("a spray drops a held overhead or ghetto weapon first; a club stays in
 
 TEST_CASE("a spray whose intro is cut short gives the player event 14 unfinished and frees the spot for another press",
           "[gameplay][tag]") {
+    // Expected: scripting.md#level87-fixes, confirmed (code)
     // Tag_UpdatePlayer (0x00273c60) ends a spray whose action was taken over, and Tag_End (0x0022e848) always gives the
     // tagger event 14 with (tag, finished); the script's handler puts the spot's prompt back on 0
     // (docs/research/scripting.md#level87-fixes, fix 1).

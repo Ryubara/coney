@@ -1979,10 +1979,10 @@ coverage](../references/bindings/story.md#level87). Inferred unless marked. Chap
 
 #### The order at runtime (reference) {#level87-hints}
 
-From one run of the original (2026-10-08, PCSX2 2.9.94): the [`level80` reference run](#level80-hints) played on
-into `level87` at checkpoint 1 with the same hooks. The walks were helped by teleports and, in chapter 2, by writing
-the player's money, so only the order means anything. Updates count from that run's first sample. Confirmed
-(runtime).
+From one run of the original (PCSX2 2.9.94): the [`level80` reference run](#level80-hints) played on into `level87`
+at checkpoint 1 with the same hooks. The walks were helped by teleports and, in chapter 2, by writing the player's
+money, so only the order means anything. Updates count from that run's first sample. The run has no record; hint 22
+before hint 16 at the first spray is confirmed (runtime), run r-20261129-game-hint-word.
 
 | Update | Step | Shown or set, in order |
 | --- | --- | --- |

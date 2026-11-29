@@ -465,7 +465,7 @@ page = "hud-functions-parts.md#fn-hudinterface"
 role = "undoes `HUD_InitLevel` (from `0x001607b8`): `+0x177a4` = 0, every part's shutdown, the `ANHud` panels freed, the six menus' `Shutdown`"
 level = "confirmed-code"
 coney = "src/hud/hud.h:Hud::levelShutDown"
-status = "legacy"
+status = "compared"
 
 [[function]]
 address = 0x001aef50
