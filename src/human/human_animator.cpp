@@ -29,6 +29,8 @@ constexpr float kRunSwapLimit = 0.5F;
 // Below this share of the walk speed a human that is not asked to move counts as standing (Coney's reading of "a
 // quarter of the speed 0x00221580 returns", which getter that is being open).
 constexpr float kIdleSpeedShare = 0.25F;
+// The highest top move style the human's message 7 (his held object broken) pops.
+constexpr std::uint8_t kStyleBrokenTop = 5;
 
 // The bat's square 34 `BAT_COMBO_S1` (28 frames at 0.75). At runtime it lasted 37 updates and 389 followed on the 38th,
 // one fewer than its frame count gives, while the bat's cross 36 (26 frames) lasted its 35
@@ -239,6 +241,14 @@ void HumanAnimator::releaseStyle(int set, bool thrown) {
     if (!thrown && (set == kStyleCarry || set == kStyleGhetto)) {
         rebuildOnSlots();
     }
+}
+
+void HumanAnimator::heldBrokenStyle() {
+    // Only a top style of 1 to 5 comes off, whatever the object held; state 0x20000000 is set either way.
+    if (const std::uint8_t top = m_styles.top(); top >= 1 && top <= kStyleBrokenTop) {
+        applyStyle(m_styles.pop());
+    }
+    rebuildOnSlots();
 }
 
 std::uint32_t HumanAnimator::pickUpLoop(int set, bool hidden, bool inStance) {

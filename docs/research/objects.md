@@ -825,7 +825,8 @@ hit](combat-throws.md#bat-knockdown)), and each such contact wears it. In order,
    rubble bits; wood splinters for `dyn_bat`, both `dyn_lt_bat_blk`, `dyn_crutch`, `dyn_woodboard`, `dyn_table_kc`,
    `dyn_woodbarb`, `dyn_lt_razorbat`, the chairs, `dyn_table_wc`, `dyn_cane`, `dyn_fencep`, `dyn_crate_ac`,
    `dyn_poolcue`, the four guitars and (in one wood colour) `dyn_hoe`, `dyn_pitchfork`, `dyn_rake`, `dyn_shovel` and
-   `dyn_sledgehammer`: two splinter bits from the point `CfgObj` `+0x6c` along its own y (sizes and colour by model,
+   `dyn_sledgehammer`: two splinter bits from the point `CfgObj` `+0x6c` (property 6) along its own z
+   (`0x00511740` = (0, 0, 1)) (sizes and colour by model,
    lives 60 and 120) and two splinter bursts of 4 and 2; `dyn_pipe_a` (with a rubble bit) and `dyn_table_bc` two grey
    bits; `dyn_boltcutter_b` and `dyn_flamingo` rubble. The object flag `0x100000` is set (hidden), the holder `+0x18`,
    when there still is one, gets **message 7** with the same arguments, a `dyn_beerbottle` model scatters 4-8 brown
@@ -841,14 +842,19 @@ six hits, each a `ThrownObject_HitHuman` contact followed by a wear from `0x0039
 `MeleeWeapon_Break` with the holder `+0x18` already 0, and message 7 was **not** sent; the hand (`+0x338`) was empty
 from that update (step 472). The hits came 84 updates apart, as each knocked the civilian down.
 
-**Coney** (`world_objects::contactWears`, `world_objects::meleeWeaponBreak`, the play mode's `stepHeldWear`): a held
-object wears by the rule above on each hit its holder lands on a human with it in hand, its counters kept with it
-(`world_objects::Props::counters`); worn out, it is dropped as `Human_DropHeld` drops it and its class breaks it: a
-melee weapon by the port above, a `thrown_weapon` and an `overhead_weapon` or cash register as their flying breaks do.
-Stand-ins: each hit the holder lands with the object in hand stands for the object's body touching the victim (the
-held body is not swept); the holder's body record's `+0x38` is read as 0; the contact's point is the hand's and its
-normal the way from the victim to the holder; the dust has no colour, the splinter bits and bursts are Coney's
-splinters and the debris, rubble and glass its shards; another class's message 1 is not built (it lies worn).
+**Coney** (`world_objects::contactWear`, `world_objects::meleeWeaponBreak`, the play mode's
+`PlayLevelSimulation::stepHeldWear` and `heldBreak`): a held object wears by the rule above on each hit its holder lands
+on a human with it in hand, its counters kept with it (`world_objects::Props::counters`); worn out, it is dropped as
+`Human_DropHeld` drops it and its class breaks it: a melee weapon by the port above (its effects as Coney's dust,
+splinters and shards, an `ObjectBreak` game event, and gone at the next step), a `thrown_weapon` and an
+`overhead_weapon` or cash register as their flying breaks do. Stand-ins: each hit the holder lands with the object in
+hand stands for the object's body touching the victim (the held body is not swept); the holder's body record's `+0x38`
+is read as 0; the contact's point is the hand's and its normal the reverse of the holder's facing; the weapon's colour
+(`ScriptObj_GetColourVec`) is white; the dust has no colour, the splinter bits and bursts are Coney's splinters and the
+debris, rubble and glass its shards that do not fly; the object flag `0x200000`, `+0xd4` = 0.1 and the word copied
+into `+0xcc` are not kept (their readers are not traced); the holder's strike contacts are not cleared; another
+class's message 1 is not built (it lies worn). A melee weapon worn out **in flight** (thrown, [Throws](#throws)) still
+lies worn: Coney's flying break (`PlayLevelSimulation::flyingBreak`) does not send a melee weapon its message 1 yet.
 
 The release runs in the human's own event handler, so an AI human's throw lets go of his object as player 1's does,
 and his take sends him message 3 the same way (inferred: neither path tests for a player; the handler is
@@ -2593,7 +2599,16 @@ the drawer and lifts the register with clip 504 (disc checks, 2026-10-08).
   debris sounds `garbpart_*`, `debris_part_*`, `smallboardpart_*`, `wood_drops_*` and the others): Coney plays the
   pair the type table gives and has no check that it matches.
 - Wear ([Wear on contact](#throws)): what message 1 does for a thrown object of a class other than `thrown_weapon`,
-  `overhead_weapon` and `dyn_cashreg` whose counters run out (a `melee_weapon` with hits); Coney leaves it lying.
+  `overhead_weapon` and `dyn_cashreg` whose counters run out. (A `melee_weapon`'s is answered: `MeleeWeapon_Break`,
+  [Worn out in the hand](#held-break); Coney's flying break still leaves a thrown one lying.)
+- **A held weapon's contact**{#q-held-contact} ([Worn out in the hand](#held-break)): what the holder's body record's
+  word `+0x38` is (`OverheadWeapon_ContactDamage` wears a held object only while it is 0), and the contact point and
+  normal of a held weapon's body against its victim, which message 1 is given. Coney reads the word as 0, takes each
+  hit its holder lands as one contact, at the hand and along the reverse of his facing; what the object flag
+  `0x200000`, `+0xd4` = 0.1 and the copy into `+0xcc` that `MeleeWeapon_Break` makes are read by is not traced
+  either. A held object's break in Coney also leaves out `WorldObject_Break`'s clearing of the holder's strike
+  contacts (`Human_ClearStrikeContacts`) and a kind 8 object's blast. A trace of `0x003932c8` on a held bat's hit
+  (the contact record's `+0x50` and `+0x90`) would settle the first two.
 - Moving into a pane ([Moving into a pane](#pane-break)): which clip events switch the strike shapes on in a jump.
   (Answered on [Combat](combat/index.md#moving-strikes): the strike shapes' sizes and events, record `+0x08` bit `0x800`,
   and a knock-back flight, which is not airborne. Human vtable `+0x10c`, `0x00227180`: any non-human body may be

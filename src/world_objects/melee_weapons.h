@@ -61,6 +61,7 @@ struct MeleeBreakPiece {
     Kind kind = Kind::Dust;
     anim::Vec3 at{};          ///< Where it starts.
     anim::Vec3 velocity{};    ///< Its velocity (bits, debris and glass).
+    anim::Vec3 tint{};        ///< The weapon's colour scaled, which tints it (bursts and rubble).
     anim::Vec3 spin{};        ///< Its spin (splinter bits).
     float size = 0.0F;        ///< Its radius or size, metres.
     std::uint32_t colour = 0; ///< Its colour, `0xRRGGBBAA`.

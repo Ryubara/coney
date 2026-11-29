@@ -52,6 +52,7 @@
 #include "warriors/inventory.h"
 #include "world_objects/glass.h"
 #include "world_objects/loose_objects.h"
+#include "world_objects/melee_weapons.h"
 #include "world_objects/object_bodies.h"
 #include "world_objects/props.h"
 
@@ -169,6 +170,7 @@ constexpr int kLastStageCue = 0x23;
 } // namespace
 
 void PlayLevelSimulation::bindObjects(world_objects::LevelObjects* objects, const script::RecordedCalls* recorded) {
+    m_recorded = recorded;
     m_objects = objects;
     // The Object List: the models the objects are drawn with, and the next model a damaged one swaps to (a cabin
     // door's leaves, docs/research/objects.md#leaf-damage); without it the objects keep their own models.
@@ -1171,6 +1173,173 @@ void PlayLevelSimulation::stepLooseObjects() {
         });
     for (const auto& [handle, object] : m_looseObjects.all()) {
         place(handle, object);
+    }
+}
+
+void PlayLevelSimulation::stepHeldWear() {
+    if (m_records == nullptr || m_objectTypes == nullptr || m_pickups == nullptr || m_objects == nullptr) {
+        return;
+    }
+    std::vector<human::Human*> holders{&m_player->human()};
+    for (const ai::AiHuman& fighter : m_ai->humans()) {
+        if (!fighter.removed) {
+            holders.push_back(fighter.human.get());
+        }
+    }
+    for (human::Human* human : holders) {
+        // The hits he landed since the last step (none the first time he is seen).
+        const int landed = human->fighter().hitsLanded();
+        const auto [seen, first] = m_heldHits.try_emplace(human, landed);
+        const int hits = first ? 0 : landed - seen->second;
+        seen->second = landed;
+        const double held = human->script().heldObject;
+        if (hits <= 0 || held == world_objects::kNoObject || !m_pickups->inHand(held)) {
+            continue;
+        }
+        const world_objects::SpawnRecord* record = m_records->find(held);
+        const world_objects::ObjectType* type = record != nullptr ? m_objectTypes->find(record->typeName) : nullptr;
+        if (type == nullptr) {
+            continue;
+        }
+        // Its counters: those it kept, else its type's (a counter of 0 never wears).
+        const world_objects::LooseObjects::Kind kind = world_objects::LooseObjects::Kind::of(*type);
+        std::uint8_t counter = kind.counter;
+        std::uint8_t secondCounter = kind.secondCounter;
+        if (const auto kept = m_objects->props.counters(held)) {
+            counter = kept->first;
+            secondCounter = kept->second;
+        }
+        // Each hit is a contact with a human from a holder with a body (OverheadWeapon_ContactDamage), worn as a held
+        // object is (WorldObject_TakeHit with kind -1: a held register's second counter first). Stand-in: the holder's
+        // body record's word +0x38 is read as 0.
+        const bool cashRegister = type->modelHash == world_objects::kHeldCashRegisterModel;
+        const world_objects::ContactWearInput contact{.overheadWeapon =
+                                                          type->className == world_objects::kOverheadWeaponClass,
+                                                      .guitar = type->material == world_objects::kGuitarMaterial,
+                                                      .cashRegister = cashRegister,
+                                                      .held = true,
+                                                      .otherHuman = true,
+                                                      .holderGiven = true,
+                                                      .holderBody = true};
+        bool worn = false;
+        for (int hit = 0; hit < hits && !worn; ++hit) {
+            if (!world_objects::contactWear(contact).wears) {
+                break;
+            }
+            world_objects::takeHit(counter, secondCounter, -1, false, cashRegister);
+            worn = counter == 0 || secondCounter == 0;
+        }
+        m_objects->props.setCounters(held, *type, counter, secondCounter);
+        if (worn) {
+            heldBreak(*human, held, *type);
+        }
+    }
+}
+
+void PlayLevelSimulation::heldBreak(human::Human& human, double held, const world_objects::ObjectType& type) {
+    world_objects::SpawnRecord* record = m_records->find(held);
+    // The contact: at the hand, along the way from the victim ahead of him back to him. Coney stand-in: the held
+    // object's body is not swept, so the contact's own point and normal are not known.
+    const anim::Vec3 feet = human.position();
+    const world_objects::WorldPose pose =
+        handPose(human, held)
+            .value_or(world_objects::WorldPose{.position = {feet.x, feet.y, feet.z + kDropHeight},
+                                               .rotation = record != nullptr
+                                                               ? anim::Quat{record->rotation[0], record->rotation[1],
+                                                                            record->rotation[2], record->rotation[3]}
+                                                               : anim::Quat{}});
+    const anim::Vec3 normal = anim::scale(human::facing(human.heading()), -1.0F);
+    m_print(std::format("objects: held object {:.0f} wore out at ({:.2f}, {:.2f}, {:.3f}){}\n", held, pose.position.x,
+                        pose.position.y, pose.position.z, heldObjectLogText(held)));
+    // It is dropped first (Human_DropHeld): the style off, the hand empty, its holder cleared (MeleeWeapon_Detach).
+    human::ScriptState& script = human.script();
+    script.heldObject = world_objects::kNoObject;
+    script.heldObjectName.clear();
+    dropHeld(human, held);
+    human.fighter().setAnimSet(0);
+    human.fighter().setHoldingObject(false);
+    if (&human == &m_player->human()) {
+        m_heldObject = world_objects::kNoObject;
+    }
+    // Then message 1 with the contact's normal and point, kind -1; its body goes and it stays where it broke (velocity
+    // and spin 0), so it leaves the fall the drop began. Coney stand-ins: the holder's strike contacts are not cleared
+    // and a kind 8 object's blast is not built.
+    m_looseObjects.remove(held);
+    if (record != nullptr) {
+        record->position = {pose.position.x, pose.position.y, pose.position.z};
+        record->rotation = {pose.rotation.x, pose.rotation.y, pose.rotation.z, pose.rotation.w};
+    }
+    if (type.className == world_objects::kMeleeWeaponClass) {
+        meleeBreak(held, type, pose, normal, pose.position, world_objects::kNoObject);
+        return;
+    }
+    if (type.className == world_objects::kThrownWeaponClass) {
+        world_objects::Props::thrownEffects(type, pose.position, m_objects->world);
+        m_brokenThrown.push_back(held);
+        return;
+    }
+    const world_objects::PropContact contact{.point = pose.position, .normal = normal, .vector = normal};
+    const world_objects::PropPose at{.position = pose.position, .rotation = pose.rotation};
+    // Coney stand-in: another class's message 1 is not built; it lies where it broke, worn out.
+    static_cast<void>(m_objects->props.breakFlying(held, type, contact, at, m_objects->world));
+}
+
+void PlayLevelSimulation::meleeBreak(double handle, const world_objects::ObjectType& type,
+                                     const world_objects::WorldPose& pose, anim::Vec3 direction, anim::Vec3 point,
+                                     double holder) {
+    // The piece reach is the type's `CfgObj` +0x6c (property 6). Coney stand-in: the colour that tints the bursts and
+    // rubble is white (ScriptObj_GetColourVec is not read), which Coney's effects do not draw anyway.
+    const std::optional<world_objects::ObjectTypeInfo> info = script::objectTypeFromCfgObj(m_recorded, type.name);
+    world_objects::MeleeBreakInput input;
+    input.modelHash = type.modelHash;
+    input.position = pose.position;
+    input.rotation = pose.rotation;
+    input.pieceReach = info ? info->property6 : 0.0F;
+    input.direction = direction;
+    input.point = point;
+    input.kind = -1;
+    input.holder = holder;
+    const world_objects::MeleeBreak broke = world_objects::meleeWeaponBreak(input, m_objects->world.random);
+    // Coney stand-ins for the effects: the dust has no colour, a splinter bit is one of Coney's splinters, and debris,
+    // rubble and glass are shards that do not fly.
+    if (world_objects::ObjectServices* services = m_objects->world.services) {
+        using Kind = world_objects::MeleeBreakPiece::Kind;
+        for (const world_objects::MeleeBreakPiece& piece : broke.pieces) {
+            switch (piece.kind) {
+            case Kind::Dust:
+                services->dust(piece.at, piece.size);
+                break;
+            case Kind::SplinterBit:
+                services->splinters(piece.at, 1);
+                break;
+            case Kind::Splinters:
+                services->splinters(piece.at, piece.count);
+                break;
+            case Kind::Debris:
+            case Kind::Rubble:
+            case Kind::Glass:
+                services->spawnShard(piece.at, piece.size, piece.colour);
+                break;
+            }
+        }
+    }
+    world_objects::SpawnRecord* record = m_records->find(handle);
+    if (record != nullptr && broke.hidden) {
+        record->hidden = true;
+    }
+    // Network play: the break, at its pose; its effects travel as their own events.
+    raiseGameEvent(gameEvents(), GameEvent{.kind = GameEventKind::ObjectBreak,
+                                           .subject = handle,
+                                           .id = 0,
+                                           .position = {pose.position.x, pose.position.y, pose.position.z}});
+    // The holder it still names hears message 7; then it goes at its next update.
+    if (broke.notifyHolder) {
+        if (human::Human* named = humanToChange(holder)) {
+            named->heldBroken();
+        }
+    }
+    if (broke.removed) {
+        m_brokenThrown.push_back(handle);
     }
 }
 
