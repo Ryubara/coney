@@ -428,6 +428,40 @@ TEST_CASE("the standing count leaves out only the knocked out, dead and wounded:
     CHECK(gang.standing() == 0);
 }
 
+TEST_CASE("a member knocked out by a script with health left and then made dead no longer stands, but counts as "
+          "free to help until he is deleted",
+          "[ai][gangs]") {
+    // Expected: characters-ground.md#taken-away, confirmed (code) at 0x00166220 (Gang_CountStanding leaves out state
+    // 0x100000000 through 0x00227eb0) and 0x00169dd8 (Gang_NoneAbleToHelp tests only cuffed, knocked out and wounded,
+    // and the dead step at 0x00249108 clears the knock-out 0x40000)
+    AiScene scene;
+    Gangs& gangs = scene.brains.gangs();
+    const int id = gangs.create(19, "Punks");
+    Brain& up = scene.add({44.0F, 40.0F, 0.0F}, 0.0F);
+    Brain& out = scene.add({46.0F, 40.0F, 0.0F}, 0.0F);
+    gangs.addMember(id, up);
+    gangs.addMember(id, out);
+    const coney::ai::Gang& gang = *gangs.find(id);
+    up.human().script().wounded = true;
+    // Knocked out by a script, not revivable: knocked out, not standing, not free.
+    out.human().setFlag(coney::human::flag::kRevivable, false);
+    out.human().script().knockedOut = true;
+    scene.run(1);
+    CHECK(gang.standing() == 0);
+    CHECK(gang.noneAbleToHelp(nullptr));
+    // 14 s on with no camera, the characters' step makes him dead: no longer knocked out, his health untouched, and
+    // still not standing (the scripts' GangGetStandingCount reads the same count).
+    for (int k = 0; k < 430 && !out.human().dead(); ++k) {
+        scene.run(1);
+    }
+    REQUIRE(out.human().dead());
+    REQUIRE_FALSE(out.human().knockedOut());
+    REQUIRE_FALSE(out.human().fighter().health().depleted());
+    CHECK(gang.standing() == 0);
+    // The original's free-to-help test reads no dead flag: until his take-away deletes him he counts as free.
+    CHECK_FALSE(gang.noneAbleToHelp(nullptr));
+}
+
 TEST_CASE("a member whose human is deleted leaves the gang and drops the living count", "[ai][gangs]") {
     // The original's handle stops resolving at the delete; Coney's member leaves its gang (removeMember()).
     AiScene scene;
