@@ -1,0 +1,35 @@
+version = 1
+id = "r-20261129-scan-drop-keeps-target"
+date = "2026-11-29"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "364eb4dd3c14055074711f9e0ca50315c813ec554a16675fc2bff370328b3dd8"
+
+[who]
+agent = "a075c431ab8ee669f"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "Bum02's brain (0x006d5fb0, sight range 15 m, filter 0x0029bf60) given Vermin, 34 m away, as an enemy (Brain_AddEnemy through the call-brains hook) and as its target (Brain_SetTarget, slot forced): brain +0x124 and +0x164 slot 0 both held Vermin's handle 0x1301. The bum's own next scan (+0x160 moved from 0xa73f1 to 0xa94eb) emptied slot 0 (0xffffffff) and left +0x124 at 0x1301; two later scans (to 0xad6bd) left it there too. Read over the debug server."
+
+[values]
+target_after_scan = 4865
+list_slot0_after_scan = 4294967295
+scans_seen = 3
+
+[addresses]
+brain = 0x006d5fb0
+scan = 0x0028b358
+add_enemy = 0x0028d538
+set_target = 0x0028cfe0
