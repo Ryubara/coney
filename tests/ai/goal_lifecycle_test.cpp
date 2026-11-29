@@ -287,6 +287,16 @@ TEST_CASE("a calm civilian or dealer makes no reaction goal", "[ai][lifecycle]")
     }
 }
 
+TEST_CASE("a civilian free to react who is stunned by the player gets the reaction goal", "[ai][lifecycle]") {
+    // Expected: ai/index.md#reaction-goals, confirmed (code): the strike's event 1 (Human_DealDamage 0x0021d680)
+    // reaches CivilianBrain_OnEvent 0x002ffb30 before his next update, whose CivilianBrain_OnAttackWarning 0x002ff898
+    // pushes PedReaction (0x6b), a flee goal, so Brain_UpdateReactionGoal 0x0028f2b0 no longer leaves him calm
+    // Expected: ai-brain-types.md#think-civilian, confirmed (code)
+    AiScene scene;
+    Brain& brain = scene.add({40.0F, 41.0F, 0.0F}, 180.0F, BrainType::Civilian);
+    CHECK(stunAndWatch(scene, brain, 30));
+}
+
 TEST_CASE("the character classes the reaction goal leaves alone make none when stunned", "[ai][lifecycle]") {
     // Expected: ai/index.md#reaction-goals, confirmed (code)
     for (const int characterClass : {0x77, 0x78, 0x4f, 0x80, 0xb2, 0x87, 0x62}) {
