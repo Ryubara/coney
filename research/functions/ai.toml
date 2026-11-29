@@ -6820,7 +6820,7 @@ page = "ai/index.md#warriors-functions"
 role = "`CfgSetEnemySpotting`: `+0x56f8`; `CfgSetWarriorSpotting` clears `+0x56fc` whatever its argument"
 level = "confirmed-code"
 coney = "src/scripting/human_bindings.cpp:makeCfgSetEnemySpotting"
-status = "legacy"
+status = "compared"
 
 [[function]]
 address = 0x0041d748
