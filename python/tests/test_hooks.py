@@ -14,7 +14,7 @@ from test_pcsx2 import PLAYER, PLAYER_INDEX, RECORD, FakeGame, MemoryOf, _repo
 
 from coney_tools import hooks
 from coney_tools.game_memory import GameMemory
-from coney_tools.hooks import CALL_BASE, RING_BASE, HookError, RingReader, build, load_hooks, parse_hook
+from coney_tools.hooks import CALL_BASE, RING_BASE, Hook, HookError, RingReader, build, load_hooks, parse_hook
 from coney_tools.pine import Read, Write
 from coney_tools.recorder import TICK_COUNTER, Recorder, entry_step
 from coney_tools.scenario import load_scenario
@@ -139,10 +139,25 @@ def test_the_repository_hooks_build() -> None:
     # Hooks of different passes may share an address (the event hooks and the hint ones); each pass builds alone.
     events = [hook for hook in others if hook.name.startswith("event-")]
     rest = [hook for hook in others if hook not in events]
-    # A run installs at most MAX_HOOKS, and the file holds more than that, so build it in runs of that size.
+    # A run installs at most MAX_HOOKS, and the files hold more than that, so build them in runs of that size. Hooks of
+    # different passes may also share an address (lua-exec and lua-exec-source), so each hook joins the first run it
+    # builds with; every run is then built, so a hook that builds with nothing still fails.
     size = hooks.MAX_HOOKS - 1
-    for start in range(0, len(rest), size):
-        build([*rest[start : start + size], calls[0]])
+    runs: list[list[Hook]] = []
+    for hook in rest:
+        for run in runs:
+            if len(run) >= size:
+                continue
+            try:
+                build([*run, hook, calls[0]])
+            except HookError:
+                continue
+            run.append(hook)
+            break
+        else:
+            runs.append([hook])
+    for run in runs:
+        build([*run, calls[0]])
     build(events)
 
 
