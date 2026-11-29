@@ -11,6 +11,7 @@ add_executable(coney_tests
     console/registry_test.cpp
     console/terminal_test.cpp
     console/tokenizer_test.cpp
+    core/bsd_qsort_test.cpp
     core/chunk_system_test.cpp
     core/clip_recording_test.cpp
     core/crowd_limits_test.cpp
