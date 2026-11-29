@@ -188,6 +188,15 @@ and the hand-off runs: 90 updates in an Armies level, with the HUD kept, then th
 walks to the cash register and lifts it with triangle, carries it with the stick and drops it, for a change to how such
 an object is held or carried ([Two-handed objects](../research/objects.md#two-handed), #433).
 
+`level99-scan-help-call` is the scenario for what a player's brain does with his near-enemy scan's new enemy (event
+`0xb`, #1746): in level99's alley the player walks up to a hostile of a gang of another kind, held still by
+`GangSuspend`, with an idle Warrior of a second Warriors gang (friends with the player's, no tactic, help hearing 20 m)
+standing at the side. Once the hostile is within the scan's 7.5 m and in view (about 2.6 s into the clip), a build that
+passes `0xb` on to the shared handler sends the 20 m help call and the Warrior turns and walks toward the hostile; the
+original's player brain takes the event, and he stays where he is
+([The player](../research/ai-brain-types.md#think-player)). The player's own crew follows his gang's tactic, which
+takes the call's fight goal back at once, so the scene uses a Warrior with no tactic.
+
 `level99-run-release` is the scenario for a run's release: in level99's tutorial yard Rembrandt runs up and to the
 right at full stick and is let go at a steady run, on an update whose measured speed lands on the run speed, so he
 skids into the run stop (417) where a measure a unit short stops him in the idle (388), for a change to the run's

@@ -1,0 +1,18 @@
+# Level99's street for the `level99-scan-help-call` clips pair scenario (tools/clips/level99-scan-help-call.toml),
+# played from checkpoint 2: cross skips the checkpoint's scene, then the developer console's `lua` puts the player on
+# the street facing along it, an idle Warrior of a second Warriors gang (kind 0, friends with the player's, no tactic,
+# help hearing 20 m) beside him, and 10 m ahead a man of a gang of another kind made enemies with the player's, held
+# still (GangSuspend). The player walks toward the man; once he is within the near-enemy scan's 7.5 m and in view, the
+# scan tells the player of a new enemy (event 0xb). Frames are 1/30 s from the level's first frame of play.
+65 tap cross
+200 console lua "Teleport(player, {58.0, 9.9, 0.3}, 90)"
+204 console lua "GangAlly = GangCreate(0, \"ClipAlly\", 0, 0)"
+205 console lua "ClipM = HuCreate(\"ClipAlly\", 30, {63.0, 8.2, 0.3}, 0, \"warr_sw\", 0, GangAlly)"
+206 console lua "GangMakeFriends(0, GangAlly)"
+207 console lua "GangSetHearRange(GangAlly, true, 20)"
+210 console lua "GangClip = GangCreate(3, \"ClipFoe\", 0, 0)"
+211 console lua "ClipF = HuCreate(\"ClipFoe\", 30, {68.0, 9.9, 0.3}, 90, \"warr_sw\", 0, GangClip)"
+212 console lua "GangMakeEnemies(0, GangClip)"
+213 console lua "GangSuspend(GangClip, 1)"
+300 stick left 0 50
+380 stick left 0 0
