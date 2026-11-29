@@ -94,7 +94,7 @@ inferred from the readers below.
 | 9, `0x11` | (not read by any brain type; cops drop them) | cop |
 | 10 | a player spotted (`+0x24` himself), sent by [the spot test](#spotting) | the tactics (code 4), shopkeeper; cops drop it |
 | `0xb` | a new enemy, sent by [the enemy scan](ai-fights.md#enemy-scan) | shared, Warrior; player, civilian, dealer and shopkeeper take it with no work (the cop leaves it to the shared handler) |
-| `0xc` | (dropped by the player, the Warriors and cops) | — |
+| `0xc` | (not read: the player, the Warriors and cops take it with no work) | — |
 | `0xd` | the goal stack became empty ([Brain_UpdateGoals](ai/index.md#update-goals)) | goals and tactics |
 | `0xf` | "use this flag" (a free tag spot nearby; inferred) | sent by the gang think to itself |
 | `0x10` | the [attack warning](ai-fights.md#block) | every type |
