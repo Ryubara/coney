@@ -868,8 +868,9 @@ Every distance is measured in three dimensions and compared squared (`Vec_DistSq
    raised by one (`Brain_CountHostile` `0x0028ef20`), and the radar marks the list (`HUD_RadarMarkEnemies`). An entry
    dropped in step 3 or past 16 only loses his slot of the list. The rewrite writes every filed entry, whatever the
    event handlers did to the list meanwhile, confirmed (code) at `0x0028b358`: one they took off is listed again (a
-   move to another gang empties it, `Gang_AddMember` `0x00166308` clearing `+0x164`) and one they added beside them
-   is overwritten or cleared.
+   move to another gang empties it, `Gang_AddMember` `0x00166308` clearing `+0x164`, and so does a reset, event 2 of
+   `Brain_DefaultOnEvent` `0x00292d80` through `Brain_ClearEnemies` `0x0028f9e8`) and one they added beside them is
+   overwritten or cleared.
 
 **`Brain_IsThreat(brain, other)`** (`0x00290138`; also `Human_IsThreatTo` `0x00222a48`, which the type
 event handlers call): never himself; a Warrior whose `+0x2e5` is set (hitting back at his chief) and the chief are
