@@ -32,12 +32,14 @@ struct CapsuleContact {
     bool storesSlide = false; ///< The contact's flag kContactStoreSlide: a capsule dropping onto another's head.
 };
 
-/// Sweeps `mover` by `move` against `other`, across the ground (the capsules are upright, so only their axes' distance
-/// matters): they meet where the axes are the two radii apart, and only while their heights overlap. Already closer
-/// than that, a move that goes in is met at fraction 0 and one that leaves is not met (**Coney's choice**: the original
-/// capsule sweep's start case is not traced; the walls' own sweep meets a face it already touches at fraction 0,
-/// docs/research/characters-ground.md#slopes). Two axes on top of each other give no normal and are not met.
-/// @orig 0x00343cd8 PhysicsSweep_CapsuleCapsule (unknown)
+/// Sweeps `mover` by `move` against `other` as the original's capsule pair does (docs/research/physics-bodies.md
+/// #u11-capsule-capsule): the circles across the ground must meet within the move and the heights overlap, tested
+/// swapped (the other's feet with the mover's height); the fraction is the later of the two entries and the normal
+/// the direction from the other to the mover at the **start** of the move. Already within reach, a move that goes in
+/// is met at once and one that leaves is not; coming down onto the other from above is met at once with an upward
+/// normal and a slide to keep (`storesSlide`). Two axes on top of each other, walking, are not met.
+/// @coney-only Coney's humans are in no physics world: their upright capsules go through physics::sweepCapsuleCapsule
+/// (0x00343cd8)
 [[nodiscard]] std::optional<CapsuleContact> sweepCapsules(const UprightCapsule& mover, anim::Vec3 move,
                                                           const UprightCapsule& other);
 

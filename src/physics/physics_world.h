@@ -185,11 +185,11 @@ class SweepTest {
     /// An entry that reads the other body's type mask.
     template <typename F>
         requires std::is_invocable_r_v<bool, F&, Contact&, const Shape&, const Shape&, anim::Vec3, std::uint32_t>
-    SweepTest(F f) : m_test(std::move(f)) {} // NOLINT(google-explicit-constructor): set like a std::function
+    SweepTest(F f) : m_test(std::move(f)) {}
     /// An entry that does not read it.
     template <typename F>
         requires std::is_invocable_r_v<bool, F&, Contact&, const Shape&, const Shape&, anim::Vec3>
-    SweepTest(F f) // NOLINT(google-explicit-constructor): set like a std::function
+    SweepTest(F f)
         : m_test([test = std::move(f)](Contact& contact, const Shape& own, const Shape& other, anim::Vec3 move,
                                        std::uint32_t /*otherTypeMask*/) mutable {
               return test(contact, own, other, move);
