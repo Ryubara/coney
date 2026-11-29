@@ -1,0 +1,40 @@
+version = 1
+id = "r-20261128-spot-level99-start"
+date = "2026-11-28"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "44d048dba8739079ee8b9c209b48b541346c2456427dad7c77f2df273c530d6f"
+
+[who]
+agent = "aca4ce18feea8516c"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "From street-end-run with call-brains, the load-checkpoint recipe reloaded level99 at checkpoint 2 and the intro scene played out with no input. A breakpoint at Brain_SpotPlayers 0x0028ac80 caught the first spot test after the reload (a0 = Ash's brain) and the game time was read; a breakpoint at 0x0028fb90 (its return in Brain_MaybeSpotPlayers) then read Ash's brain +0x14e and +0x150 and his gang's +0xd1 and +0xd2; Vermin's brain +0x20 (think handler), +0x38 (thinks) and +0x158 read. Player 1 stood at the start (47.4, 47.4), behind Ash (66.2, 52.7, heading -125)."
+
+[values]
+ash_first_spot_ms = 45715
+ash_sees_player0 = 0
+ash_seen_player0 = 0
+gang_spotted_d1 = 0
+gang_line_armed_d2 = 1
+vermin_thinks = 274
+vermin_last_spot_ms = 0
+
+[addresses]
+spot_entry = 0x0028ac80
+spot_return = 0x0028fb90
+ash_brain = 0x006d56e0
+vermin_brain = 0x006d59d0
+dead_think_stub = 0x004edd40

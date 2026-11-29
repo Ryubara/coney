@@ -342,6 +342,10 @@ class ScriptedBrains final : public script::AiBindingHost, public FlagServices, 
     void setSpeech(std::function<void(double handle, int command, bool interrupt, double target)> hook) {
         m_speech = std::move(hook);
     }
+    /// The game state's enemy-spotting switch through the hook setEnemySpotting() gave; on without one.
+    [[nodiscard]] bool enemySpotting() const override { return !m_enemySpotting || m_enemySpotting(); }
+    /// What enemySpotting() asks: the game state's `CfgSetEnemySpotting` switch; empty for none.
+    void setEnemySpotting(std::function<bool()> switchOn) { m_enemySpotting = std::move(switchOn); }
     /// The gesture test the hook setGestureTest() gave (the game's sound), true without one.
     [[nodiscard]] bool mayGesture(Brain& human) override { return !m_gestureTest || m_gestureTest(human); }
     /// What mayGesture() asks: the game's sound, which holds the gesture slots; empty for none.
@@ -410,6 +414,7 @@ class ScriptedBrains final : public script::AiBindingHost, public FlagServices, 
     std::function<void(double, int, int, float)> m_radarIcon; // setRadarIcon()
     std::function<void(double, int, bool, double)> m_speech;  // setSpeech()
     std::function<bool(const Brain&)> m_gestureTest;          // setGestureTest()
+    std::function<bool()> m_enemySpotting;                    // setEnemySpotting()
     script::ScriptSystem* m_scripts = nullptr;
     const script::MessageHandlers* m_messages = nullptr;
     const world_objects::FlagNet* m_flagNet = nullptr;

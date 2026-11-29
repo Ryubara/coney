@@ -42,6 +42,13 @@ inline constexpr float kScanWarriorCopRange = 10.0F;
 /// civilians (warriorThreat()).
 [[nodiscard]] bool scanSees(const Brain& scanner, const Brain& member);
 
+/// Whether `scanner` may watch `member` (`Human_MaySpectate`, the scan's step 1.2 and the spot test's,
+/// Brain::spotPlayers()): always for a Warrior; for a brain that may not start a fight unless his class role is 10;
+/// else only when he is a pad player or `member` stands less than 1.9 m above him (kScanHeightLimit). **Coney
+/// stand-ins** (#1011): an unknown class role, the investigation count and the vertical sight modifier.
+/// @orig 0x002225d8 Human_MaySpectate (unknown)
+[[nodiscard]] bool maySpectate(const Brain& scanner, const Brain& member);
+
 /// One member of an enemy gang that a scan's step 1 has tested up to his line of sight (scanSees() less its ray).
 struct SightCandidate {
     float distance = 0.0F; ///< From the scanner, metres (Brain::distanceTo()).

@@ -12,6 +12,16 @@
 
 namespace coney::ai {
 
+namespace {
+
+// The tactics whose start makes the gang's next spot its first again: TacticWander (0x16) to TacticHanginOut (0x18)
+// and TacticUseFlag (0x21) (docs/research/ai-gangs.md#tactic-kinds).
+constexpr int kSpotResetFirst = 0x16;
+constexpr int kSpotResetLast = 0x18;
+constexpr int kSpotResetOther = 0x21;
+
+} // namespace
+
 int Tactic::process(Gang& gang) {
     const std::uint64_t now = gang.owner().nowMs();
     // The start, on the first process: the limit made absolute; every AI member's goal base marked over the goals he
@@ -22,8 +32,12 @@ int Tactic::process(Gang& gang) {
         // The alert state from the vtable `+0x3c` flag, always set: a gang tactic (type below 0x12) puts the gang in
         // the fighting state, any other calms it (docs/research/ai-reimpl.md#alert-state).
         gang.setAlertState(alertsGang() ? kGangFighting : kGangCalm);
-        // Stand-in: types 0x16-0x18 and 0x21 also clear gang +0xd1 and arm +0xd2, the flags of the spot line, which
-        // Coney does not build (TacticAttack's spot-line stand-in), so nothing would read them.
+        // The scripted tactics of types 0x16-0x18 and 0x21 make the gang's next spot its first again, with the spot
+        // line armed (+0xd1 cleared, +0xd2 set; Brain::spotPlayers()).
+        if ((m_type >= kSpotResetFirst && m_type <= kSpotResetLast) || m_type == kSpotResetOther) {
+            gang.setSpottedPlayer(false);
+            gang.setSpotLineArmed(true);
+        }
         for (Brain* member : gang.members()) {
             if (member->type() != BrainType::Player) {
                 member->markGoalBase();

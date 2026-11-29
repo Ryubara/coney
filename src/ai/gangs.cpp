@@ -312,7 +312,7 @@ int Gangs::create(int kind, std::string_view name) {
         return -1;
     }
     // The record reset (Gang_Reset 0x00164808), in use, calm, its kind and name. Not kept on the record: the music
-    // track names, the spot-line flag (+0xd2), the bytes +0xd0, +0xd1 and +0xda (their readers not traced), the
+    // track names, the bytes +0xd0 and +0xda (their readers not traced), the
     // wanted timers (the crime reports keep them) and the spawners' reset (their active bytes and the wave counts
     // +0xb00 to +0xb04, Spawners', #645): Coney's stand-in.
     Gang& gang = *free;
@@ -325,6 +325,9 @@ int Gangs::create(int kind, std::string_view name) {
     gang.m_suspended = false;
     gang.m_invincible = false;
     gang.m_alwaysSeen = false;
+    // No spot yet, and the spot line armed (+0xd1 0, +0xd2 1).
+    gang.m_spottedPlayer = false;
+    gang.m_spotLineArmed = true;
     gang.m_slots.fill(nullptr);
     gang.m_members.clear();
     gang.m_tactic.reset();

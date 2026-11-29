@@ -121,6 +121,10 @@ void PlayLevelSimulation::makeCast(const ScriptedCast& cast, const ai::AiConfig&
                                                   {}));
         }
     });
+    // The spot line's switch is read where it is said, so a CfgSetEnemySpotting later in the level counts.
+    if (const bool* spotting = cast.enemySpotting; spotting != nullptr) {
+        cast.scripted->setEnemySpotting([spotting] { return *spotting; });
+    }
     // The AI's gestures (the waiting attackers' taunts) take the game's sound's gesture slots, when there is one.
     cast.scripted->setGestureTest([this](const ai::Brain& brain) {
         if (m_sound == nullptr) {

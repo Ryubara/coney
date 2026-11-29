@@ -143,6 +143,9 @@ struct ScriptedCast {
     const world_objects::ObjectTypes* types = nullptr;
     /// `HuForceEnableReticule`'s flag (GameState::forceReticules): every player's health rings at full alpha.
     const bool* forceReticules = nullptr;
+    /// `CfgSetEnemySpotting`'s switch (CharacterRules::enemySpotting): whether the AI says the spot line on spotting a
+    /// player (ai::ScriptServices::enemySpotting()); null for always on.
+    const bool* enemySpotting = nullptr;
     /// The game's sound, for the humans' speech commands the level says itself (a dealer's lines); null for none.
     script::SoundHost* sound = nullptr;
     /// The world objects' handle counter (script::ScriptSystem::nextObjectHandle()), for the objects the level makes

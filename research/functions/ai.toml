@@ -761,7 +761,7 @@ relation = "not-ported"
 issue = 645
 
 [[function.gaps]]
-what = "the music track names, the spot-line flag `+0xd2` and the bytes `+0xd0`, `+0xd1` and `+0xda` are not on Coney's record, and the wanted timers are the crime reports'"
+what = "the music track names and the bytes `+0xd0` and `+0xda` are not on Coney's record, and the wanted timers are the crime reports'"
 relation = "stand-in"
 question = "gang-records.md#q-unkept-fields"
 
@@ -862,14 +862,15 @@ page = "ai-fights.md#sight"
 level = "confirmed-code"
 coney = "src/ai/perception.h:canSeeHuman"
 status = "compared"
+note = "two ports: `canSeeHuman` is the enemy scan's reading the gaps describe; `canSeeHumanWithin` (the spot test's) takes every argument"
 
 [[function.gaps]]
-what = "no field of view: within range (and the shadow rule) only the line of sight decides; the near distance is not passed"
+what = "canSeeHuman has no field of view: within range (and the shadow rule) only the line of sight decides; the near distance is not passed"
 relation = "not-ported"
 issue = 646
 
 [[function.gaps]]
-what = "the shadow rule is the enemy scan's (the viewer on shadow ground too) and its distance a fixed 2 m, not the caller's"
+what = "canSeeHuman's shadow rule is the enemy scan's (the viewer on shadow ground too) and its distance a fixed 2 m, not the caller's"
 relation = "not-ported"
 issue = 646
 
@@ -1251,6 +1252,26 @@ status = "compared"
 what = "the radar's enemy marks (`HUD_RadarMarkEnemies`)"
 relation = "not-ported"
 issue = 1011
+
+[[function]]
+address = 0x0028ac80
+name = "Brain_SpotPlayers"
+page = "ai-brain-types.md#spotting"
+kind = "helper"
+role = "the spot test: each player in sight noted (`+0x14e + i`, sticky `+0x150 + i`); a newly seen one, past the spectate test and the shadow's rules, is spotted: the gang's first spot says line 22 `spot` and he is sent event 10 about himself"
+level = "confirmed-code"
+coney = "src/ai/brain.h:Brain::spotPlayers"
+status = "compared"
+
+[[function.gaps]]
+what = "a player's slot (human +0x380) is his order among the scene's player brains"
+relation = "stand-in"
+issue = 551
+
+[[function.gaps]]
+what = "the line's volume 1.5 and its cutting are left to the sound (ScriptServices::say takes neither); a brain with no gang says no line"
+relation = "stand-in"
+question = "ai-brain-types.md#q-spotting"
 
 [[function]]
 address = 0x0028b358
@@ -1674,6 +1695,26 @@ issue = 1011
 
 [[function.gaps]]
 what = "the detail level (+0x333) is not read: neither its x4 out of the stance nor its level 0 test"
+relation = "stand-in"
+issue = 1011
+
+[[function]]
+address = 0x0028fae8
+name = "Brain_MaybeSpotPlayers"
+page = "ai-brain-types.md#spotting"
+kind = "helper"
+role = "drops the target while his state holds any of `0x1f80874000`; every 1.5 s (× 4 in the fight stance or at detail level `+0x333` above 0; brain `+0x158`) `Brain_SpotPlayers`"
+level = "confirmed-code"
+coney = "src/ai/brain.h:Brain::maybeSpotPlayers"
+status = "compared"
+
+[[function.gaps]]
+what = "the state mask 0x1f80874000 is read from Coney's states (wounded, cuffed, knocked out, health run out, airborne); 0x4000, 0x800000 and taken away are not modelled"
+relation = "stand-in"
+question = "combat-reactions.md#q-lethal-state"
+
+[[function.gaps]]
+what = "the detail level (+0x333) is not read: its x4 out of the stance never applies"
 relation = "stand-in"
 issue = 1011
 
@@ -5678,7 +5719,7 @@ relation = "stand-in"
 question = "ai-brain-types.md#q-event-senders"
 
 [[function.gaps]]
-what = "spotting players, the radar blip and steps 5 to 9 (trespassing, store flags, tag spots, lock picks and thefts seen)"
+what = "the radar blip and steps 5 to 9 (trespassing, store flags, tag spots, lock picks and thefts seen)"
 relation = "not-ported"
 issue = 1662
 
@@ -5728,7 +5769,7 @@ coney = "src/ai/brain.h:Brain::thinkFightOnSight"
 status = "compared"
 
 [[function.gaps]]
-what = "spotting players, the radar blip, the weapon pick-up, the hat and the tag spot (steps 1, 2, 5, 6 and 7)"
+what = "the radar blip, the weapon pick-up, the hat and the tag spot (steps 2, 5, 6 and 7)"
 relation = "not-ported"
 issue = 1662
 
@@ -5755,7 +5796,7 @@ coney = "src/ai/swap_prompt.h:thinkSwapPrompt"
 status = "compared"
 
 [[function.gaps]]
-what = "spotting players, the pick-ups, the weapon and loot drops, the hats, the pick-up window, timer +0x2dc and getting out of the way (steps 1 to 6, 8 and 9 but the fight push)"
+what = "the pick-ups, the weapon and loot drops, the hats, the pick-up window, timer +0x2dc and getting out of the way (steps 2 to 6, 8 and 9)"
 relation = "not-ported"
 issue = 1662
 
@@ -5788,11 +5829,6 @@ role = "the tactic's start on its first process: the limit made absolute, the al
 level = "confirmed-code"
 coney = "src/ai/tactic.h:Tactic::process"
 status = "compared"
-
-[[function.gaps]]
-what = "types 0x16-0x18 and 0x21 do not clear gang +0xd1 and arm +0xd2: Coney builds no spot line to read them"
-relation = "not-ported"
-issue = 648
 
 [[function]]
 address = 0x003067d8
