@@ -22,7 +22,6 @@
 #include "hud/hud.h"
 #include "hud/mash_meter.h"
 #include "human/human.h"
-#include "human/human_flags.h"
 #include "scripting/object_bindings.h"
 #include "scripting/sound_bindings.h"
 
@@ -234,7 +233,9 @@ void GameplayMode::updateUncuff() {
 }
 
 // Uncuff_MashSuccess: the cuffed human thanks the freer and is released (and brought round when knocked out and
-// revivable), each playing his end.
+// revivable), each playing his end. Not ported (#664, research/functions/crimes.toml): hint 19's count, the 0.01 s
+// blend-outs and held flags 0x2000000 and 0x10000 on the end clips, the push spheres, the stop calls and the records'
+// +0x18.
 // @orig 0x002606e8 Uncuff_MashSuccess (unknown)
 void GameplayMode::uncuffSucceeded(human::Human& freer, ai::Brain& cuffed) {
     m_log(std::format("uncuff: freed human {:.0f}\n", cuffed.handle()));
@@ -243,12 +244,10 @@ void GameplayMode::uncuffSucceeded(human::Human& freer, ai::Brain& cuffed) {
             script::CommandCall{.human = cuffed.handle(), .command = kThankCommand, .interrupt = true}, {}));
     }
     freer.endUncuff(false);
-    human::Human& freed = cuffed.human();
-    m_scripted->humanHost().setArrested(cuffed.handle(), false);
-    if (freed.script().knockedOut && freed.hasFlag(human::flag::kRevivable)) {
-        freed.revive();
-    }
-    freed.endUncuffReact(freer, true);
+    // Freed, and brought round when knocked out and revivable (ai::ScriptedHumans::releaseFromUncuff()); his end
+    // clip 333 below stands him.
+    m_scripted->humanHost().releaseFromUncuff(cuffed.handle());
+    cuffed.human().endUncuffReact(freer, true);
 }
 
 } // namespace coney

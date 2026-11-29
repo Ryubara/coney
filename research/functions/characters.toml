@@ -691,11 +691,6 @@ what = "the move styles popped and the wounded style 0xd pushed are not ported"
 relation = "not-ported"
 issue = 990
 
-[[function.gaps]]
-what = "the brain's knocked-out event is the caller's flush (Brain::flush), not Brain_OnKnockedOut"
-relation = "stand-in"
-issue = 685
-
 [[function]]
 address = 0x0022fc00
 name = "Human_EndWounded"

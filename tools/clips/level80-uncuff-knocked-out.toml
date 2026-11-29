@@ -1,0 +1,11 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level80 checkpoint 2, Vermin knocked out by
+# his health and cuffed through the developer console's `lua`, then uncuffed by player 1 with triangle and the L1/R1
+# mash. For a change to what the uncuff's success does to the freed human (docs/research/crimes.md#uncuffing): whether
+# a knocked-out, revivable human is brought round, with how much health. A build without the `lua` command refuses the
+# lines, so its run shows no cuffed Warrior.
+description = "level80 checkpoint 2: Vermin knocked out by his health, cuffed, then uncuffed by the player"
+level = "level80"
+input = "tools/clips/level80-uncuff-knocked-out.txt"
+checkpoint = 2
+start_frame = 780
+seconds = 10

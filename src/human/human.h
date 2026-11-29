@@ -961,8 +961,9 @@ class Human final : public Holdable {
     /// One aiming frame's outcome: the aim's `heading` (the move function writes his facing) and whether the stick
     /// turned him, which plays 470 `gen_1hand_throw_turn` instead of 469.
     void aimThrow(float heading, bool turning);
-    /// `HuSetWounded`: startWounded() or endWounded() (docs/research/characters-script.md#hu-wounded). The caller
-    /// flushes the brain on a new wound.
+    /// `HuSetWounded`: startWounded() or endWounded() (docs/research/characters-script.md#hu-wounded). The brain's
+    /// part is the caller's (ai::ScriptedStory::setWounded()): on every wound, a second one included, it runs
+    /// Brain::knockOut(false) and sends event 18.
     /// @orig 0x00237628 Human_SetWounded (unknown)
     void setWounded(bool wounded);
     /// `HuSetFullRage`: the rage meter full, held for `holdMs` before it decays.

@@ -203,7 +203,8 @@ void Human::startWounded() {
         health.set(health.maximum() / 4);
         loseBlockHumans();
     }
-    // Wounded: push weight 1e9 (pushWeight()). Coney stand-in: the brain's knocked-out event is the caller's flush.
+    // Wounded: push weight 1e9 (pushWeight()). The brain's part (Brain_OnKnockedOut) is the caller's: Human has no
+    // brain (ai::ScriptedStory::setWounded()).
     m_script.wounded = true;
 }
 

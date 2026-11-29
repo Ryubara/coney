@@ -212,6 +212,8 @@ gets only state `0x20000`, the style and action 0.
 
 ### Uncuffing {#uncuffing}
 
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
 Triangle by a cuffed human's kind-0 record (`ContextAction_Use`, [Triangle](#triangle), step 4) needs two things:
 the cuffed human is not already being freed (`+0x08` `0x10000`), and nothing stands between the two
 (`0x0021c0a8`, a 0.2 m capsule collision test from the freer to him). The record's user (`+0x18`) becomes the
@@ -271,7 +273,8 @@ The script values in force are on [Combat](combat-targets.md#stereo-theft).
     - the **cuffed human says 67** `unarrest_thank`; the hint's shown count rises by one;
     - the freer plays 332 (blend 1/6 s, end hook `0x002605f0`), then his idle;
     - the cuffed human gets `Human_Unarrest`, then a heal when he is knocked out (`Human_IsKnockedOut`, state
-      `0x40000`) and has human flag `0x4`;
+      `0x40000`) and has human flag `0x4`: `Human_Heal(h, 0)` (`0x0022eb40`), half the maximum added (capped), whose
+      `Human_WakeUp(h, 0)` (`0x00230598`) enables his brain there and then (`Brain_EnableAndResume`);
     - the cuffed human plays 333 paired (end hook `0x00260670`), then his idle.
 
   `0x00280fd8(freer, 3000)` sets the per-player record's `+0x4d` and `+0x50` = now + 3 s (their reader is not
@@ -292,8 +295,9 @@ is hidden (action `0x15`).
 
 #### The freer's place {#uncuff-pose}
 
-Only the freer moves; the cuffed human stays where he was cuffed, facing the way he faced. Confirmed (code) at
-`0x00260ca8` and `0x002761c8`, and confirmed (runtime) below.
+Only the freer moves; the cuffed human stays where he was cuffed, facing the way he faced. Confirmed (code) at the
+cited addresses, and in the reads below confirmed (runtime), run r-20261031-l80-uncuff-snow-exact, and confirmed
+(runtime), run r-20261031-l80-uncuff-cowboy-exact.
 
 - **The steer.** `Uncuff_Start` calls `Attack_SteerToTarget(0.1, freer, cuffed, 325)` (`0x002761c8`), the attacks'
   plain steer (the one without the lead, [the two steers](combat-targets.md#two-steers)). It takes the time as the
@@ -309,9 +313,10 @@ Only the freer moves; the cuffed human stays where he was cuffed, facing the way
 - **The cuffed human.** 326 and 330, paired to the freer's clips, neither move nor turn him; only the freed human's
   333 at the end moves him a few centimetres.
 
-Confirmed (runtime), PCSX2 2.9.129 (the PCSX2-MCP fork), `level80` checkpoint 2 with Snow and Cowboy cuffed, the
-transform table read every update (`0x00714b00`, [the `uncuff` recipe](../guides/pcsx2-recipes.md#uncuff) and a pad
-press of triangle give the same numbers):
+Confirmed (runtime), run r-20261031-l80-uncuff-snow-exact, and confirmed (runtime), run
+r-20261031-l80-uncuff-cowboy-exact: PCSX2 2.9.129 (the PCSX2-MCP fork), `level80` checkpoint 2 with Snow and Cowboy
+cuffed, the transform table read every update (`0x00714b00`, [the `uncuff` recipe](../guides/pcsx2-recipes.md#uncuff)
+and a pad press of triangle give the same numbers):
 
 | Start (player 1, Cleon) | Cuffed human | After the steer (3 updates) | When 325 ends |
 | --- | --- | --- | --- |
@@ -1317,8 +1322,9 @@ freer with the attacks' plain steer for 325 (`human::Fighter::steerUncuff()`: 0.
 club, an overhead one), and is linked with the cuffed human until the outcome (their walks pass through each other and
 his push weight is 1e9, `Human::linkedWith()`, `Human::pushWeight()`); it then runs the mash ([above](#uncuffing),
 `combat::ButtonMash`) with his class's byte `+0x08` (`script::warriorMashByte()`, `combat::mashFactor()`); the cuffed
-human plays 326 paired after a 0.01 s blend, then 330, and is not moved. Success: he says 67 and is released (and
-revived when knocked out and revivable), the freer plays 332 and he 333; failure (a quit command, the decay below 0, the
+human plays 326 paired after a 0.01 s blend, then 330, and is not moved. Success: he says 67 and is released (and,
+knocked out and revivable, healed by half with his brain woken at once: `ai::ScriptedHumans::releaseFromUncuff()`),
+the freer plays 332 and he 333; failure (a quit command, the decay below 0, the
 cuffed human gone or released some other way): 332 and back to 320. A body something else takes before the outcome (a
 hit) plays 331. Player 1's [mash meter](hud-functions-parts.md#mash-meter-layout) (`hud::MashMeter`) shows from the
 press to the outcome, filled by the meter over its target, and hides the prompt, the hint box and the scroll-in messages

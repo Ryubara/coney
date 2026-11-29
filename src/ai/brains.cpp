@@ -302,9 +302,10 @@ void Brains::reportDowns() {
             Brain* foe = brain->knockOut();
             deliverEvent(*brain, BrainEvent{.id = kEventDown, .other = foe});
         } else if (!down) {
-            // Health back: up again, unless a script knocked him out (HuSetConscious), which only its wake ends.
+            // Health back: up again, unless a script knocked him out (HuSetConscious), which only its wake ends, or a
+            // wound ended his knock-out and left his brain stopped (Brain::knockOut()).
             brain->setDownReported(false);
-            if (!brain->human().script().knockedOut) {
+            if (!brain->human().script().knockedOut && !brain->stoppedPastKnockOut()) {
                 brain->wakeUp();
             }
         }
