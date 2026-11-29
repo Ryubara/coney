@@ -280,11 +280,23 @@ TEST_CASE("a new reaction goal suspends the top and starts on the next update; e
 
 TEST_CASE("a calm civilian or dealer makes no reaction goal", "[ai][lifecycle]") {
     // Expected: ai/index.md#reaction-goals, confirmed (code)
-    for (const BrainType type : {BrainType::Civilian, BrainType::Dealer}) {
+    // The dealer's hit answer pushes no goal (its flight or fight is #75's), so he stays calm as he is.
+    {
         AiScene scene;
-        Brain& brain = scene.add({40.0F, 41.0F, 0.0F}, 180.0F, type);
-        CHECK_FALSE(stunAndWatch(scene, brain, 30));
+        Brain& dealer = scene.add({40.0F, 41.0F, 0.0F}, 180.0F, BrainType::Dealer);
+        CHECK_FALSE(stunAndWatch(scene, dealer, 30));
     }
+    // A civilian stays calm only when he may not react to the strike: with his gang under a tactic and a goal on his
+    // stack, CivilianBrain_CanReactToCrime 0x002ff198 answers 0, so his handler pushes no flee goal.
+    // Expected: ai-brain-types.md#think-civilian, confirmed (code)
+    AiScene scene;
+    const int gang = scene.brains.gangs().create(1, "Civilians");
+    Brain& civilian = scene.add({40.0F, 41.0F, 0.0F}, 180.0F, BrainType::Civilian);
+    scene.brains.gangs().addMember(gang, civilian);
+    scene.brains.gangs().setTactic(gang, std::make_unique<EndWatchingTactic>());
+    scene.run(1);
+    REQUIRE(civilian.pushGoal(std::make_unique<coney::ai::IdleGoal>()));
+    CHECK_FALSE(stunAndWatch(scene, civilian, 30));
 }
 
 TEST_CASE("a civilian free to react who is stunned by the player gets the reaction goal", "[ai][lifecycle]") {
