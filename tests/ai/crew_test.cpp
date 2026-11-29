@@ -19,6 +19,7 @@
 #include "ai/goal.h"
 #include "ai/move_action.h"
 #include "ai/move_to_human_action.h"
+#include "ai/reaction_goals.h"
 #include "ai/route_planner.h"
 #include "ai/taunt_action.h"
 #include "ai/turn_action.h"
@@ -211,6 +212,47 @@ TEST_CASE("a fighting follower beyond the far range of its attacker turns to him
         moved = moved || dynamic_cast<const coney::ai::MoveToHumanAction*>(follower.frontAction()) != nullptr;
         turned = turned || dynamic_cast<const coney::ai::TurnAction*>(follower.frontAction()) != nullptr;
     }
+    CHECK(turned);
+    CHECK_FALSE(moved);
+}
+
+TEST_CASE("a fighting follower takes the near range for a busy attacker who still stands: between the two ranges "
+          "it only turns to him",
+          "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002deb20-0x002deb64: the range is the far melee
+    // range (+0x140), the near one (+0x13c) when HumanRecord_AreActionsBlocked or Human_IsBusy of the target answers
+    // 1; at or beyond the range the turn alone (0x002deb74)
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 1, 3.0F, members);
+    follow(scene, gang);
+    scene.run(2);
+    Brain& follower = *members[0];
+
+    // An attacker 4 m off: within the far range (5 m), beyond the near one (3 m). Still standing either way.
+    Brain& attacker = scene.add({47.0F, 40.0F, 0.0F}, 0.0F);
+    // Just hit: his hit timer (record +0x108) runs. (The test's other half, his actions blocked, is not set up here: a
+    // man down, cuffed or wounded goes for nobody, so he takes no attack slot and the follower has no fight mode.)
+    attacker.human().fighter().readBusyUntilAs(std::uint64_t{1} << 40U);
+    REQUIRE(coney::ai::humanBusy(attacker.human()));
+    REQUIRE(attacker.human().state() == coney::human::TargetState::Standing);
+    attacker.addEnemy(follower);
+    attacker.setTarget(&follower);
+    REQUIRE(follower.meleeNear() < follower.distanceTo(attacker));
+    REQUIRE(follower.distanceTo(attacker) < follower.meleeFar());
+    // While he stays between the two ranges.
+    bool moved = false;
+    bool turned = false;
+    for (int k = 0; k < 30; ++k) {
+        const float distance = follower.distanceTo(attacker);
+        if (distance <= follower.meleeNear() || distance >= follower.meleeFar()) {
+            break;
+        }
+        scene.run(1);
+        moved = moved || dynamic_cast<const coney::ai::MoveToHumanAction*>(follower.frontAction()) != nullptr;
+        turned = turned || dynamic_cast<const coney::ai::TurnAction*>(follower.frontAction()) != nullptr;
+    }
+    CHECK(follower.target() == &attacker);
     CHECK(turned);
     CHECK_FALSE(moved);
 }
