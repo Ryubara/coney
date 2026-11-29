@@ -13,6 +13,7 @@
 #include "combat/commands.h"
 #include "combat/meters.h"
 #include "combat/stick.h"
+#include "core/bsd_qsort.h"
 
 // Grabbing and tackling: when circle may start one, how far it searches for a target, and what the buttons and the
 // stick do while the player holds someone: strikes, the power strike, throws by stick direction, the mugging and the
@@ -48,18 +49,27 @@ struct TargetCandidate {
 /// "No target found".
 inline constexpr std::size_t kNoTarget = std::numeric_limits<std::size_t>::max();
 
-/// Whether a candidate `distance` metres away takes the place of the one a nearest-wins search keeps (`kept` metres
-/// away, and `any` true), or is the first found (`any` false, `kept` then the search's range): within the range for the
-/// first, strictly nearer after it. Of equal distances the first in list order stays, as the original's sort leaves it:
-/// a BSD `qsort` that below 7 entries moves an entry back only past a greater key
+/// How many candidates a target search lists: each of the original's searches passes 32 (`0x20`) to its list function
+/// (`Humans_FindInRange` 0x00227598, `ObjectList_FindInRange` 0x0039ab20, `GlassTaskManager_ListInRange` 0x0038fc70),
+/// which stops filing when the list is full, so a candidate past the 32nd is never seen. Coney keeps it in crowds past
+/// the original's 60 humans too: gameplay inside the range depends on it, as more than 32 of 60 may pass a search
 /// (docs/research/combat-targets.md#searches-coney).
-/// **Coney stand-in** for its lists of 7 or more, which that `qsort` partitions unstably: left for #1742, which sorts
-/// the searches' lists with the port of that sort (coney::sortByKeyAscending(), docs/research/ai-code.md#library-sort).
-/// @orig 0x003868d0 SortByKeyAscending (unknown)
-[[nodiscard]] bool replacesKept(float distance, float kept, bool any);
+inline constexpr std::size_t kTargetListMax = 32;
 
-/// The index of the nearest available candidate within `range` of `from`, or kNoTarget; of equal distances the earlier
-/// (replacesKept()), as Player_FindCounterTarget's sort leaves it. **Coney choice**: the nearest by straight-line
+/// A target search's list: the candidates its filter takes, in its walk's order, at most kTargetListMax, keyed by
+/// targetKey(); the search takes the first that coney::sortByKeyAscending() leaves (TargetList::first()), so of equal
+/// keys the earliest below 7 entries and, from 7, the one the original's partition puts first.
+template <typename T> using TargetList = KeyedList<T, kTargetListMax>;
+
+/// The key a target search files a candidate at `at` under, searching from `from`: the squared distance across the
+/// ground, as the original's list functions key by the squared distance (in 3D there: across the ground is the stand-in
+/// of #1396, docs/research/combat-targets.md#searches-coney).
+/// @coney-only a maths helper for the searches' keys
+[[nodiscard]] float targetKey(const anim::Vec3& from, const anim::Vec3& at);
+
+/// The index of the nearest available candidate within `range` of `from`, or kNoTarget: the available ones within
+/// range filed in a TargetList by their squared distance, and the sort's first taken, as Player_FindCounterTarget's
+/// list and sort leave it. **Coney choice**: the nearest by straight-line
 /// distance in one pass, with no facing cone; the original's `0x0027ac30` runs three filtered passes (the enemy filter,
 /// then a standing enemy, then any angle when the searcher has no target, docs/research/combat-targets.md#targets),
 /// which this leaves out.
@@ -78,9 +88,10 @@ inline constexpr float kStrongGrappleHeight = 2.0F;
 inline constexpr float kGrabbableHeight = 0.25F;
 
 /// The index of the nearest available candidate within `range` of `from` in plan, within `halfAngle` of the direction
-/// `aim` and `maxHeight` above or below, or kNoTarget; of equal distances the earlier (replacesKept()). It ports the
-/// snap's search step (Player_FindSnapTarget's list within its range through the enemy filter, sorted, the first
-/// taken), and the strong grapple's search (`0x0027a4b0`, docs/research/combat-grabs.md#strong-grapple) uses it too.
+/// `aim` and `maxHeight` above or below, or kNoTarget: those filed in a TargetList by their squared plan distance, and
+/// the sort's first taken. It ports the snap's search step (Player_FindSnapTarget's list within its range through the
+/// enemy filter, sorted, the first taken), and the strong grapple's search (`0x0027a4b0`,
+/// docs/research/combat-grabs.md#strong-grapple) uses it too.
 /// **Coney choice**: nearest in plan distance.
 /// @orig 0x0027aa38 Player_FindSnapTarget (unknown)
 [[nodiscard]] std::size_t nearestInCone(const anim::Vec3& from, const anim::Vec3& aim,

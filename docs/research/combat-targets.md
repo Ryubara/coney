@@ -1108,22 +1108,31 @@ two candidates at the same distance the earlier in the list stays first and is t
 and confirmed (runtime), run r-20261128-sort-equal-keys (three entries keyed 2, 1, 1 came back with the two equal keys
 in their order, whichever came first). From 7 entries it partitions around a median and is not stable, so which of
 equals comes first depends on the rest of the list: inferred from the same code, and confirmed (runtime) in the same
-run, where of eight entries with seven equal keys the last of them came first. Coney's nearest-wins loops keep the first
-of equals the same way (`combat::replacesKept()`, `repo:src/combat/grab.h`: the first candidate within the range, then
-only a strictly nearer one), in every search above, the strong grapple's and the circle's grab search, and in Coney's
-own stand-ins for searches it has not ported: the tandem's (`Fighter::tandemTarget()`, standing in for the pick and grab
-searches, which sort so) and the forward check `Fighter::inFront()`. The grid visits the candidates in the same order,
-so a tie falls to the earlier slot as in the original. For lists of 7 or more Coney keeps the earlier too, a marked
-stand-in left for #1742, which sorts the searches' lists with the port of the sort itself (`coney::sortByKeyAscending`,
-[The library sort](ai-code.md#library-sort); the enemy scan already sorts with it) ([Ties in long
-lists](#open-questions)). Tests: the tie cases of `repo:tests/human/target_passes_test.cpp`,
-`repo:tests/combat/grab_test.cpp`, `repo:tests/human/human_tandem_test.cpp` and, through the characters' step with the
-grid, `repo:tests/human/humans_test.cpp`.
+run, where of eight entries with seven equal keys the last of them came first.
+
+**The list each search sorts** (issue #1742). Each of those searches hands its list function a list of 32 entries
+(`0x20`), and the list functions (`Humans_FindInRange` `0x00227598`, `ObjectList_FindInRange` `0x0039ab20`,
+`GlassTaskManager_ListInRange` `0x0038fc70`) file each candidate that passes the range, the minimum and the filter, in
+their walk's order, keyed by its squared distance, and return as soon as the list is full, so a candidate past the 32nd
+is never listed, however near; the search then sorts the list and takes its first entry: confirmed (code) at those
+addresses. So the filter's tests (the cone, the height, the state) decide what is in the list, and the list's length
+decides how the sort orders equal keys. Coney does the same (`coney::KeyedList`, `repo:src/core/bsd_qsort.h`, with
+`combat::kTargetListMax`, `repo:src/combat/grab.h`): every search above, the strong grapple's and the circle's grab
+search, and Coney's own stand-ins for searches it has not ported (the tandem's, `Fighter::tandemTarget()`, standing in
+for the pick and grab searches, which sort so, and the forward check `Fighter::inFront()`) file the candidates their
+filters take, in the grid's slot order, keyed by the squared distance across the ground (the ground measure is the
+stand-in of #1396), up to 32, and take the first of `coney::sortByKeyAscending()` ([The library
+sort](ai-code.md#library-sort)). Below 7 a tie falls to the earlier slot; from 7 to the entry the original's partition
+puts first; and in a crowd only the first 32 the search takes are ever candidates. Coney keeps the 32, crowds past the
+original's 60 humans included, because gameplay inside the range depends on it (of 60 humans more than 32 may pass a
+search, and the cap then decides the pick) and no crowd rule past 60 is written for it
+([The original's fixed limits](../guides/conventions.md#original-limits)). Tests: the tie cases of
+`repo:tests/human/target_passes_test.cpp`, `repo:tests/combat/grab_test.cpp` (both with seven, eight and 33
+candidates), `repo:tests/core/bsd_qsort_test.cpp`, `repo:tests/human/human_tandem_test.cpp` and, through the
+characters' step with the grid, `repo:tests/human/humans_test.cpp`.
 
 Where Coney still differs (stand-ins, each marked at the code):
 
-- Of equal distances in a list of 7 or more Coney keeps the earlier, where the original's `qsort` may put a later one
-  first ([Ties in long lists](#open-questions)).
 - An object is the target only from square's pick until its object attack lands (`Fighter`'s object target), not as
   human `+0xc8` (`Human_SetTargetObject`), so the pick's first step and the kept rule meet an object only in that time
   ([The object as the target](#open-questions)).
@@ -1195,13 +1204,6 @@ target's own turn is not dropped there, a `Combatant` offering none.
   keep its object target past the hit and run the pick's first step and kept rule on it ([The target
   searches](#searches-coney)). Found by reading who writes `+0xc8` with an object, and by watching it in PCSX2 across
   two squares at a cabinet.
-- **Ties in long lists**{#q-tie-long-lists}: porting the original's sort itself (`Libc_QsortBsd` `0x00433fd8`), run
-  on the same list the original builds (its order and its 32-entry cap), so that of equal distances in a list of 7 or
-  more the one it puts first is taken: from 7 entries its partition may put a later equal first (confirmed (runtime),
-  run r-20261128-sort-equal-keys; [Equal distances](#searches-coney)), where Coney keeps the earlier. A tie in such a
-  crowd needs two of seven or more candidates at one distance. The sort is ported (`repo:src/core/bsd_qsort.h`,
-  [The library sort](ai-code.md#library-sort)) and the enemy scan uses it; what is left is building the searches'
-  lists in the original's order and taking the sort's first.
 - **L1's action delay**{#q-l1-delay}: who sets the per-player action delay (player state `+0x4d` / `+0x50`, read by
   `PlayerRec_GetActionDelayLeft`) that refuses L1 held ([The fight stance](#fight-stance)).
 

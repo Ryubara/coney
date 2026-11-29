@@ -2954,16 +2954,10 @@ status = "compared"
 address = 0x003868d0
 name = "SortByKeyAscending"
 page = "combat-targets.md#searches-coney"
-role = "Sorts a list of item and key pairs by the key, smallest first, with the library's BSD `qsort`: the target searches' and the enemy scan's nearest-first order, the earlier of equal keys first below 7 entries."
+role = "Sorts a list of item and key pairs by the key, smallest first, with the library's BSD `qsort`: the target searches' and the enemy scan's nearest-first order, the earlier of equal keys first below 7 entries and the partition's order from 7."
 level = "confirmed-code"
 coney = "src/core/bsd_qsort.h:sortByKeyAscending"
 status = "compared"
-
-[[function.gaps]]
-what = "the target searches' nearest-wins loops (combat::replacesKept()) keep the earlier of equal distances in lists of 7 or more too, where the qsort's partition may put a later one first"
-relation = "stand-in"
-issue = 1742
-question = "combat-targets.md#q-tie-long-lists"
 
 [[function]]
 address = 0x00386950

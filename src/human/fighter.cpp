@@ -145,8 +145,8 @@ float Fighter::reachOf(int animId) const {
 }
 
 Combatant* Fighter::inFront(const FighterInput& input, float range, bool grounded, float offset) const {
-    Combatant* best = nullptr;
-    float bestDistance = range;
+    // Those in reach and ahead filed in a search's list, and the sort's first taken, as the searches pick.
+    combat::TargetList<Combatant*> listed;
     const anim::Vec3 ahead = facing(input.heading + offset);
     for (Combatant* target : targetsWithin(input, range)) {
         const bool fightable =
@@ -155,14 +155,12 @@ Combatant* Fighter::inFront(const FighterInput& input, float range, bool grounde
             continue;
         }
         const anim::Vec3 to = anim::subtract(target->position(), input.position);
-        const float distance = std::hypot(to.x, to.y);
-        if (combat::replacesKept(distance, bestDistance, best != nullptr) &&
-            (to.x * ahead.x) + (to.y * ahead.y) >= 0.0F) {
-            best = target;
-            bestDistance = distance;
+        if (std::hypot(to.x, to.y) <= range && (to.x * ahead.x) + (to.y * ahead.y) >= 0.0F &&
+            !listed.add(target, combat::targetKey(input.position, target->position()))) {
+            break;
         }
     }
-    return best;
+    return listed.first(nullptr);
 }
 
 namespace {
@@ -182,29 +180,29 @@ bool fightable(const Combatant& target, const anim::Vec3& from, bool down = fals
 }
 
 // The nearest fightable target of `input` within `reach` and, when `cone` is above 0, within `cone` degrees of the
-// heading `along`, a downed one too with `down`, across the ground (**Coney stand-in**, #1396); null for none.
+// heading `along`, a downed one too with `down`, across the ground (**Coney stand-in**, #1396); null for none. Those
+// the filter takes are filed in the search's list, up to 32, and the sort's first is taken.
 // @orig 0x0027a6c0 Player_PickTarget (unknown)
 // @orig 0x0027a4b0 Player_FindAttackTarget (unknown)
 Combatant* nearestFightable(const FighterInput& input, float along, float reach, float cone, bool down = false) {
-    Combatant* best = nullptr;
-    float bestDistance = reach;
+    combat::TargetList<Combatant*> listed;
     for (Combatant* target : targetsWithin(input, reach)) {
         if (!fightable(*target, input.position, down)) {
             continue;
         }
         const anim::Vec3 to = anim::subtract(target->position(), input.position);
-        const float distance = std::hypot(to.x, to.y);
         const float off = std::fabs(wrapAngle(headingOf(to) - along));
-        if (combat::replacesKept(distance, bestDistance, best != nullptr) && (cone <= 0.0F || off <= cone * kDegrees)) {
-            best = target;
-            bestDistance = distance;
+        if (std::hypot(to.x, to.y) <= reach && (cone <= 0.0F || off <= cone * kDegrees) &&
+            !listed.add(target, combat::targetKey(input.position, target->position()))) {
+            break;
         }
     }
-    return best;
+    return listed.first(nullptr);
 }
 
 // The nearest of `input.objects` of `kind` between `nearest` and `reach` metres that `accepts` takes, or null: one
-// object list's search with its filter, then the sort by distance. The lists skip what lies nearer than record `+0xd8`
+// object list's search with its filter, up to 32 filed, then the sort by distance and its first. The lists skip what
+// lies nearer than record `+0xd8`
 // (`nearest`: 0 for the pick and the attack search, the attack's reach for the charge's and the dive's).
 // @orig 0x0027a6c0 Player_PickTarget (unknown)
 // @orig 0x0027a4b0 Player_FindAttackTarget (unknown)
@@ -212,8 +210,7 @@ Combatant* nearestFightable(const FighterInput& input, float along, float reach,
 template <typename Accepts>
 const ObjectTarget* nearestObject(const FighterInput& input, ObjectKind kind, float nearest, float reach,
                                   const Accepts& accepts) {
-    const ObjectTarget* best = nullptr;
-    float bestDistance = reach;
+    combat::TargetList<const ObjectTarget*> listed;
     for (const ObjectTarget& object : input.objects) {
         if (object.kind != kind || !accepts(object)) {
             continue;
@@ -222,12 +219,12 @@ const ObjectTarget* nearestObject(const FighterInput& input, ObjectKind kind, fl
         // object-distance-3d), until the object attack's approach is built (combat-targets.md#searches-coney).
         const anim::Vec3 to = anim::subtract(object.point, input.position);
         const float distance = std::hypot(to.x, to.y);
-        if (distance >= nearest && combat::replacesKept(distance, bestDistance, best != nullptr)) {
-            best = &object;
-            bestDistance = distance;
+        if (distance >= nearest && distance <= reach &&
+            !listed.add(&object, combat::targetKey(input.position, object.point))) {
+            break;
         }
     }
-    return best;
+    return listed.first(nullptr);
 }
 
 // The current human target a search keeps when nothing is found: among the targets (**Coney stand-in** for a handle
@@ -401,9 +398,8 @@ TargetPick Fighter::attackSearch(const FighterInput& input, float far, float alo
 
 TargetPick Fighter::reachSearch(const FighterInput& input, float nearest, float far) {
     const float along = aimHeading(input, 0.0F);
-    // The standing enemies between the reach and the far range inside 54°, nearest first.
-    Combatant* found = nullptr;
-    float bestDistance = far;
+    // The standing enemies between the reach and the far range inside 54°, up to 32 filed, the sort's first taken.
+    combat::TargetList<Combatant*> listed;
     for (Combatant* target : targetsWithin(input, far)) {
         if (!fightable(*target, input.position)) {
             continue;
@@ -411,13 +407,12 @@ TargetPick Fighter::reachSearch(const FighterInput& input, float nearest, float 
         const anim::Vec3 to = anim::subtract(target->position(), input.position);
         const float distance = std::hypot(to.x, to.y); // **Coney stand-in** (#1396): the original's list is in 3D
         const float off = std::fabs(wrapAngle(headingOf(to) - along));
-        if (distance >= nearest && combat::replacesKept(distance, bestDistance, found != nullptr) &&
-            off <= kPickConeDegrees * kDegrees) {
-            found = target;
-            bestDistance = distance;
+        if (distance >= nearest && distance <= far && off <= kPickConeDegrees * kDegrees &&
+            !listed.add(target, combat::targetKey(input.position, target->position()))) {
+            break;
         }
     }
-    if (found != nullptr) {
+    if (Combatant* found = listed.first(nullptr); found != nullptr) {
         return TargetPick{.human = found};
     }
     // Then the world objects, then the panes, in the same band and cone.
@@ -448,10 +443,10 @@ TargetPick Fighter::pickThrowTarget(const FighterInput& input, float nearest, fl
                                     std::uint32_t heldFlags, const Combatant* current,
                                     const ObjectTarget* currentObject) {
     const float along = aimHeading(input, 0.0F);
-    // The standing enemies between `nearest` and `reach` inside `cone` degrees and `height` metres up or down.
+    // The standing enemies between `nearest` and `reach` inside `cone` degrees and `height` metres up or down, up to
+    // 32 filed, and the sort's first.
     const auto nearestEnemy = [&input, along, nearest](float reach, float cone, float height) {
-        Combatant* found = nullptr;
-        float bestDistance = reach;
+        combat::TargetList<Combatant*> listed;
         for (Combatant* target : targetsWithin(input, reach)) {
             if (target->state() != TargetState::Standing || target->health().depleted() || !target->targetable() ||
                 std::fabs(target->position().z - input.position.z) > height) {
@@ -461,13 +456,12 @@ TargetPick Fighter::pickThrowTarget(const FighterInput& input, float nearest, fl
             const anim::Vec3 to = anim::subtract(target->position(), input.position);
             const float distance = std::hypot(to.x, to.y);
             const float off = std::fabs(wrapAngle(headingOf(to) - along));
-            if (distance >= nearest && combat::replacesKept(distance, bestDistance, found != nullptr) &&
-                off <= cone * kDegrees) {
-                found = target;
-                bestDistance = distance;
+            if (distance >= nearest && distance <= reach && off <= cone * kDegrees &&
+                !listed.add(target, combat::targetKey(input.position, target->position()))) {
+                break;
             }
         }
-        return found;
+        return listed.first(nullptr);
     };
     // 1. Within the range inside the narrow cone, then within three quarters of it inside the wider one and higher.
     Combatant* found = nearestEnemy(range, kThrowConeDegrees, kPickHeight);
@@ -974,7 +968,7 @@ combat::CombatInput Fighter::combatInput(const FighterInput& input, const HumanA
                 target->position(), target->holdable() != nullptr && target->state() == TargetState::Standing &&
                                         !target->health().depleted() && !lyingToMount(*target)});
         }
-        // Of equal distances the earlier slot, as Player_FindCounterTarget's sort (SortByKeyAscending) leaves it.
+        // The first of the sorted list, as Player_FindCounterTarget's list and sort (SortByKeyAscending) leave it.
         std::size_t found = combat::nearestTarget(input.position, candidates, range);
         if (found == combat::kNoTarget) {
             for (std::size_t i = 0; i < candidates.size(); ++i) {
@@ -1729,8 +1723,8 @@ void Fighter::trackTarget(const FighterInput& input) {
 Combatant* Fighter::nearestStanceEnemy(const FighterInput& input, float range) const {
     // **Coney's choice**: the original first sets the search's half-angle (54 degrees, kPickConeDegrees) and stores the
     // aim heading in record +0xd4 / +0xd8 for the searches after it; Coney's searches each work the aim out themselves.
-    Combatant* best = nullptr;
-    float bestDistance = range;
+    // The threats within range filed in the search's list, up to 32, and the sort's first taken.
+    combat::TargetList<Combatant*> listed;
     for (Combatant* target : targetsWithin(input, range)) {
         // The attacks pick from every target; the stance only from the threats (TargetFilter_StanceEnemy refuses a
         // friend, a pad player and a human that is no threat, Human_IsThreatTo). Its down, dead and state 0xe0000
@@ -1739,12 +1733,12 @@ Combatant* Fighter::nearestStanceEnemy(const FighterInput& input, float range) c
             targetCalm(input, target)) {
             continue;
         }
-        const float distance = flatDistance(input.position, target->position());
-        if (combat::replacesKept(distance, bestDistance, best != nullptr)) {
-            best = target;
-            bestDistance = distance;
+        if (flatDistance(input.position, target->position()) <= range &&
+            !listed.add(target, combat::targetKey(input.position, target->position()))) {
+            break;
         }
     }
+    Combatant* best = listed.first(nullptr);
     // **Coney stand-in**: the original keeps the nearest only when the line to him is clear (`Human_IsClearToTarget`
     // `0x0021c240`, a capsule cast), and returns the target held when it is not; Coney makes no clear-line test, so
     // the nearest is always taken (docs/research/combat-targets.md#open-questions).
