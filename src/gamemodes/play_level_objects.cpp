@@ -1265,7 +1265,8 @@ void PlayLevelSimulation::heldBreak(human::Human& human, double held, const worl
     // Then message 1 with the contact's normal and point, kind -1. Its class breaks it where the drop left it (its
     // record's pose, pulled in towards him): MeleeWeapon_Break reads the object's place when the message arrives, after
     // Human_DropHeld. Its body goes and it stays where it broke (velocity and spin 0), so it leaves the fall the drop
-    // began. Coney stand-ins: the holder's strike contacts are not cleared and a kind 8 object's blast is not built.
+    // began. Coney stand-ins: the message's strength (100) is not passed (MeleeWeapon_Break does not read it); the
+    // holder's strike contacts are not cleared and a kind 8 object's blast is not built.
     m_looseObjects.remove(held);
     const world_objects::WorldPose pose =
         record != nullptr
