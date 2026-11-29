@@ -1080,6 +1080,14 @@ class Human final : public Holdable {
     /// @orig 0x00257f38 Human_DropHeld (unknown)
     /// @orig 0x002586d8 Human_ReleaseThrow (unknown)
     void letGoOfHeld(bool thrown);
+    /// The human's message 7, his held object broken in his hand (sent by a melee weapon's break to the holder it still
+    /// names, world_objects::meleeWeaponBreak()): the hand is emptied (the script's held object and its name), the top
+    /// move style is popped when it is 1-5, whatever the held set was, and the anim state is chosen again (state
+    /// `0x20000000`, HumanAnimator::heldBrokenStyle()); he holds nothing, so his anim set is 0. **Coney stand-in**: the
+    /// hidden loop sound (`Player_UpdateHiddenLoopSound`) is not updated, as no drop updates it yet. Research:
+    /// docs/research/objects.md#held-broken
+    /// @orig 0x00245920 Human_HandleMessage (Human.cpp)
+    void heldBroken();
     /// Starts the stereo theft at the stereo at `point`: the human turns to it at once and the mini-game runs (mode 3)
     /// with `stageTurns` turns of the stick a stage (combat::stereoStageTurns()). **Coney stand-in**: the turn is made
     /// at once and he stays put, where the original's Human_AlignToObject turns and moves him over 0.1 s.

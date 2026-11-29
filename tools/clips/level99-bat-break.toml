@@ -1,0 +1,13 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level99's sparring fight with a dyn_bat in
+# player 1's hand, square swung every 12 frames (the set-up and the bat through the developer console's `lua`, as the
+# disc test tests/platform/disc_held_break_test.cpp plays it). In the original a held bat wears one of its 6 hits on
+# each hit on a human and breaks in the hand on the sixth (docs/research/objects.md#held-break); at AI seed 4, movies
+# skipped as the pair plays it, the sixth lands about frame 2307, so the clip ends shortly after. For a change to a
+# held weapon's wear or break.
+description = "level99 sparring: a dyn_bat in player 1's hand wears out and breaks on its sixth hit"
+level = "level99"
+input = "tools/clips/level99-bat-break.txt"
+checkpoint = 1
+ai_seed = 4
+start_frame = 2140
+seconds = 8

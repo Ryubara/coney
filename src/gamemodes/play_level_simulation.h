@@ -37,6 +37,7 @@
 #include "fileio/wad.h"
 #include "gamemodes/game_mode.h"
 #include "gamemodes/gameplay_mode.h"
+#include "gamemodes/landed_hits.h"
 #include "gamemodes/level_pickups.h"
 #include "graphics/throw_arc.h"
 #include "hud/hud.h"
@@ -512,6 +513,27 @@ class PlayLevelSimulation : public GameMode, public ScriptedPlayer {
     // breaks (flyingBreak()), and each contact with a human deals its hit (flyingHitHuman()).
     // @coney-only the play mode's glue around world_objects::LooseObjects::step()
     void stepLooseObjects();
+    // The held objects worn by their holders' hits (docs/research/objects.md#held-break): for player 1 and each AI
+    // human, each hit he landed since the last step with an object in hand is its contact with a human
+    // (world_objects::contactWear(), then world_objects::takeHit()); its counters stay with it, and the hit that wears
+    // one to 0 breaks it in the hand (heldBreak()). **Coney stand-in**: a landed hit stands for the held object's body
+    // touching the victim, which Coney does not sweep.
+    // @coney-only the play mode's glue around OverheadWeapon_ContactDamage's wear of a held object
+    void stepHeldWear();
+    // `human`'s held object `held` of `type` worn out in his hand (WorldObject_Break with him as holder): dropped first
+    // (dropHeld(), so his style, hand and anim set follow and it names no holder), then sent message 1 at the hand
+    // along the way back from his facing: a melee weapon breaks (meleeBreak()), a `thrown_weapon` makes its effects, an
+    // `overhead_weapon` or cash register breaks as in flight (world_objects::Props::breakFlying()); any other class
+    // lies where it broke, worn out.
+    // @orig 0x00393e20 WorldObject_Break (unknown)
+    void heldBreak(human::Human& human, double held, const world_objects::ObjectType& type);
+    // A melee weapon's message 1 to `handle` of `type` at `pose`, along `direction` at `point`, naming `holder`
+    // (kNoObject for none): world_objects::meleeWeaponBreak(), its pieces made through the objects' services, the
+    // record hidden, an ObjectBreak game event, message 7 to the holder named (human::Human::heldBroken()), and the
+    // object gone at the next step.
+    // @coney-only the play mode's glue around world_objects::meleeWeaponBreak()
+    void meleeBreak(double handle, const world_objects::ObjectType& type, const world_objects::WorldPose& pose,
+                    anim::Vec3 direction, anim::Vec3 point, double holder);
     // A flying object's level contact that did not break it (docs/research/sound-events.md#objects): its material
     // against the surface's at 1 / (n + 1), for its first three impacts above 2 m/s.
     // @orig 0x003939a8 WorldObject_OnImpact (unknown)
@@ -739,8 +761,12 @@ class PlayLevelSimulation : public GameMode, public ScriptedPlayer {
     std::vector<anim::Vec3> m_previousArc;      // the arc's points on the step before (none: not aiming)
     // The RUNTARGET bodies running humans met last step: (the human's handle, his feet, the object), struck next step.
     std::vector<std::tuple<double, anim::Vec3, double>> m_runContacts;
-    world_objects::LooseObjects m_looseObjects;  // the dropped objects falling or settling
-    std::vector<double> m_brokenThrown;          // thrown objects broken last step, removed this one
+    world_objects::LooseObjects m_looseObjects; // the dropped objects falling or settling
+    std::vector<double> m_brokenThrown;         // thrown objects broken last step, removed this one
+    // The hits each human present had landed at the last step (stepHeldWear()), by his handle.
+    LandedHits m_heldHits;
+    // The scripts' recorded calls (bindObjects(); null without them): the `CfgObj` values Coney's types do not keep.
+    const script::RecordedCalls* m_recorded = nullptr;
     combat::CombatRandom m_throwRandom{0x7417U}; // a thrown object's spin (a fixed seed)
     // The hats: the fittings (read once from the recorded `CfgHat` calls), each human's, the handles worn, those
     // falling, and where this frame draws the worn ones.

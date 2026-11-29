@@ -98,6 +98,7 @@ add_library(coney_core STATIC
     gamemodes/level_flow_mode.cpp
     gamemodes/level_object_services.cpp
     gamemodes/level_items.cpp
+    gamemodes/landed_hits.cpp
     gamemodes/level_pickups.cpp
     gamemodes/level_start.cpp
     gamemodes/load_entry_mode.cpp
@@ -299,6 +300,7 @@ add_library(coney_core STATIC
     world_objects/level_objects.cpp
     world_objects/lock_pick.cpp
     world_objects/loose_objects.cpp
+    world_objects/melee_weapons.cpp
     world_objects/object_bodies.cpp
     world_objects/nav_links.cpp
     world_objects/object_list.cpp

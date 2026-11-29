@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261129-held-bat-wear"
+date = "2026-11-29"
+kind = "trace"
+tool = "trace original"
+digest = "43332f482a31c69b02f35b7af117d64690bf8a29a04dcf6a97e4c6066720f93d"
+
+[who]
+agent = "a57a34992e8f804cf"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "unknown"
+patches = ["call-brains", "held-broken", "melee-break", "object-break", "object-hit-human", "object-take-hit", "puppet", "right-stick", "scripted-pad", "strike-contact"]
+
+[run]
+name = "held_bat_wear"
+method = ""
+
+[values]
+updates = 901
+missed_updates = 0
+columns = 14
+
+[hashes]
+trace_csv = "1e545b53424a19401ce1edcd093741ca5eb8a946e039684cb9e40b0190486f45"

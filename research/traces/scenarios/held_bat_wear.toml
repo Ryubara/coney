@@ -1,0 +1,34 @@
+# A dyn_bat (hit counters 6 and 3) in the hand and PoizoCiv pinned 1.3 m ahead: square every 12 updates, to see what
+# wears the held bat, what breaks it and whether its holder gets message 7. Research: docs/research/objects.md#held-break.
+# Slot 6 (the street with the puppet civilian); the bat put in the hand at update 3 (Human_PlaceItemInHand 0x00238540).
+description = "slot 6, a dyn_bat in hand, PoizoCiv pinned 1.3 m ahead with his health topped up: square every 12 updates"
+research = "docs/research/objects.md#held-break"
+input = "held_bat_wear.txt"
+updates = 900
+fields = ["player"]
+
+[original]
+slot = 6
+patches = ["scripted-pad", "right-stick", "puppet", "call-brains", "object-take-hit", "object-break", "melee-break", "held-broken", "object-hit-human", "strike-contact"]
+let = { enemy = 'human("PoizoCiv")' }
+setup = [
+  { address = "rec(enemy) + 0x144", type = "s16", value = "1000", until = 900 },
+  { address = "tf(enemy) + 0x0", type = "f32", value = "f32(tf(player)) - 1.3 * sin(heading(player))", until = 900 },
+  { address = "tf(enemy) + 0x4", type = "f32", value = "f32(tf(player) + 4) + 1.3 * cos(heading(player))", until = 900 },
+  { address = "tf(enemy) + 0x18", type = "f32", value = "sin((heading(player) + pi) / 2)", until = 900 },
+  { address = "tf(enemy) + 0x1c", type = "f32", value = "cos((heading(player) + pi) / 2)", until = 900 },
+  { address = "0x000c0000", type = "u32", value = "0x5f6e7964", frame = 0, until = 0 },
+  { address = "0x000c0004", type = "u32", value = "0x00746162", frame = 0, until = 0 },
+]
+calls = [
+  { function = "0x00238540", args = ["u32(player + 0x90)", "0x000c0000"], frame = 3 },
+]
+
+[coney]
+level = "sandbox:combat"
+args = ["--spawn", "start"]
+
+[[field]]
+name = "inhand"
+address = "player + 0x338"
+type = "u32"

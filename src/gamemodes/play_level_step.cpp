@@ -115,6 +115,7 @@ ModeResult PlayLevelSimulation::update(GameModeStack& stack, const FrameTime& fr
     stepMugMeter(m_player->human(), actionPad);
     stepLockPickDial();
     stepLooseObjects();
+    stepHeldWear();
     stepFlash();
     stepDealerPairs();
     stepGameOver(pad);

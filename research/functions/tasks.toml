@@ -278,11 +278,17 @@ status = "legacy"
 [[function]]
 address = 0x003932c8
 name = "OverheadWeapon_ContactDamage"
-page = "tasks.md#code-objects-held"
-role = "Contact damage of an overhead weapon."
+page = "objects.md#held"
+role = "the wear of every world object's contact: an overhead weapon, a guitar or a held register always; a loose object once per throw; another held object only against a human"
 level = "confirmed-code"
-coney = "src/world_objects/loose_objects.cpp:LooseObjects::contact"
-status = "legacy"
+coney = "src/world_objects/melee_weapons.h:contactWear"
+status = "compared"
+
+[[function.gaps]]
+what = "the holder's body word +0x38 is read as 0, and in play each hit the holder lands stands for the held body's contact with a human"
+relation = "stand-in"
+issue = 1734
+question = "combat-throws.md#q-held-object-contact"
 
 [[function]]
 address = 0x00393450
@@ -305,11 +311,22 @@ status = "legacy"
 [[function]]
 address = 0x00393e20
 name = "WorldObject_Break"
-page = "tasks.md#code-objects-dynamic-objects"
+page = "objects.md#held"
 role = "Breaks an object: dropped, body freed, break message; kind 8 explodes."
 level = "confirmed-code"
-coney = "src/gamemodes/play_level_simulation.h:PlayLevelSimulation::flyingBreak"
-status = "legacy"
+coney = "src/gamemodes/play_level_simulation.h:PlayLevelSimulation::heldBreak"
+status = "compared"
+
+[[function.gaps]]
+what = "a held object's break: the holder's strike contacts are not cleared and a kind 8 object's blast is not built; the flying break (flyingBreak) is not compared"
+relation = "stand-in"
+question = "objects.md#q-held-break-rest"
+
+[[function.gaps]]
+what = "a held object's break: the contact's point is the hand and its normal the reverse of the holder's facing (the held body is not swept)"
+relation = "stand-in"
+issue = 1734
+question = "combat-throws.md#q-held-object-contact"
 
 [[function]]
 address = 0x00395020

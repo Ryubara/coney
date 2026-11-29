@@ -1022,6 +1022,21 @@ coney = "src/world_objects/doors.h:Doors::tick"
 status = "compared"
 
 [[function]]
+address = 0x003fd600
+name = "MeleeWeapon_Break"
+page = "objects.md#held"
+role = "a melee weapon's message 1: two dust clouds, pieces by model, hidden, message 7 to the holder it still names, removed unless the kind is -2"
+level = "confirmed-code"
+note = "confirmed (code); runtime, run r-20261129-held-bat-wear"
+coney = "src/world_objects/melee_weapons.h:meleeWeaponBreak"
+status = "compared"
+
+[[function.gaps]]
+what = "the object flag 0x200000, +0xd4 = 0.1, +0xc8 copied to +0xcc and Spawn_SubDebris's spin are not kept; the pieces are Coney's dust, splinters and shards"
+relation = "stand-in"
+question = "objects.md#q-held-break-rest"
+
+[[function]]
 address = 0x003fe490
 name = "MeleeWeapon_Take"
 page = "objects.md#original-structure"

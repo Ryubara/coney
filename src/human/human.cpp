@@ -1299,6 +1299,17 @@ void Human::letGoOfHeld(bool thrown) {
     m_fighter.setHoldingObject(false);
 }
 
+void Human::heldBroken() {
+    // The hand emptied (Human_SetHeldObject(0)); Coney keeps the object's name and the fighter's anim set and holding
+    // flag beside it, which follow the empty hand.
+    m_script.heldObject = 0.0;
+    m_script.heldObjectName.clear();
+    m_animator.heldBrokenStyle();
+    m_fighter.setAnimSet(0);
+    m_fighter.setHoldingObject(false);
+    // Coney stand-in: the hidden loop sound (Player_UpdateHiddenLoopSound) is not updated, as no drop updates it yet.
+}
+
 // @orig 0x00278018 Tag_StartSprayClips (unknown)
 void Human::turnOverClip(std::uint32_t clip, anim::Vec3 point, float share) {
     const anim::AnimClip* found = m_animator.clip(clip);

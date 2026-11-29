@@ -307,6 +307,12 @@ class HumanAnimator {
     /// @orig 0x00257f38 Human_DropHeld (unknown)
     /// @orig 0x002586d8 Human_ReleaseThrow (unknown)
     void releaseStyle(int set, bool thrown);
+    /// The style half of the human's message 7, his held object broken in his hand: a top style of 1-5 is popped
+    /// (`Human_PopMoveStyle`) and the slots and speeds follow, whatever the held set was (6 and the hidden style stay);
+    /// then the anim state is chosen again (state `0x20000000`), so standing he goes back to the idle of the slots now
+    /// in force and moving his gait blend is rebuilt. Research: docs/research/objects.md#held-broken
+    /// @orig 0x00245920 Human_HandleMessage (Human.cpp)
+    void heldBrokenStyle();
     /// The loop a pick-up clip of an object of anim set `set` hands over to (`Human_PlayPickupClip`): the object's
     /// style pushed for the moment (unless `hidden` with a set other than 4 or 6), the idle (slot 0) read, or the
     /// combat idle (slot 11) `inStance`, and the style popped again, so lifting a two-handed object ends in 509.
