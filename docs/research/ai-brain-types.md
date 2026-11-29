@@ -619,7 +619,9 @@ of the fight stance, not blocked, standing, one holding something, the other pla
 1, else on to the shared handler; **`0xb`** (a new enemy, the near-enemy scan's), **`0xc`** and **`0x14`** (violence, a
 help call among them) are taken (it returns 1) with no other work, so none of them reaches the shared handler and the
 scan's `0xb` sends no help call; every other id goes to the shared handler (so the attack warning, `0x10`, reaches a
-player's brain too). Confirmed (code) at `0x00303e90`.
+player's brain too). Confirmed (code) at `0x00303e90`; that `0xb`, `0xc` and `0x14` sent to the player reach his
+brain, come back taken (1) and call neither the shared handler nor `Gang_BroadcastHelpCall`, while `0xd` goes on to the
+shared handler: confirmed (runtime), run r-20261129-player-brain-events.
 
 ### The weapon swap {#warrior-swap}
 
