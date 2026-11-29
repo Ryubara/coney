@@ -1398,7 +1398,7 @@ stand-ins are on [Objects: worn out in the hand](objects.md#held-break)).
   word `+0x38` is (`OverheadWeapon_ContactDamage` `0x003932c8` wears a held object only while it is 0), and the
   contact's point and normal, which `WorldObject_Break`'s message 1 is given. Coney reads the word as 0 and takes each
   hit the holder lands as one contact, at the hand and along the reverse of his facing; a trace of `0x003932c8` on a
-  held bat's hit (the contact record's `+0x50` and `+0x90`) would settle both. The sweep is #1734's.
+  held bat's hit (the contact record's `+0x50` and `+0x90`) would settle both.
 - **The rest of an object's hit**{#q-object-hit-rest} ([An object's hit](#object-hits-coney)): the victim's impact
   sound by his block (`Human_PlayImpactSound`), the noise it reports, the boxes' message 6, the hit effect, the move's
   score (`Grab_ScoreMove`), the stuck knife (`Human_StickThrownKnife`), the two kinds `ThrownObject_HitHumanTest`

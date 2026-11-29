@@ -855,14 +855,15 @@ splinters and shards, an `ObjectBreak` game event, and gone at the next step), a
 `overhead_weapon` or cash register as their flying breaks do. As in the original, the break reads the object's place
 after the drop (`MeleeWeapon_Break` reads it, virtual `+0xa4`, when message 1 arrives, after `Human_DropHeld` has pulled
 it in to the holder's capsule radius less 0.01 m when its flags hold `0x30000` and not `0x400`; confirmed (code),
-`0x00257f38` and `0x003fd600`); Coney's drop pulls every drop in (#711). Stand-ins: each hit the holder lands with the
-object in hand stands for the object's body touching the victim (the held body is not swept); the holder's body record's
-`+0x38` is read as 0; the contact's point is the hand's and its normal the reverse of the holder's facing; the weapon's
-colour (`ScriptObj_GetColourVec`) is white; the dust has no colour, the splinter bits and bursts are Coney's splinters
-and the debris, rubble and glass its shards that do not fly; the object flag `0x200000`, `+0xd4` = 0.1 and the word
-copied into `+0xcc` are not kept (their readers are not traced); the holder's strike contacts are not cleared; another
-class's message 1 is not built (it lies worn). A melee weapon worn out **in flight** (thrown, [Throws](#throws)) still
-lies worn: Coney's flying break (`PlayLevelSimulation::flyingBreak`) does not send a melee weapon its message 1 yet.
+`0x00257f38` and `0x003fd600`); Coney's drop pulls every drop in, whatever its flags (a stand-in). Stand-ins: each hit
+the holder lands with the object in hand stands for the object's body touching the victim (the held body is not swept);
+the holder's body record's `+0x38` is read as 0; the contact's point is the hand's and its normal the reverse of the
+holder's facing; the weapon's colour (`ScriptObj_GetColourVec`) is white; the dust has no colour, the splinter bits and
+bursts are Coney's splinters and the debris, rubble and glass its shards that do not fly; the object flag `0x200000`,
+`+0xd4` = 0.1 and the word copied into `+0xcc` are not kept (their readers are not traced); the holder's strike contacts
+are not cleared; another class's message 1 is not built (it lies worn). A melee weapon worn out **in flight** (thrown,
+[Throws](#throws)) still lies worn: Coney's flying break (`PlayLevelSimulation::flyingBreak`) does not send a melee
+weapon its message 1 yet.
 
 The release runs in the human's own event handler, so an AI human's throw lets go of his object as player 1's does,
 and his take sends him message 3 the same way (inferred: neither path tests for a player; the handler is
@@ -2611,7 +2612,7 @@ the drawer and lifts the register with clip 504 (disc checks, 2026-10-08).
   [Worn out in the hand](#held-break); Coney's flying break still leaves a thrown one lying.)
 - A held weapon's contact with its victim (the holder's body word `+0x38`, the contact's point and normal, [Worn out
   in the hand](#held-break)): one question with the held body's sweep, [Combat:
-  q-held-object-contact](combat-throws.md#q-held-object-contact) (#1734).
+  q-held-object-contact](combat-throws.md#q-held-object-contact).
 - **The rest of a held weapon's break**{#q-held-break-rest} ([Worn out in the hand](#held-break)): what reads the
   object flag `0x200000`, `+0xd4` = 0.1 and the copy into `+0xcc` that `MeleeWeapon_Break` makes is not traced. A
   held object's break in Coney also leaves out `WorldObject_Break`'s clearing of the holder's strike contacts

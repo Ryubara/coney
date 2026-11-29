@@ -8,7 +8,7 @@
 #include "gamemodes/landed_hits.h"
 
 TEST_CASE("landed hits: a human's hits since the last step, none the first time he is seen", "[gamemodes][objects]") {
-    // Expected: Coney's own (@coney-only); the wear takes the hits landed since the last step
+    // Expected: objects.md#held-break, Coney's own glue: the wear takes the hits landed since the last step
     coney::LandedHits hits;
     CHECK(hits.since(7.0, 3) == 0);
     CHECK(hits.since(7.0, 5) == 2);
@@ -18,7 +18,7 @@ TEST_CASE("landed hits: a human's hits since the last step, none the first time 
 }
 
 TEST_CASE("landed hits: a human who has gone leaves no count behind", "[gamemodes][objects]") {
-    // Expected: Coney's own (@coney-only); a gone human's count must not reach a human seen later under his key
+    // Expected: objects.md#held-break, Coney's own glue: a gone human's count reaches no human seen later
     coney::LandedHits hits;
     CHECK(hits.since(7.0, 9) == 0);
     CHECK(hits.since(8.0, 2) == 0);
