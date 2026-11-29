@@ -204,6 +204,7 @@ void Brain::think(std::uint64_t nowMs) {
     // The cop's, the gang soldier's and the Warrior's think handlers run the spot test, start a fight on an enemy
     // listed, then keep the tackle meter.
     if (!m_dead && (m_type == BrainType::Cop || m_type == BrainType::Gang || m_type == BrainType::Warrior)) {
+        maybeSpotPlayers();
         thinkFightOnSight();
         thinkTackle(*this);
     }
