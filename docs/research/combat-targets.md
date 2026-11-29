@@ -1193,7 +1193,7 @@ target's own turn is not dropped there, a `Combatant` offering none.
   run r-20261128-sort-equal-keys; [Equal distances](#searches-coney)), where Coney keeps the earlier. A tie in such a
   crowd needs two of seven or more candidates at one distance. The sort is ported (`repo:src/core/bsd_qsort.h`,
   [The library sort](ai-code.md#library-sort)) and the enemy scan uses it; what is left is building the searches'
-  lists in the original's order and taking the sort's first (#1742).
+  lists in the original's order and taking the sort's first.
 - **L1's action delay**{#q-l1-delay}: who sets the per-player action delay (player state `+0x4d` / `+0x50`, read by
   `PlayerRec_GetActionDelayLeft`) that refuses L1 held ([The fight stance](#fight-stance)).
 

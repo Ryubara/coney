@@ -2953,7 +2953,7 @@ status = "compared"
 [[function]]
 address = 0x003868d0
 name = "SortByKeyAscending"
-page = "ai-code.md#library-sort"
+page = "combat-targets.md#searches-coney"
 role = "Sorts a list of item and key pairs by the key, smallest first, with the library's BSD `qsort`: the target searches' and the enemy scan's nearest-first order, the earlier of equal keys first below 7 entries."
 level = "confirmed-code"
 coney = "src/core/bsd_qsort.h:sortByKeyAscending"

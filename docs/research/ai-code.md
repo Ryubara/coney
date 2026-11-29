@@ -685,13 +685,15 @@ Its callers here: `SortByKeyAscending` (`0x003868d0`, 8-byte `{item, float key}`
 `0x00386860`: −1 unless the second key is at most the first, then 1 unless the first is at most the second, else 0, so
 a NaN on either side answers −1), which the target searches and the enemy scan (`Brain_ScanEnemies` `0x0028b358`, past
 16 found) use; and `HandleArray16_SortByDistance` (`0x004edba8`, `{float key, handle}` pairs keyed by squared distance,
-with the comparator its caller gives: `HandleArray16_SortNearest` `0x004edd20` passes `0x0028a328`, which answers 1
-when the first key is greater, −1 when it is smaller, else 0). Confirmed (code) at those addresses.
+with the comparator its caller gives: `HandleArray16_SortNearest` `0x004edd20` passes a comparator (code outside any
+function Ghidra defines) that answers 1 when the first key is greater, −1 when it is smaller, else 0). Confirmed (code)
+at those addresses.
 
-**Coney** (`repo:src/core/bsd_qsort.h`): `coney::bsdQsort()` ports `0x00433fd8` once, over any list and comparator,
+**Coney** (`repo:src/core/bsd_qsort.h`): `coney::bsdQsort()` ports the library sort once, over any list and comparator,
 with `sortByKeyAscending()` and `compareKeyAscending()` for the keyed lists; the enemy scan
 (`ai::scanEnemies()`) and `Gang::sortMembersNearest()` sort with it. The target searches' nearest-wins loops
-(`combat::replacesKept()`) still keep the earlier of equals from 7 entries, a stand-in left for #1742. Tests:
+(`combat::replacesKept()`) still keep the earlier of equals from 7 entries, a stand-in ([Ties in long
+lists](combat-targets.md#open-questions)). Tests:
 `repo:tests/core/bsd_qsort_test.cpp`.
 
 ### Pools and global state {#ai-pools}
