@@ -28,6 +28,8 @@ struct UprightCapsule {
 struct CapsuleContact {
     float fraction = 0.0F;
     anim::Vec3 normal;
+    anim::Vec3 slide;         ///< The start case's slide, kept as the mover's next push-out (`storesSlide`).
+    bool storesSlide = false; ///< The contact's flag kContactStoreSlide: a capsule dropping onto another's head.
 };
 
 /// Sweeps `mover` by `move` against `other`, across the ground (the capsules are upright, so only their axes' distance

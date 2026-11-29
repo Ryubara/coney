@@ -8,11 +8,13 @@
 #include <functional>
 #include <limits>
 #include <optional>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "animation/anim_math.h"
 #include "core/engine_limits.h"
+#include "physics/body_sweep.h"
 #include "physics/contact.h"
 #include "physics/shapes.h"
 
@@ -168,6 +170,87 @@ struct OverlapQuery {
     std::function<bool(OwnerId, OwnerId)> accepts;
 };
 
+/// One entry of the sweep table (IPhysics `+0x7c`): whether `own` moving by `move` meets the resting `other`, filling
+/// the contact as its research section says. The original hands each entry both bodies too; only the capsule pair
+/// reads one, the other body's type mask, so that is what an entry is given. An entry that does not read it may be
+/// set from a callable of the first four arguments.
+class SweepTest {
+  public:
+    /// The full form of an entry.
+    using Full = std::function<bool(Contact&, const Shape& own, const Shape& other, anim::Vec3 move,
+                                    std::uint32_t otherTypeMask)>;
+
+    /// No entry.
+    SweepTest() = default;
+    /// An entry that reads the other body's type mask.
+    template <typename F>
+        requires std::is_invocable_r_v<bool, F&, Contact&, const Shape&, const Shape&, anim::Vec3, std::uint32_t>
+    SweepTest(F f) : m_test(std::move(f)) {} // NOLINT(google-explicit-constructor): set like a std::function
+    /// An entry that does not read it.
+    template <typename F>
+        requires std::is_invocable_r_v<bool, F&, Contact&, const Shape&, const Shape&, anim::Vec3>
+    SweepTest(F f) // NOLINT(google-explicit-constructor): set like a std::function
+        : m_test([test = std::move(f)](Contact& contact, const Shape& own, const Shape& other, anim::Vec3 move,
+                                       std::uint32_t /*otherTypeMask*/) mutable {
+              return test(contact, own, other, move);
+          }) {}
+
+    /// Whether there is an entry.
+    explicit operator bool() const { return static_cast<bool>(m_test); }
+    /// Runs the entry. A caller that sweeps against no body (a strike's shape against a target shape) passes 0.
+    bool operator()(Contact& contact, const Shape& own, const Shape& other, anim::Vec3 move,
+                    std::uint32_t otherTypeMask = 0) const {
+        return m_test(contact, own, other, move, otherTypeMask);
+    }
+
+  private:
+    Full m_test;
+};
+
+/// IPhysics_CollideShape's options (`+0x10`); the mesh sweep is handed the whole word too.
+inline constexpr std::uint32_t kCollideMesh = 0x1;              ///< Sweep against the level mesh.
+inline constexpr std::uint32_t kCollideBodies = 0x2;            ///< Sweep against the bodies.
+inline constexpr std::uint32_t kCollideTypeMask = 0x10;         ///< Use the query's type mask (else every type).
+inline constexpr std::uint32_t kCollideGivenBox = 0x400;        ///< Query the given box, not the shape's bound.
+inline constexpr std::uint32_t kCollideRequiredFlags = 0x800;   ///< A candidate must have one of these body flags.
+inline constexpr std::uint32_t kCollideExcludedFlags = 0x1000;  ///< A candidate with one of these body flags is out.
+inline constexpr std::uint32_t kCollideIgnoredOwner = 0x2000;   ///< Skip the bodies of the query's ignored owner.
+inline constexpr std::uint32_t kCollideExcludedState = 0x10000; ///< Skip a candidate whose owner's state has these.
+inline constexpr std::uint32_t kCollideKeep = 0x40000;          ///< Ask the query's callback about each candidate.
+
+/// A shape query (docs/research/physics-bodies.md#u11-collide-shape): the querying body and shape, the options and
+/// the fields each option reads.
+struct CollideQuery {
+    BodyId body = kNoBody;           ///< `+0x00`: the querying body; it must be in the x-sorted list.
+    ShapeId shape = kNoShape;        ///< `+0x04`: the shape swept.
+    Aabb box;                        ///< `+0x08`: the box queried with kCollideGivenBox.
+    OwnerId ignored = kNoOwner;      ///< `+0x0c`: with kCollideIgnoredOwner, the owner whose bodies are skipped.
+    std::uint32_t options = 0;       ///< `+0x10`: kCollide* bits, and the mesh sweep's own.
+    std::uint32_t typeMask = 0;      ///< `+0x14`: with kCollideTypeMask.
+    std::uint32_t max = 0;           ///< `+0x18`: the most contacts copied out.
+    std::uint32_t requiredFlags = 0; ///< `+0x1c`: with kCollideRequiredFlags.
+    std::uint32_t excludedFlags = 0; ///< `+0x20`: with kCollideExcludedFlags.
+    std::uint32_t excludedState = 0; ///< `+0x24`: with kCollideExcludedState.
+    float meshLow = 0.0F;            ///< `+0x28`: the mesh sweep's minimum normal z.
+    float meshHigh = 0.0F;           ///< `+0x2c`: the mesh sweep's maximum normal z.
+    /// `+0x38`: with kCollideKeep, false for (the querying owner, a candidate's owner) drops the candidate.
+    std::function<bool(OwnerId, OwnerId)> keep;
+    /// The querying owner's answer (owner vtable `+0x110`) about a candidate's owner, always asked; false skips it.
+    std::function<bool(OwnerId, OwnerId)> accepts;
+    /// A candidate owner's state flags (owner vtable `+0x50`), which the candidates' filter asks.
+    std::function<std::uint64_t(OwnerId)> stateOf;
+};
+
+/// What the body pass asks of the moving body's owner (docs/research/physics-bodies.md#u11-body-pass).
+struct BodyPassAsk {
+    bool airborne = false;   ///< The owner's state (owner vtable `+0x54`) has `0x4000000`.
+    bool holding = false;    ///< `Human_HasHeldFlag(owner, 0x800)` (`0x00226660`).
+    std::int32_t gait = 0;   ///< The owner's gait (`+0x1a8`).
+    std::int8_t player = -1; ///< The owner's player number (byte `+0x1b0`), −1 for none.
+    /// The owner's answer (owner vtable `+0x110`) about a candidate's owner: (mover, candidate); false skips it.
+    std::function<bool(OwnerId, OwnerId)> accepts;
+};
+
 /// The world of bodies: the original IPhysics's body vector, x-sorted list, bound, ignore slots and shape pools.
 class PhysicsWorld {
   public:
@@ -179,9 +262,8 @@ class PhysicsWorld {
     using MeshOverlap =
         std::function<std::size_t(float, float, std::vector<Contact>&, std::size_t, const Aabb&, BodyId)>;
 
-    /// A sweep test of the sweep table (IPhysics `+0x7c`): whether `own` moving by `move` meets the resting `other`,
-    /// filling the contact as its research section says.
-    using SweepTest = std::function<bool(Contact&, const Shape& own, const Shape& other, anim::Vec3 move)>;
+    /// A sweep test of the sweep table (IPhysics `+0x7c`).
+    using SweepTest = physics::SweepTest;
     /// A mesh sweep of the IPhysics `+0xe0` table, by the moving shape's type: `(out, shape, move, box, body, options,
     /// min normal z, max normal z)`, at most one contact; whether it hit.
     using MeshSweep =
@@ -276,6 +358,20 @@ class PhysicsWorld {
     /// `out` nearest first; returns how many, at most `q.max`.
     /// @orig 0x0033ebb8 IPhysics_OverlapShape (unknown)
     std::size_t overlapShape(std::vector<Contact>& out, const OverlapQuery& q);
+    /// The contacts of the query's shape moving by `move` with the bodies (kCollideBodies: every enabled shape of each
+    /// candidate that hits, so one body can give several) and the level (kCollideMesh), sorted together by fraction
+    /// (a body's before the level's at an equal one); the nearest `q.max` are appended to `out`, and their count
+    /// returned. Bodies of the querying body's non-zero group and owners the querying owner refuses are always skipped.
+    /// @orig 0x0033e7f0 IPhysics_CollideShape (unknown)
+    std::size_t collideShape(std::vector<Contact>& out, const CollideQuery& q, anim::Vec3 move);
+    /// A moving body's body pass (`PhysicsBody_SweepHumanMask`): the bodies in `box` the mover's mask selects (2 for a
+    /// body that is not a human; a human's 4, or 0x44 airborne or holding, with 0x20 for a charging shape, 0x40000
+    /// above gait 3 and its player's bit), from the mover's own place in the list; for each, unless of the mover's
+    /// non-zero group or refused by its owner, the first enabled shape of its chain whose sweep hits `shape` moving by
+    /// `move` is inserted into `list` by fraction, one contact per body at most.
+    /// @orig 0x0033d498 PhysicsBody_SweepHumanMask (unknown)
+    void sweepBodyPass(const Aabb& box, BodyId body, ShapeId shape, anim::Vec3 move, const BodyPassAsk& ask,
+                       ContactList& list);
 
     /// The step's bound refresh: the tick counter goes up, and on its 120th tick it restarts and the bound is
     /// recomputed from the listed bodies' current widths.

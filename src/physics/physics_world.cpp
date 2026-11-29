@@ -486,6 +486,15 @@ std::size_t PhysicsWorld::overlapShape(std::vector<Contact>& out, const OverlapQ
     return found;
 }
 
+std::size_t PhysicsWorld::collideShape(std::vector<Contact>& /*out*/, const CollideQuery& /*q*/, Vec3 /*move*/) {
+    return 0; // stub for the tests written first
+}
+
+void PhysicsWorld::sweepBodyPass(const Aabb& /*box*/, BodyId /*body*/, ShapeId /*shape*/, Vec3 /*move*/,
+                                 const BodyPassAsk& /*ask*/, ContactList& /*list*/) {
+    // stub for the tests written first
+}
+
 void PhysicsWorld::refreshBound() {
     ++m_ticks;
     if (m_ticks < kRefreshTicks) {
