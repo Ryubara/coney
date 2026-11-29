@@ -581,8 +581,10 @@ and particles' indices, which start at 0 with the level's effects ([open questio
 kept by the raindrops, not as particle tasks, and count against the particle manager's 1,400 for the room test; one
 view; a set of the gather's own marks the triangles looked at, a degenerate triangle is skipped and a camera looking
 straight down keeps a zero forward axis ([open question](#open-questions)); the ripple faces the camera, where the
-original lays it in the ground's plane; the settings are the level's, as the level's effects are made with each level
-(the original keeps them across levels).
+original lays it in the ground's plane (format 2 of `ParticleTask_Draw`, `0x0039b020`; confirmed (code)); every drop
+draws, where the original's batch drops the sprites past its room (its size for the rain batches is not traced); a drop
+draws untextured while no sheet is loaded, where the original draws nothing until its instance is ready; the settings
+are the level's, as the level's effects are made with each level (the original keeps them across levels).
 
 **Light types** (`repo:src/effects/light_tasks.h`, lit by `GameplayMode` in the level's [light
 manager](lighting.md#record)) follow [How a light type lights](script-types.md#light-type-lights): a point light with
