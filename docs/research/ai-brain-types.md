@@ -506,6 +506,12 @@ is a squared distance against 225 (`Vec_DistSq`). Confirmed (code) at `0x002ffb3
 a civilian's handler takes `0xb` with no work, and answers `0x10` from the player by popping MoveToUseFlag and
 pushing PedReaction: confirmed (runtime), run r-20261129-civilian-events.
 
+So a civilian free to react who is struck gets the stun's reaction goal ([Reaction goals](ai/index.md#reaction-goals)):
+the strike's event 1 is sent at once (`Human_DealDamage` `0x0021d680`), before his next update, and the PedReaction
+his handler pushes is a flee goal, which ends his calm exemption in `Brain_UpdateReactionGoal` (`0x0028f2b0`). A
+civilian who may not react pushes nothing and stays calm. Confirmed (code) at `0x0021d680`, `0x002ffb30`, `0x002ff898`
+and `0x0028f2b0`.
+
 ### Dealers (type 5) {#think-dealer}
 
 Confirmed (code) at the cited addresses unless a line says otherwise.
