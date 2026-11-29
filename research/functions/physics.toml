@@ -248,6 +248,19 @@ coney = "src/human/human_contacts.h:contactPush"
 status = "legacy"
 
 [[function]]
+address = 0x0033e7f0
+name = "IPhysics_CollideShape"
+page = "physics-bodies.md#u11-collide-shape"
+level = "confirmed-code"
+coney = "src/physics/physics_world.h:PhysicsWorld::collideShape"
+status = "compared"
+
+[[function.gaps]]
+what = "the level part asks the world's mesh sweep entry for one contact, where the original asks the type's mesh sweep for up to 50 less the bodies' count; the entries are filled once a level owns a world"
+relation = "stand-in"
+issue = 379
+
+[[function]]
 address = 0x0033ebb8
 name = "IPhysics_OverlapShape"
 page = "physics-bodies.md#u7-overlapshape"
@@ -484,9 +497,9 @@ coney = "src/physics/physics_world.h:PhysicsWorld::updateBody"
 status = "compared"
 
 [[function.gaps]]
-what = "the update sweep against the bodies and its contact resolution"
+what = "running the body pass (PhysicsWorld::sweepBodyPass) in the update sweep and resolving its contacts"
 relation = "not-ported"
-issue = 377
+issue = 371
 
 [[function]]
 address = 0x00341e18
@@ -735,8 +748,40 @@ name = "PhysicsSweep_CapsuleCapsule"
 page = "physics-bodies.md#u11-capsule-capsule"
 level = "confirmed-code"
 note = "the level is from [physics.md#dispatch](physics.md#dispatch)"
-coney = "src/human/human_contacts.h:sweepCapsules"
-status = "legacy"
+coney = "src/physics/shape_sweeps.h:sweepCapsuleCapsule"
+status = "compared"
+
+[[function]]
+address = 0x003440d0
+name = "PhysicsSweep_SphereSphere"
+page = "physics-bodies.md#u11-sphere-sphere"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:sweepSphereSphere"
+status = "compared"
+
+[[function]]
+address = 0x00344300
+name = "PhysicsSweep_SegmentSegment"
+page = "physics-bodies.md#u11-mirrors"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:sweepSegmentSegment"
+status = "compared"
+
+[[function]]
+address = 0x00344320
+name = "PhysicsSweep_SphereSegment"
+page = "physics-bodies.md#u11-sphere-segment"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:sweepSphereSegment"
+status = "compared"
+
+[[function]]
+address = 0x00344538
+name = "PhysicsSweep_SegmentSphere"
+page = "physics-bodies.md#u11-mirrors"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:sweepSegmentSphere"
+status = "compared"
 
 [[function]]
 address = 0x003453f8
@@ -753,6 +798,38 @@ page = "physics-kernels.md#u4b-physicssweep-boxsphere-003454c0"
 level = "confirmed-code"
 coney = "src/physics/sphere_box_sweep.h:sweepBoxSphere"
 status = "legacy"
+
+[[function]]
+address = 0x00345670
+name = "PhysicsSweep_SphereCapsule"
+page = "physics-bodies.md#u11-sphere-capsule"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:sweepSphereCapsule"
+status = "compared"
+
+[[function]]
+address = 0x00345910
+name = "PhysicsSweep_CapsuleSphere"
+page = "physics-bodies.md#u11-mirrors"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:sweepCapsuleSphere"
+status = "compared"
+
+[[function]]
+address = 0x00345d18
+name = "PhysicsSweep_CapsuleSegment"
+page = "physics-bodies.md#u11-mirrors"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:sweepCapsuleSegment"
+status = "compared"
+
+[[function]]
+address = 0x00345d38
+name = "PhysicsSweep_SegmentCapsule"
+page = "physics-bodies.md#u11-mirrors"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:sweepSegmentCapsule"
+status = "compared"
 
 [[function]]
 address = 0x00345d58
@@ -926,12 +1003,36 @@ coney = "src/physics/mesh_sweep.h:sweepSphereMesh"
 status = "compared"
 
 [[function]]
+address = 0x00349180
+name = "Vec_MakePerpendicularBasis"
+page = "physics-bodies.md#u11-basis"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:perpendicularBasis"
+status = "compared"
+
+[[function]]
+address = 0x00349268
+name = "Sweep_SphereSphere"
+page = "physics-bodies.md#u11-sphere-sphere-kernel"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:sweepPointSphereRoots"
+status = "compared"
+
+[[function]]
+address = 0x003498c0
+name = "Sweep_CircleCircle2D"
+page = "physics-bodies.md#u11-circles"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:sweepCircles"
+status = "compared"
+
+[[function]]
 address = 0x00349a60
 name = "Sweep_SphereCapsule"
-page = "physics.md#kernels"
+page = "physics-bodies.md#u11-sphere-capsule-kernel"
 level = "confirmed-code"
-coney = "src/human/human.cpp:meetsCapsule"
-status = "legacy"
+coney = "src/physics/shape_sweeps.h:sweepRayCapsuleRoots"
+status = "compared"
 
 [[function]]
 address = 0x0034a2d0
@@ -948,6 +1049,14 @@ page = "physics-kernels.md#u4-capsulebox-sideinterval-0034a6a0"
 level = "confirmed-code"
 coney = "src/physics/segment_kernels.h:capsuleBoxSideInterval"
 status = "legacy"
+
+[[function]]
+address = 0x0034a8d0
+name = "Sweep_IntervalOverlap"
+page = "physics-bodies.md#u11-interval"
+level = "confirmed-code"
+coney = "src/physics/shape_sweeps.h:intervalsSeparated"
+status = "compared"
 
 [[function]]
 address = 0x0034ac08
