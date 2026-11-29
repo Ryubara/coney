@@ -141,7 +141,7 @@ class FightPad final : public coney::InputSource {
 // What a fight's run found.
 struct FightRun {
     std::uint64_t frame = 0;     // the frame the run stopped on
-    std::size_t foes = 0;        // the humans the run counted as foes
+    std::size_t foes = 0;        // the most humans the run counted as foes at once
     int standing = 0;            // of those, the ones with health left at the end
     int health = 0;              // player 1's health at the end
     std::uint64_t errors = 0;    // the scripts' errors
@@ -316,6 +316,11 @@ FightRun playFight(const coney::io::Wad& wad, int checkpoint, std::vector<std::s
     while (run.frame < lastFrame && !done(scripts)) {
         stack.runUntilEmpty(timer, {}, 1);
         ++run.frame;
+        // The foes made: a knocked-out foe no camera sees is made dead and taken away 14 s on, and leaves the world
+        // (docs/research/characters-ground.md#taken-away), so the count at the end is not all of them.
+        if (const coney::platform::PlayLevelMode* level = play(); level != nullptr) {
+            run.foes = std::max(run.foes, foeBrains(*level).size());
+        }
         if (const coney::platform::PlayLevelMode* level = play(); run.firstSeen == 0 && level != nullptr) {
             for (const coney::ai::Brain* foe : foeBrains(*level)) {
                 if (std::ranges::any_of(foe->enemies(), [](const coney::ai::Brain* enemy) {
@@ -329,7 +334,7 @@ FightRun playFight(const coney::io::Wad& wad, int checkpoint, std::vector<std::s
     }
     if (const coney::platform::PlayLevelMode* level = play(); level != nullptr) {
         const std::vector<const coney::ai::Brain*> found = foeBrains(*level);
-        run.foes = found.size();
+        run.foes = std::max(run.foes, found.size());
         for (const coney::ai::Brain* brain : found) {
             run.standing += brain->human().health().depleted() ? 0 : 1;
         }

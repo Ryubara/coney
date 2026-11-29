@@ -1,0 +1,14 @@
+# The early Destroyers taken away at level87 checkpoint 3, for the `level87-taken-away` clips pair scenario
+# (tools/clips/level87-taken-away.toml), played from checkpoint 3 (`--play-level level87 --checkpoint 3 --skip-movies`).
+# The route to the bodies is `level87-down-drop`'s: cross skips the opening scene, the crew knocks out the two early
+# Destroyers by the fence (about frames 441 and 664) and player 1 walks over both. From frame 780 the right stick turns
+# the camera away from them and lets it go; it stays there past both men's 14 s and the half second after it
+# (docs/research/characters-ground.md#taken-away), and from frame 1200 it turns back. Frames are 1/30 s from the
+# level's first frame of play.
+100 tap cross
+480 steer 60 374.1,94.8
+760 stick left 0 0
+780 stick right 100 0
+830 stick right 0 0
+1200 stick right -100 0
+1250 stick right 0 0
