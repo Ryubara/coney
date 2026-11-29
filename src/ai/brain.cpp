@@ -233,10 +233,10 @@ void Brain::thinkFightOnSight() {
 
 namespace {
 
-// Whether `human`'s own state drops his target at the spot test (the state mask 0x1f80874000). Coney stand-in for the
-// state word: wounded (0x10000), cuffed (0x20000), knocked out (0x40000), his health run out (dying 0x80000000, dead
-// 0x100000000) and in the air (0x1c00000000); the bits 0x4000, 0x800000 and taken away (0x200000000) are not
-// modelled.
+// Whether `human`'s own state drops his target at the spot test (the state mask 0x1f80874000): wounded (0x10000),
+// cuffed (0x20000), knocked out (0x40000), his health run out (dying 0x80000000, dead 0x100000000) and in the air
+// (0x1c00000000); the bits 0x4000, 0x800000 and taken away (0x200000000) are not modelled.
+// Coney stand-in: these Coney states stand in for the original's state word.
 // @orig 0x0028fae8 Brain_MaybeSpotPlayers (unknown)
 bool ownStateDropsTarget(const human::Human& human) {
     return human.script().wounded || human.script().arrested || human.knockedOut() ||
