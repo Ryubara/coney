@@ -297,12 +297,14 @@ void ScriptedStory::setPedType(double human, std::uint16_t type) {
 
 void ScriptedStory::setWounded(double human, bool wounded) {
     onBrain(human, [wounded](Brain& brain) {
-        // Only a change wounds: a human wounded already keeps its health and its goals.
-        const bool wounding = wounded && !brain.human().script().wounded;
         brain.human().setWounded(wounded);
-        if (wounding) {
-            brain.flush();
+        if (!wounded) {
+            return;
         }
+        // Human_StartWounded ends, wounded already or not, with Brain_OnKnockedOut(brain, 0), the knock-out state
+        // (0x40000) just cleared, so it always sends event 18 about his foe.
+        Brain* foe = brain.knockOut(false);
+        static_cast<void>(deliverEvent(brain, BrainEvent{.id = kEventDown, .other = foe}));
     });
 }
 

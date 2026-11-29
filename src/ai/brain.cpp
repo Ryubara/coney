@@ -340,7 +340,7 @@ void Brain::setDead(bool dead) {
     }
 }
 
-Brain* Brain::knockOut() {
+Brain* Brain::knockOut(bool humanKnockedOut) {
     Brain* foe = m_target;
     endReactionGoal();
     clearGoals();
@@ -350,8 +350,15 @@ Brain* Brain::knockOut() {
         const TargetCauseScope cause(*this, TargetCause::Reaction);
         setTarget(nullptr);
     }
-    m_enemies.clear();
-    m_knockedOut = true;
+    if (humanKnockedOut) {
+        // Brain_ClearEnemies: the enemies go and the brain stops.
+        m_enemies.clear();
+        m_knockedOut = true;
+    } else if (m_knockedOut) {
+        // Coney's choice: the wound leaves the enabled byte cleared; Coney marks it so that the health back, which
+        // stands in for the wake of a health knock-out, does not run the brain again.
+        m_stoppedPastKnockOut = true;
+    }
     return foe;
 }
 

@@ -278,11 +278,16 @@ void ScriptedHumans::setArrested(double human, bool arrested) {
 }
 
 void ScriptedHumans::releaseFromUncuff(double human) {
+    // Human_Unarrest for a human still cuffed (setArrested() does nothing for one freed already).
     setArrested(human, false);
     onBrain(human, [](Brain& brain) {
+        // Knocked out (state 0x40000: by a script or his health, Human::knockedOut()) and revivable (body flag 0x4):
+        // Human_Heal(h, 0), half the maximum added, whose Human_WakeUp(h, 0) enables the brain at once
+        // (Brain_EnableAndResume), not at the brains' next look at his health.
         human::Human& freed = brain.human();
-        if (freed.script().knockedOut && freed.hasFlag(human::flag::kRevivable)) {
-            freed.revive();
+        if (freed.knockedOut() && freed.hasFlag(human::flag::kRevivable)) {
+            freed.heal(false);
+            brain.wakeUp();
         }
     });
 }

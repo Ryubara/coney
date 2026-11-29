@@ -271,7 +271,8 @@ The script values in force are on [Combat](combat-targets.md#stereo-theft).
     - the **cuffed human says 67** `unarrest_thank`; the hint's shown count rises by one;
     - the freer plays 332 (blend 1/6 s, end hook `0x002605f0`), then his idle;
     - the cuffed human gets `Human_Unarrest`, then a heal when he is knocked out (`Human_IsKnockedOut`, state
-      `0x40000`) and has human flag `0x4`;
+      `0x40000`) and has human flag `0x4`: `Human_Heal(h, 0)` (`0x0022eb40`), half the maximum added (capped), whose
+      `Human_WakeUp(h, 0)` (`0x00230598`) enables his brain there and then (`Brain_EnableAndResume`);
     - the cuffed human plays 333 paired (end hook `0x00260670`), then his idle.
 
   `0x00280fd8(freer, 3000)` sets the per-player record's `+0x4d` and `+0x50` = now + 3 s (their reader is not
@@ -1317,8 +1318,9 @@ freer with the attacks' plain steer for 325 (`human::Fighter::steerUncuff()`: 0.
 club, an overhead one), and is linked with the cuffed human until the outcome (their walks pass through each other and
 his push weight is 1e9, `Human::linkedWith()`, `Human::pushWeight()`); it then runs the mash ([above](#uncuffing),
 `combat::ButtonMash`) with his class's byte `+0x08` (`script::warriorMashByte()`, `combat::mashFactor()`); the cuffed
-human plays 326 paired after a 0.01 s blend, then 330, and is not moved. Success: he says 67 and is released (and
-revived when knocked out and revivable), the freer plays 332 and he 333; failure (a quit command, the decay below 0, the
+human plays 326 paired after a 0.01 s blend, then 330, and is not moved. Success: he says 67 and is released (and,
+knocked out and revivable, healed by half with his brain woken at once: `ai::ScriptedHumans::releaseFromUncuff()`),
+the freer plays 332 and he 333; failure (a quit command, the decay below 0, the
 cuffed human gone or released some other way): 332 and back to 320. A body something else takes before the outcome (a
 hit) plays 331. Player 1's [mash meter](hud-functions-parts.md#mash-meter-layout) (`hud::MashMeter`) shows from the
 press to the outcome, filled by the meter over its target, and hides the prompt, the hint box and the scroll-in messages

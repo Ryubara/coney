@@ -22,7 +22,6 @@
 #include "hud/hud.h"
 #include "hud/mash_meter.h"
 #include "human/human.h"
-#include "human/human_flags.h"
 #include "scripting/object_bindings.h"
 #include "scripting/sound_bindings.h"
 
@@ -243,12 +242,10 @@ void GameplayMode::uncuffSucceeded(human::Human& freer, ai::Brain& cuffed) {
             script::CommandCall{.human = cuffed.handle(), .command = kThankCommand, .interrupt = true}, {}));
     }
     freer.endUncuff(false);
-    human::Human& freed = cuffed.human();
-    m_scripted->humanHost().setArrested(cuffed.handle(), false);
-    if (freed.script().knockedOut && freed.hasFlag(human::flag::kRevivable)) {
-        freed.revive();
-    }
-    freed.endUncuffReact(freer, true);
+    // Freed, and brought round when knocked out and revivable (ai::ScriptedHumans::releaseFromUncuff()); his end
+    // clip 333 below stands him.
+    m_scripted->humanHost().releaseFromUncuff(cuffed.handle());
+    cuffed.human().endUncuffReact(freer, true);
 }
 
 } // namespace coney

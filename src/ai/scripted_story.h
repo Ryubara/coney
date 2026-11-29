@@ -96,7 +96,11 @@ class ScriptedStory final : public script::StoryBindingHost {
     void setInvestigateResponse(double human, int response) override;
     void setReactToViolence(double human, bool reacts) override;
     void setPedType(double human, std::uint16_t type) override;
-    /// Human::setWounded(), and on wounding the brain flushed (Brain::flush()).
+    /// `HuSetWounded` (docs/research/characters-script.md#hu-wounded): Human::setWounded(), and on wounding the brain's
+    /// part of the wound's start, every time: `Brain_OnKnockedOut(brain, 0)` (Brain::knockOut() with the human no
+    /// longer knocked out: the goals, the actions and the target dropped, the enemies and a stopped brain left as they
+    /// are) and event 18 about his foe.
+    /// @orig 0x0022fa78 Human_StartWounded (unknown)
     void setWounded(double human, bool wounded) override;
     void setTagColour(double human, const std::array<std::uint8_t, 4>& bytes) override;
     /// What `HuTag` starts: the human, the tag spot and the flag he sprays from.

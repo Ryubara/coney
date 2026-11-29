@@ -272,16 +272,26 @@ class Brain {
     /// @orig 0x00292330 Brain_SetDead (unknown)
     /// @orig 0x0028c1a8 Brain_InstallHandlers (unknown)
     void setDead(bool dead);
-    /// The knock-out (`Brain_OnKnockedOut`, from `Human_KnockOut` when his health runs out): the reaction goal ended,
-    /// every goal popped, the actions cleared, the target dropped (his attack slot and active place on it released)
-    /// and the enemies cleared; the brain then stops (enabled byte `+0x08` cleared) until wakeUp(). Returns the target
-    /// he had, which the callers send as event `0x12`'s other.
+    /// The knock-out (`Brain_OnKnockedOut`, from `Human_KnockOut` when his health runs out or a script knocks him
+    /// out, and from `Human_StartWounded`): the reaction goal ended, every goal popped, the actions cleared and the
+    /// target dropped (his attack slot and active place on it released); then, for a human knocked out
+    /// (`humanKnockedOut`, `Human_IsKnockedOut`), the enemies cleared and the brain stopped (`Brain_ClearEnemies`: the
+    /// enabled byte `+0x08` cleared) until wakeUp(). The wound calls it with `humanKnockedOut` false, having ended the
+    /// knock-out first: the enemies stay, and a brain a knock-out stopped stays stopped, as nothing in the wound
+    /// enables it again (docs/research/characters-script.md#hu-wounded). Returns the target he had, which the callers
+    /// send as event `0x12`'s other.
     /// Stand-in: the original sends `Human_GetFoe`, his record's foe (`+0xcc`), read after the target was dropped;
     /// Coney keeps no record foe, so the brain's target stands in for it.
     /// @orig 0x0028c3b0 Brain_OnKnockedOut (unknown)
-    Brain* knockOut();
+    Brain* knockOut(bool humanKnockedOut = true);
     /// Back up (`Human_WakeUp` → `Brain_EnableAndResume`): the brain runs again.
-    void wakeUp() { m_knockedOut = false; }
+    void wakeUp() {
+        m_knockedOut = false;
+        m_stoppedPastKnockOut = false;
+    }
+    /// Whether the brain stays stopped after its human's knock-out has ended, as a wound ending it leaves it
+    /// (knockOut()), so that his health back does not wake it (Brains::reportDowns()); wakeUp() ends it.
+    [[nodiscard]] bool stoppedPastKnockOut() const { return m_stoppedPastKnockOut; }
     /// Whether he is knocked out (the brain stopped).
     [[nodiscard]] bool knockedOut() const { return m_knockedOut; }
     /// Dead to the AI (`+0x09`).
@@ -930,6 +940,7 @@ class Brain {
     bool m_givingWay = false;                      // +0xcc bit 1
     bool m_pushingAside = false;                   // +0xcc bit 4
     bool m_knockedOut = false;                     // +0x08 cleared
+    bool m_stoppedPastKnockOut = false;            // +0x08 still cleared once state 0x40000 has gone
     bool m_suspended = false;                      // +0x0a
     bool m_wantsWeapon = true;                     // +0x265
     bool m_downReported = false;
