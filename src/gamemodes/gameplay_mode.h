@@ -572,6 +572,8 @@ class GameplayMode final : public GameMode {
     // @orig 0x00255f08 MiniGame_Update (unknown)
     // @orig 0x00260a70 Uncuff_MashFail (unknown)
     void updateUncuff();
+    // Player 1's new knock-downs since the last step, each handed to the HUD's hint 24/25 step (gameplay_mode.cpp).
+    void noticeKnockDowns();
     // A mash that filled: the cuffed human is released and both play their ends.
     void uncuffSucceeded(human::Human& freer, ai::Brain& cuffed);
 
@@ -653,6 +655,12 @@ class GameplayMode final : public GameMode {
     std::string m_promptHint;                     // that hint
     ai::HideMemory m_hideMemory;                  // player 1's ground rule memory (updateHiding())
     std::unique_ptr<GameMode> m_level;
+    // Player 1 (his brain's handle) and the knock-downs already handed to the HUD (noticeKnockDowns()).
+    struct KnockDownsSeen {
+        double handle = 0;
+        int count = 0;
+    };
+    std::optional<KnockDownsSeen> m_knockDownsSeen;
     std::uint32_t m_playerTeleports = 0;  // player 1's teleports the level has been told of
     std::vector<double> m_soundHumans;    // the humans reportHumanSounds() saw last step, for their removal
     PauseMode* m_pause = nullptr;         // what START pauses through; not owned

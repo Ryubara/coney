@@ -268,6 +268,8 @@ bool LevelScripts::completeMission() {
 // @coney-only Coney's test way from one level to the next without the modes
 void LevelScripts::carryProgressTo(LevelScripts& next) const {
     next.m_state.saved = m_state.saved;
+    // The game-hint word's unsaved half lasts the session as the game state does.
+    next.m_state.hintFlagsHigh = m_state.hintFlagsHigh;
     next.m_state.luaSaveFloats = m_state.luaSaveFloats;
 }
 

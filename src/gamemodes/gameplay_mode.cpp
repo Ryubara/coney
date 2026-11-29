@@ -40,6 +40,7 @@
 #include "gamemodes/player_frame.h"
 #include "gamemodes/system_music.h"
 #include "gui/global_strings.h"
+#include "hud/game_hints.h"
 #include "hud/hud.h"
 #include "human/human.h"
 #include "raycast/collision_mesh.h"
@@ -636,6 +637,19 @@ void GameplayMode::loadLevel() {
     // InitLevel's HUD set-up, before the script: the level starts with the HUD hidden until something shows it.
     if (m_context.hud != nullptr) {
         m_context.hud->levelSetUp();
+        // GameState_ResetForLevel (0x00418c68) turns the game's hints back on at every level's start, before the
+        // script; the game state's hint word and unlock test go to the HUD, whose hints read and write them
+        // (docs/research/hud-messages.md#hint-flags).
+        m_context.hud->setGameTutorialText(true);
+        m_context.hud->setGameHints(hud::GameHintHost{
+            .load = [this] { return m_state.hintFlags(); },
+            .store = [this](std::uint64_t word) { m_state.setHintFlags(word); },
+            .unlocked =
+                [this](std::uint32_t id) {
+                    return m_state.player.unlocks.isDataUnlocked(m_state.saved, hud::kHintUnlockType, id);
+                },
+        });
+        m_knockDownsSeen.reset();
         // `Radar_Setup`: the map named after the level's world and the record's three map floats (radarMapOf(), which
         // a network guest's HUD is given too); the blips find their objects as the trigger spheres do.
         const LevelRecord* record = m_state.levels.at(m_state.currentLevel);
@@ -837,6 +851,26 @@ ModeResult GameplayMode::update(GameModeStack& stack, const FrameTime& frame) {
     return result;
 }
 
+// Player 1's new knock-downs since the last step, each handed to the HUD's hint step (Hud::playerKnockedDown()). A
+// player first seen brings his count with him. **Coney's stand-in**: a knock-down that cuts the rise 199 counts here,
+// where the original's human is still down and Human_KnockDown raises no hint.
+// @coney-only Coney's place for Human_KnockDown's hint step: after the characters' step, from player 1's count of
+// knock-downs, where the original raises it inside the fall
+void GameplayMode::noticeKnockDowns() {
+    ai::Brain* player = m_scripted ? m_scripted->player() : nullptr;
+    if (player == nullptr || m_context.hud == nullptr) {
+        return;
+    }
+    const int count = player->human().fighter().victim().knockdowns();
+    if (!m_knockDownsSeen || m_knockDownsSeen->handle != player->handle()) {
+        m_knockDownsSeen = KnockDownsSeen{.handle = player->handle(), .count = count};
+        return;
+    }
+    for (; m_knockDownsSeen->count < count; ++m_knockDownsSeen->count) {
+        m_context.hud->playerKnockedDown();
+    }
+}
+
 // Mode 1's frame of play in the original's order (docs/research/level-loading.md#a-frame-of-play).
 // @orig 0x00158728 Gm_Level_Update (unknown)
 ModeResult GameplayMode::updateWorld(GameModeStack& stack, const FrameTime& frame) {
@@ -868,6 +902,7 @@ ModeResult GameplayMode::updateWorld(GameModeStack& stack, const FrameTime& fram
         }
         m_frozenStepDone = true;
     }
+    noticeKnockDowns();
     updateUncuff();
     updateRevive();
     updateHiding();

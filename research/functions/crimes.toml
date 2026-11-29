@@ -92,6 +92,20 @@ coney = "src/gamemodes/level_pickups.h:LevelPickups::stereoStolen"
 status = "legacy"
 
 [[function]]
+address = 0x0022e610
+name = "Tag_StartSpray"
+page = "scripting.md#level87-hints"
+role = "a player's spray starts: the spray state, hint 16 in level87, the tag's message, the mist, the voice and the start callback"
+level = "confirmed-code"
+coney = "src/hud/hud.h:Hud::tagSprayStarted"
+status = "compared"
+
+[[function.gaps]]
+what = "only the hint step carries the tag; the spray's start is GameplayMode::beginTagSpray's, compared with crimes.md#tagging, not with this function"
+relation = "not-ported"
+issue = 70
+
+[[function]]
 address = 0x0022e848
 name = "Tag_End"
 page = "crimes.md#original-structure"

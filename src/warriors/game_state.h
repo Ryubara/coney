@@ -94,10 +94,20 @@ struct GameState {
     /// flags `+0x572c`, the mission bests, the Rumble data): a fresh profile's until one is loaded
     /// (docs/research/save.md#record).
     SavedProgress saved;
-    /// `+0x00`: the game-hint flag word, 64 bits (docs/research/hud-messages.md#hint-flags).
-    [[nodiscard]] std::uint64_t hintFlags() const { return saved.stateWord0; }
-    /// Sets the whole game-hint flag word.
-    void setHintFlags(std::uint64_t word) { saved.stateWord0 = static_cast<std::uint32_t>(word); }
+    /// `+0x04`: the game-hint flag word's high half, which no profile saves, so it lasts the session (the constructor's
+    /// 0 until a hint sets a bit there). The low half is saved: SavedProgress::stateWord0.
+    std::uint32_t hintFlagsHigh = 0;
+    /// `+0x00`: the game-hint flag word, 64 bits, its two halves joined: one-shot flags and two-bit counters that keep
+    /// the game's own hints from repeating (docs/research/hud-messages.md#hint-flags, hud::GameHintHost).
+    [[nodiscard]] std::uint64_t hintFlags() const {
+        return (std::uint64_t{hintFlagsHigh} << 32U) | std::uint64_t{saved.stateWord0};
+    }
+    /// Writes the whole game-hint flag word into its two halves.
+    /// @coney-only Coney keeps the word's halves apart, the saved one in the profile's progress
+    void setHintFlags(std::uint64_t word) {
+        saved.stateWord0 = static_cast<std::uint32_t>(word);
+        hintFlagsHigh = static_cast<std::uint32_t>(word >> 32U);
+    }
     /// Mod missions' progress (the save's story section, by mission id) and the session's numbers for mod missions,
     /// which `UM_Unlock` and `UM_IsLevelComplete` use on a mod level's number (docs/research/save.md#save-mods).
     ModStoryProgress modStory;

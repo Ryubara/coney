@@ -54,18 +54,20 @@ struct SavedProgress {
     std::array<std::uint8_t, kUnlockables / 8> lockedBits = allSet();
     /// `+0x1c8`: the second 640-bit set (`0x006fe948`, the "new" marks, inferred), laid out as lockedBits.
     std::array<std::uint8_t, kUnlockables / 8> newBits{};
-    std::array<std::uint8_t, kRumbleBytes> rumbleData{};      ///< `+0x218`: the Rumble data (`0x0063ef80`).
-    std::array<std::uint8_t, kRumbleBitBytes> rumbleBits{};   ///< `+0x46c`: its first 512 bits again, packed.
-    std::uint32_t bankedMoney = 0;                            ///< `+0x4ac`: `W_GameState + 0x480`.
-    std::uint32_t optionWord0 = 0;                            ///< `+0x4b0`: the option block's `+0x00`, unidentified.
-    float soundFxVolume = 0.9F;                               ///< `+0x4b8`: the SoundFX volume.
-    float musicVolume = 0.9F;                                 ///< `+0x4bc`: the Music volume.
-    std::uint32_t optionWord10 = 0;                           ///< `+0x4c0`: the option block's `+0x10`, unidentified.
-    std::array<PadOptions, 2> pads{};                         ///< `+0x4c4`: P1 then P2.
-    bool splitScreenMerge = true;                             ///< `+0x4dc`: 2P Split Screen Merge.
-    bool proLogic2 = false;                                   ///< `+0x4e4`: Pro Logic II.
-    bool wideVideo = false;                                   ///< `+0x4e8`: the Video setting, Wide when set.
-    std::uint32_t stateWord0 = 0;                             ///< `+0x4f0`: `W_GameState + 0x00`, unidentified.
+    std::array<std::uint8_t, kRumbleBytes> rumbleData{};    ///< `+0x218`: the Rumble data (`0x0063ef80`).
+    std::array<std::uint8_t, kRumbleBitBytes> rumbleBits{}; ///< `+0x46c`: its first 512 bits again, packed.
+    std::uint32_t bankedMoney = 0;                          ///< `+0x4ac`: `W_GameState + 0x480`.
+    std::uint32_t optionWord0 = 0;                          ///< `+0x4b0`: the option block's `+0x00`, unidentified.
+    float soundFxVolume = 0.9F;                             ///< `+0x4b8`: the SoundFX volume.
+    float musicVolume = 0.9F;                               ///< `+0x4bc`: the Music volume.
+    std::uint32_t optionWord10 = 0;                         ///< `+0x4c0`: the option block's `+0x10`, unidentified.
+    std::array<PadOptions, 2> pads{};                       ///< `+0x4c4`: P1 then P2.
+    bool splitScreenMerge = true;                           ///< `+0x4dc`: 2P Split Screen Merge.
+    bool proLogic2 = false;                                 ///< `+0x4e4`: Pro Logic II.
+    bool wideVideo = false;                                 ///< `+0x4e8`: the Video setting, Wide when set.
+    /// `+0x4f0`: the low 32 bits of `W_GameState + 0x00`, the game-hint flag word (GameState::hintFlags(),
+    /// docs/research/hud-messages.md#hint-flags); its high half is not saved.
+    std::uint32_t stateWord0 = 0;
     std::array<std::uint8_t, kScriptFlags / 8> scriptFlags{}; ///< `+0x4f4`: flag n at byte (n-1) / 8, bit (n-1) % 8.
 
     /// Whether unlockable record `index` (0-639) is locked; out of range reads as locked.

@@ -392,7 +392,7 @@ coney = "src/hud/hud.h:Hud::setObjective"
 status = "compared"
 
 [[function.gaps]]
-what = "Objective_GetIconPrefix's prefixes, mode 2's header rebuild and Bonus complete announcement, and the hint's unlock test"
+what = "Objective_GetIconPrefix's prefixes, mode 2's header rebuild and Bonus complete announcement"
 relation = "not-ported"
 issue = 662
 

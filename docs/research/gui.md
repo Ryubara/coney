@@ -1446,14 +1446,14 @@ dot is drawn (**Coney's choice**: Coney cannot yet locate every kind of object, 
 made); a blip is settled (`Radar_AddBlip`'s batch and first show) at the next radar step or show, not as it is added;
 the blips are stepped in handle order, not slot (add) order, so which blips a dotless type-9 slot keeps from being
 stepped can differ (**Coney's stand-in**); the objectives' blink runs on Coney's radar update count (**Coney's
-stand-in**), not each blip's own count from its add, so its phase can be up to 4 updates off; the police hint's
-once-flag (`0x200`) is kept with the HUD for the level, not in the game's hint word (a stand-in until [#332](issue:332)
-ports that word); `Tutorial_IsHintUnlocked(8)` is not read ([#662](issue:662), as for hint `0x15`); hint `0x16` is
-[#332](issue:332)'s. Nothing in Coney marks a blip yet (the enemy scan's marks are [#1402](issue:1402)'s, with the rest
-of the wiring in play, through `Hud::markRadarBlip`), Coney makes no type-6 or type-8 blip yet (`HUD_RadarAddHuman`
-gives every human type 7), and the player arrow's icon is 362 until something sets it (the down icons and the two-player
-icons, [#549](issue:549)). The police hint's brain lookup (`Hud::setRadarBrainLookup`) is not given by play yet, so the
-hint waits for the police blips. Tests: `repo:tests/hud/radar_blips_test.cpp`.
+stand-in**), not each blip's own count from its add, so its phase can be up to 4 updates off. The police hint (8) and
+hint `0x16` (22) keep their flags in [the game-hint flag word](hud-messages.md#hint-flags) and read their unlocks; the
+blip step returns the hints due and the HUD queues them and sets their flags. Nothing in Coney marks a blip yet (the
+enemy scan's marks are [#1402](issue:1402)'s, with the rest of the wiring in play, through `Hud::markRadarBlip`), Coney
+makes no type-6 or type-8 blip yet (`HUD_RadarAddHuman` gives every human type 7), and the player arrow's icon is 362
+until something sets it (the down icons and the two-player icons, [#549](issue:549)). The police hint's brain lookup
+(`Hud::setRadarBrainLookup`) is not given by play yet, so the hint waits for the police blips. Tests:
+`repo:tests/hud/radar_blips_test.cpp`.
 
 ## Open questions
 

@@ -1998,18 +1998,30 @@ the player's money, so only the order means anything. Updates count from that ru
 | 116852-116871 | 2.3 to 3.1 | **`SetCheckPoint(3)`**; `MS_C2_3` done; `EConey_Sub5` preloaded; objective **`MS_C3_1`** (0/3); five radar objectives |
 | 117333 | 3.1 | **`SPRAYATTACK`**, then `RM_1` about every 1,820 updates (the run stopped here) |
 
-**The game hints.** Confirmed (code) at the addresses:
+**The game hints.** Confirmed (code) at the addresses. "The word" is [the game-hint flag
+word](hud-messages.md#hint-flags) `W_GameState + 0x00`, 64 bits, whose low half is saved with the profile; "the common
+gate" is the game's hints on (byte `W_GameState + 0x56e2`), no Armies stage and the hint unlocked
+(`Tutorial_IsHintUnlocked`, `0x001cea38`).
 
-- **Hint 16** is queued by `Tag_StartSpray` (`0x0022e610`) when the game's hints are on (`W_GameState + 0x56e2`), the
-  level is not an Armies stage, hint 16 is unlocked, a two-bit counter (game state bits 19-20) is below 2 and the
-  level's number is 87. `Tag_End` (`0x0022e848`) withdraws it and, after a finished tag, adds 1 to the counter: it
-  shows at every spray until two tags are finished, in `level87` only.
-- **Hint 22** is queued once (game state flag `0x10000000`) by `Radar_Update` (`0x001c5210`) when a mission-objective
-  blip (kind 10) is more than 1.0 m above or below the player and |dx| + |dy| is under 20 m (`0x0050e9ac`,
-  `0x0050e9b8`).
-- **Hints 24 and 25** are queued by `Human_KnockDown` (`0x0022f100`) when a player goes down: 24 while a two-bit
-  counter (game state bits 30-31) is below 2, then 25 at 2; each adds 1 to the counter. Both need the hints on, no
-  Armies stage, and `0x006092b8` at 0.
+- **Hint 16** is queued by `Tag_StartSpray` (`0x0022e610`) behind the common gate while a two-bit counter (bits 19-20
+  of the word) is below 2 and the level's number (level record `+0x04`) is 87. `Tag_End` (`0x0022e848`), while the
+  counter is below 2 in level 87, always withdraws hint 16 (`HintBox_WithdrawGameHint`) and, behind the common gate and
+  only for a finished tag (the human's byte `+0x3ba`), adds 1 to the counter: the hint shows at every spray until two
+  tags are finished, in `level87` only.
+- **Hint 22** is queued by `Radar_Update` (`0x001c5210`) behind the common gate (checked in both branches, above and
+  below), once: it needs bit 28 (`0x10000000`) clear and sets it right after queueing. The test runs for a blip of kind
+  10 (mission objective) that follows an object, when the object is more than 1.0 m above or below the player and
+  |dx| + |dy| is under 20 m (`0x0050e9ac`, `0x0050e9b8`): the same test that turns its icon into the up or down arrow.
+  A locked hint or the hints off leave the flag clear. `Radar_Update` returns at once unless the radar is created and
+  on ([GUI](gui.md#radar-update)), so no hint 22 while the radar is off.
+- **Hints 24 and 25** are queued by `Human_KnockDown` (`0x0022f100`) for a human that was not already down and is a
+  player (human byte `+0x1b0` not -1), and by `Human_GoDown` (`0x0022af48`). The test, in this order: the counter (bits
+  30-31) below 3, **`0x006092b8` at 0**, the hints switch and no Armies stage; then hint 24 if the counter is below 2
+  and hint 24 is unlocked, otherwise hint 25 if the counter is exactly 2 and hint 25 is unlocked. The counter goes up
+  by 1 before the hint is queued. So the sequence is 24, 24, 25 and nothing from the fourth on; a locked hint 24 below
+  2 (or 25 at 2) queues nothing and leaves the counter. `0x006092b8` is the hint box's `+0x68` (the box is the widget
+  at `0x00609250`): its current text pointer, 0 only while the box is empty (confirmed (runtime), run
+  r-20261129-game-hint-word, [the word](hud-messages.md#hint-flags)), so these hints wait for an empty box.
 
 ### `level87`: Coney's run and the fix list {#level87-fixes}
 
@@ -2102,8 +2114,12 @@ Fixes, in the order to take them (each one implementer unit):
    so "no target until L1", this fix's first wording, was wrong.
 6. **The stealth kill** ([Stealth](stealth.md#stealth-kill); not in Coney yet): checkpoint 5's kill lesson needs it.
    Without it the guard is only hit, calls for help and the mission fails.
-7. **The game hints** 16, 22 and 24/25 above: Coney queues only hint `0x15`. Add the three triggers with
-   their counters and flags in the game state. Hints 22 and 24/25 serve every level ([HUD](hud.md)).
+7. **The game hints** 16, 22 and 24/25 above: done. Coney keeps [the game-hint flag word](hud-messages.md#hint-flags)
+   in the game state, turns the hints on at every level's start, and the spray's start and end, the radar's step and
+   player 1's knock-down raise the hints by the rules above (`repo:src/hud/game_hints.h`). **Coney's choice**: the
+   knock-down hint is raised after the characters' step, from player 1's count of knock-downs, not inside the fall.
+   Not ported: `Human_GoDown`'s path (a hold or throw ending with a pad player down). The disc test
+   `repo:tests/platform/disc_tagging_test.cpp` checks hint 22 and then hint 16 at checkpoint 1.
 8. **Attacking on sight**: the Destroyers of chapters 2-4 do not react to the player until hit ([AI: attacking on
    sight](ai-gangs.md#aggro-on-sight)).
 9. **The tag's look**: the mist and the wall tag (fixes 6 and 7 of [Crimes](crimes.md#tag-coney-fixes)),

@@ -1348,6 +1348,15 @@ coney = "src/hud/hint_box.h:HintBox::update"
 status = "legacy"
 
 [[function]]
+address = 0x001ce1e8
+name = "HintBox_QueueGameHint"
+page = "hud-messages.md#hints-hudsettutorialtext"
+role = "queues the game's hint `id` (`CfgTutorialMessage`'s table) at priority 2"
+level = "confirmed-code"
+coney = "src/hud/hud.h:Hud::queueGameHint"
+status = "compared"
+
+[[function]]
 address = 0x001ce3c0
 name = "HintBox_Queue"
 page = "hud-functions-panels.md#fn-tutorialhud"

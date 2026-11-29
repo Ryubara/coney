@@ -112,6 +112,11 @@ void GameplayMode::beginTagSpray() {
                          tagPath(pattern, m_state.story.tagPatternCount), tagTuning(difficulty));
     m_log(std::format("tag: player sprays tag {:.0f}, {} path points, difficulty {}\n", intro.tag,
                       m_tagSession->game().path().size(), difficulty));
+    // Hint 16 in level87 until two tags are finished, before the tag is told
+    // (docs/research/scripting.md#level87-hints).
+    if (m_context.hud != nullptr) {
+        m_context.hud->tagSprayStarted();
+    }
     m_tagSpots.setTagger(intro.tag, intro.human);
     callTagStart(intro.human, intro.tag, intro.flag);
 }
@@ -145,6 +150,10 @@ void GameplayMode::updateTagging(const Pads& pads, double seconds) {
             const TagIntro intro = *m_tagIntro;
             m_tagIntro.reset();
             m_log(std::format("tag: the spray of tag {:.0f} was cut short\n", intro.tag));
+            // Tag_End's first step, hint 16's: withdrawn, nothing counted.
+            if (m_context.hud != nullptr) {
+                m_context.hud->tagEnded(false);
+            }
             m_scripted->storyHost().lockMovement(intro.human, false);
             if (m_context.messages != nullptr) {
                 m_context.messages->deliver(m_scripts, intro.human, kTagEndEvent, 0.0, intro.tag, 0.0);
@@ -183,6 +192,10 @@ void GameplayMode::updateTagging(const Pads& pads, double seconds) {
     const bool finished = m_tagSession->end().finished;
     m_log(std::format("tag: tag {:.0f} {}\n", tag, finished ? "finished" : "left unfinished"));
     m_tagSession.reset();
+    // Tag_End's first step: hint 16 withdrawn, and a finished tag counted toward its two.
+    if (m_context.hud != nullptr) {
+        m_context.hud->tagEnded(finished);
+    }
     m_scripted->storyHost().lockMovement(human, false);
     if (auto* scripted = dynamic_cast<ScriptedPlayer*>(m_level.get())) {
         scripted->endTagSpray();

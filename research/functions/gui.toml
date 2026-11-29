@@ -249,15 +249,6 @@ what = "the objectives' blink runs on Coney's radar update count, not each blip'
 relation = "stand-in"
 issue = 1018
 
-[[function.gaps]]
-what = "the police hint's once-flag is kept for the level, not in the game's hint word"
-relation = "stand-in"
-issue = 332
-
-[[function.gaps]]
-what = "Tutorial_IsHintUnlocked(8) is not read for the police hint"
-relation = "not-ported"
-issue = 662
 
 [[function.gaps]]
 what = "hint 22"

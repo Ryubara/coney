@@ -40,7 +40,7 @@ inline constexpr std::uint8_t kHintUnlockType = 11;
 
 /// The game state's side of the game hints, which the level's start hands the HUD (Hud::setGameHints()): the word
 /// (`W_GameState + 0x00`, GameState::hintFlags()) read and written whole, and the unlock test. A HUD without them
-/// (a network guest's, a test's) keeps a word of its own for the session and finds every hint locked.
+/// (a network guest's, a test's) keeps a word of its own for the session and finds every hint unlocked.
 struct GameHintHost {
     std::function<std::uint64_t()> load;            ///< The word now.
     std::function<void(std::uint64_t word)> store;  ///< Writes the word back.
