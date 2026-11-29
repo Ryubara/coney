@@ -135,13 +135,13 @@ TEST_CASE("a loose object wears once per throw: only with the throw flag, which 
     const ContactWear kept = coney::world_objects::contactWear(noThrower);
     CHECK(kept.wears);
     CHECK_FALSE(kept.clearsThrowFlag);
-    // Without the flag, or against a world object already spent, nothing.
+    // Without the flag, or against a glass pane, nothing.
     ContactWearInput dropped = thrown;
     dropped.throwFlag = false;
     CHECK_FALSE(coney::world_objects::contactWear(dropped).wears);
-    ContactWearInput spent = thrown;
-    spent.otherSpent = true;
-    CHECK_FALSE(coney::world_objects::contactWear(spent).wears);
+    ContactWearInput pane = thrown;
+    pane.otherGlassPane = true;
+    CHECK_FALSE(coney::world_objects::contactWear(pane).wears);
 }
 
 TEST_CASE("a melee weapon's break makes two dust clouds at its pose, hides it and removes it unless the kind is -2",

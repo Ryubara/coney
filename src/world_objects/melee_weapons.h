@@ -26,7 +26,7 @@ struct ContactWearInput {
     bool guitar = false;         ///< Its material is `GUITAR` (154).
     bool cashRegister = false;   ///< Its model is kHeldCashRegisterModel.
     bool held = false;           ///< A human holds it (`WorldObject_GetHolder`).
-    bool otherSpent = false;     ///< The other side is a world object whose counters are already spent.
+    bool otherGlassPane = false; ///< The other side is a glass pane (`Object_AsGlassPane`).
     bool throwFlag = false;      ///< Its body has flag `1`: the first contact after a throw.
     bool lastHolder = false;     ///< It names a last holder (`+0x11c`, a thrower).
     bool otherHuman = false;     ///< The other side of the contact is a human.
@@ -44,8 +44,8 @@ struct ContactWear {
 };
 
 /// Whether a contact wears the object: an `overhead_weapon`, a `GUITAR` object or a held cash register on every
-/// contact; any other loose object only while its body has the throw flag and the other side is not a spent world
-/// object, the flag then cleared when it has a last holder; any other held object only on a contact with a human,
+/// contact; any other loose object only while its body has the throw flag and the other side is not a glass pane,
+/// the flag then cleared when it has a last holder; any other held object only on a contact with a human,
 /// with a holder that has a body whose `+0x38` is 0 (the last test, a contact with no object and flag `0x10000`, can
 /// never pass after the human test). Research: docs/research/objects.md#held-break
 /// @orig 0x003932c8 OverheadWeapon_ContactDamage (unknown)

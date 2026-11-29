@@ -82,6 +82,8 @@ struct RayContact {
     bool body = false;
     std::uint8_t material = 0;
     double human = 0; ///< The human whose body it was, by script handle; 0 for none.
+    bool glassPane =
+        false; ///< The body was a glass pane's (`Object_AsGlassPane`), which a contact never wears against.
 };
 
 /// The test a loose object's move asks for: the first surface along the ray from `origin` in the unit direction
@@ -210,11 +212,12 @@ class LooseObjects {
 
     /// Object `handle` leaves a hand at `position` turned by `rotation`, moving at `velocity` and spinning at
     /// `angularVelocity` (both zero for a drop). A throw names its `thrower`, which sets body flag `1`
-    /// (`Human_ReleaseThrow`); 0 is a drop. Replaces any flight it had.
+    /// (`Human_ReleaseThrow`); 0 is a drop. `throwFlag` sets the flag with no thrower named (an object whose last
+    /// holder `+0x11c` was cleared, as `Human_HandleMessage` `0x00246130` does). Replaces any flight it had.
     /// @orig 0x00257f38 Human_DropHeld (unknown)
     /// @orig 0x002586d8 Human_ReleaseThrow (unknown)
     void start(double handle, anim::Vec3 position, anim::Quat rotation, const Kind& kind, anim::Vec3 velocity = {},
-               anim::Vec3 angularVelocity = {}, double thrower = 0);
+               anim::Vec3 angularVelocity = {}, double thrower = 0, bool throwFlag = false);
 
     /// The object is removed or picked up: it leaves, and its settle with it.
     /// @orig 0x00391c10 WorldObject_Remove (unknown)

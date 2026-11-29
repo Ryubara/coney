@@ -207,9 +207,9 @@ ContactWear contactWear(const ContactWearInput& input) {
     if (input.overheadWeapon || input.guitar || (input.held && input.cashRegister)) {
         return ContactWear{.wears = true, .clearsThrowFlag = false};
     }
-    // Loose: never against a spent world object, and only with the throw flag, which goes when it names a thrower.
+    // Loose: never against a glass pane, and only with the throw flag, which goes when it names a last holder.
     if (!input.held) {
-        if (input.otherSpent || !input.throwFlag) {
+        if (input.otherGlassPane || !input.throwFlag) {
             return {};
         }
         return ContactWear{.wears = true, .clearsThrowFlag = input.lastHolder};
