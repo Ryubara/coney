@@ -12,12 +12,16 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "ai/brain.h"
+#include "ai/brain_events.h"
 #include "ai/crew.h"
 #include "ai/formations.h"
 #include "ai/gangs.h"
 #include "ai/goal.h"
 #include "ai/move_action.h"
+#include "ai/move_to_human_action.h"
+#include "ai/reaction_goals.h"
 #include "ai/route_planner.h"
+#include "ai/taunt_action.h"
 #include "ai/turn_action.h"
 #include "human/human.h"
 #include "human/locomotion.h"
@@ -35,12 +39,13 @@ namespace {
 // The distance in plan between two points.
 float planDistance(Vec3 a, Vec3 b) { return std::hypot(b.x - a.x, b.y - a.y); }
 
-// The player's crew: a gang holding the player as chief and `count` AI members `away` metres east of him.
-int makeCrew(AiScene& scene, int count, float away, std::vector<Brain*>& members) {
+// The player's crew: a gang holding the player as chief and `count` AI members of `type` `away` metres east of him.
+int makeCrew(AiScene& scene, int count, float away, std::vector<Brain*>& members,
+             coney::ai::BrainType type = coney::ai::BrainType::Gang) {
     const int gang = scene.brains.gangs().create(1, "Warriors");
     scene.brains.gangs().addMember(gang, scene.player());
     for (int k = 0; k < count; ++k) {
-        Brain& member = scene.add({40.0F + away, 40.0F + 2.0F * static_cast<float>(k), 0.0F}, 0.0F);
+        Brain& member = scene.add({40.0F + away, 40.0F + 2.0F * static_cast<float>(k), 0.0F}, 0.0F, type);
         scene.brains.gangs().addMember(gang, member);
         members.push_back(&member);
     }
@@ -153,6 +158,285 @@ TEST_CASE("a follower whose crewmate is attacked faces the attacker and never at
     CHECK(members[0]->target() == &enemy);
     CHECK(members[0]->topGoal()->type() == GoalType::FollowPlayer);
     CHECK(enemy.human().fighter().health().value() == 1400);
+}
+
+TEST_CASE("a fighting follower backs off from an attacker within the far range and only turns to one beyond it",
+          "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002de7c0 (within the range the band from range + 0.5
+    // m to range + 1 m, 3000 ms; at or beyond it the turn alone)
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 1, 3.0F, members);
+    follow(scene, gang);
+    scene.run(2);
+    Brain& follower = *members[0];
+
+    // An attacker two metres off, standing: well within the far range.
+    Brain& near = scene.add({45.0F, 40.0F, 0.0F}, 0.0F);
+    near.addEnemy(follower);
+    near.setTarget(&follower);
+    const coney::ai::MoveToHumanAction* band = nullptr;
+    for (int k = 0; k < 30 && band == nullptr; ++k) {
+        scene.run(1);
+        band = dynamic_cast<const coney::ai::MoveToHumanAction*>(follower.frontAction());
+    }
+    REQUIRE(band != nullptr);
+    CHECK(band->band());
+    CHECK(band->bandNear() == follower.meleeFar() + 0.5F);
+    CHECK(band->bandFar() == follower.meleeFar() + 1.0F);
+    CHECK(band->limitMs() == 3000);
+    // It walks away from him (west: he stands to its east).
+    const float startX = follower.human().position().x;
+    scene.run(20);
+    CHECK(follower.human().position().x < startX - 0.3F);
+}
+
+TEST_CASE("a fighting follower beyond the far range of its attacker turns to him and does not close in", "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002de7c0
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 1, 3.0F, members);
+    follow(scene, gang);
+    scene.run(2);
+    Brain& follower = *members[0];
+
+    // An attacker eight metres off: beyond the far range, within the 20 m the follower looks for one.
+    Brain& far = scene.add({51.0F, 40.0F, 0.0F}, 0.0F);
+    far.addEnemy(follower);
+    far.setTarget(&follower);
+    REQUIRE(follower.distanceTo(far) > follower.meleeFar());
+    bool moved = false;
+    bool turned = false;
+    for (int k = 0; k < 30; ++k) {
+        scene.run(1);
+        moved = moved || dynamic_cast<const coney::ai::MoveToHumanAction*>(follower.frontAction()) != nullptr;
+        turned = turned || dynamic_cast<const coney::ai::TurnAction*>(follower.frontAction()) != nullptr;
+    }
+    CHECK(turned);
+    CHECK_FALSE(moved);
+}
+
+TEST_CASE("a fighting follower takes the near range for a busy attacker who still stands: between the two ranges "
+          "it only turns to him",
+          "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002deb20-0x002deb64: the range is the far melee
+    // range (+0x140), the near one (+0x13c) when HumanRecord_AreActionsBlocked or Human_IsBusy of the target answers
+    // 1; at or beyond the range the turn alone (0x002deb74)
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 1, 3.0F, members);
+    follow(scene, gang);
+    scene.run(2);
+    Brain& follower = *members[0];
+
+    // An attacker 4 m off: within the far range (5 m), beyond the near one (3 m). Still standing either way.
+    Brain& attacker = scene.add({47.0F, 40.0F, 0.0F}, 0.0F);
+    // Just hit: his hit timer (record +0x108) runs. (The test's other half, his actions blocked, is not set up here: a
+    // man down, cuffed or wounded goes for nobody, so he takes no attack slot and the follower has no fight mode.)
+    attacker.human().fighter().readBusyUntilAs(std::uint64_t{1} << 40U);
+    REQUIRE(coney::ai::humanBusy(attacker.human()));
+    REQUIRE(attacker.human().state() == coney::human::TargetState::Standing);
+    attacker.addEnemy(follower);
+    attacker.setTarget(&follower);
+    REQUIRE(follower.meleeNear() < follower.distanceTo(attacker));
+    REQUIRE(follower.distanceTo(attacker) < follower.meleeFar());
+    // While he stays between the two ranges.
+    bool moved = false;
+    bool turned = false;
+    for (int k = 0; k < 30; ++k) {
+        const float distance = follower.distanceTo(attacker);
+        if (distance <= follower.meleeNear() || distance >= follower.meleeFar()) {
+            break;
+        }
+        scene.run(1);
+        moved = moved || dynamic_cast<const coney::ai::MoveToHumanAction*>(follower.frontAction()) != nullptr;
+        turned = turned || dynamic_cast<const coney::ai::TurnAction*>(follower.frontAction()) != nullptr;
+    }
+    CHECK(follower.target() == &attacker);
+    CHECK(turned);
+    CHECK_FALSE(moved);
+}
+
+TEST_CASE("a fighting follower measures its attacker's range in 3D: one on a ledge within it across the ground but "
+          "beyond it in 3D is only turned to",
+          "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002deb68: Vec_DistSq of the two humans (x, y and z)
+    // against the range squared; at or beyond it the turn alone, within it the band
+    AiScene scene;
+    // A 3.5 m ledge east of the follower.
+    scene.mesh = coney::test::makeMesh(coney::test::join(coney::test::floorAt(0.0F, 0.0F, 80.0F, 0.0F, 80.0F),
+                                                         coney::test::floorAt(3.5F, 46.0F, 49.0F, 38.0F, 42.0F)));
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 1, 3.0F, members);
+    follow(scene, gang);
+    scene.run(2);
+    Brain& follower = *members[0];
+
+    // An attacker on the ledge, 4 m off across the ground and 3.5 m up: 5.3 m in 3D, beyond the 5 m far range.
+    Brain& above = scene.add({47.0F, 40.0F, 3.5F}, 0.0F);
+    REQUIRE(above.human().position().z > 3.4F);
+    above.addEnemy(follower);
+    above.setTarget(&follower);
+    REQUIRE(follower.attackSlots().size() == 1);
+    REQUIRE(follower.distanceTo(above) < follower.meleeFar());
+    // While he stays beyond the range in 3D (he walks toward the follower and off the ledge after some updates).
+    bool moved = false;
+    bool turned = false;
+    for (int k = 0; k < 30; ++k) {
+        if (coney::anim::distance(follower.human().position(), above.human().position()) < follower.meleeFar()) {
+            break;
+        }
+        scene.run(1);
+        moved = moved || dynamic_cast<const coney::ai::MoveToHumanAction*>(follower.frontAction()) != nullptr;
+        turned = turned || dynamic_cast<const coney::ai::TurnAction*>(follower.frontAction()) != nullptr;
+    }
+    CHECK(follower.target() == &above);
+    CHECK(turned);
+    CHECK_FALSE(moved);
+}
+
+TEST_CASE("a follower on a ledge within 9 m of its leader across the ground but beyond it in 3D follows",
+          "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002de7c0: the stand test compares Vec_DistSq of the
+    // two humans (x, y and z) with the stand distance squared (a leader 2.2 m up counts his height, confirmed
+    // (runtime))
+    AiScene scene;
+    // A 5 m ledge 8 m east of the chief.
+    scene.mesh = coney::test::makeMesh(coney::test::join(coney::test::floorAt(0.0F, 0.0F, 80.0F, 0.0F, 80.0F),
+                                                         coney::test::floorAt(5.0F, 46.0F, 50.0F, 36.0F, 44.0F)));
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 0, 0.0F, members);
+    // 8 m off across the ground and 5 m up: 9.4 m in 3D, beyond the 9 m stand distance.
+    Brain& above = scene.add({48.0F, 40.0F, 5.0F}, 0.0F);
+    REQUIRE(above.human().position().z > 4.9F);
+    scene.brains.gangs().addMember(gang, above);
+    REQUIRE(above.distanceTo(scene.player()) <= coney::ai::kCrewFollowDistance);
+    follow(scene, gang);
+    scene.run(2);
+    CHECK(above.findGoal(GoalType::FollowFormation) != nullptr);
+}
+
+TEST_CASE("a standing follower keeps its failed walk past the second's wait; it clears it only when it must follow",
+          "[ai][crew]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x002de7c0: the counter (+0x24) counts every update the
+    // failure (+0x284) is set, but is tested against 31, and the failure cleared, only on the path that follows
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 1, 3.0F, members);
+    follow(scene, gang);
+    scene.run(2);
+    Brain& follower = *members[0];
+    REQUIRE(follower.findGoal(GoalType::FollowFormation) == nullptr);
+
+    follower.setMoveFailure(coney::ai::MoveFailure::Stuck);
+    scene.run(40);
+    CHECK(follower.findGoal(GoalType::FollowFormation) == nullptr);
+    CHECK(follower.moveFailure() == coney::ai::MoveFailure::Stuck);
+}
+
+TEST_CASE("event 19 gives the follow goal again, in mode 1, to any AI member of the crew but its chief, even one with "
+          "no goal",
+          "[ai][crew]") {
+    // Expected: ai-code.md#t1-warrior-follow, confirmed (code) at 0x00311928: for 19 the named human's brain must be of
+    // this gang, not its leader and not a player's (type +4 not 0); then its goals pop to the base and FollowPlayer
+    // (mode 1) is pushed. Nothing asks for a goal already there.
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int crew = makeCrew(scene, 1, 3.0F, members, coney::ai::BrainType::Warrior);
+    follow(scene, crew);
+    scene.run(2);
+    Brain& member = *members[0];
+    member.clearGoals();
+    REQUIRE(member.goalCount() == 0);
+
+    static_cast<void>(coney::ai::deliverEvent(member, coney::ai::BrainEvent{.id = 19}));
+    REQUIRE(member.topGoal() != nullptr);
+    REQUIRE(member.topGoal()->type() == GoalType::FollowPlayer);
+    const auto* goal = dynamic_cast<const coney::ai::FollowPlayerGoal*>(member.topGoal());
+    REQUIRE(goal != nullptr);
+    CHECK(goal->mode() == 1);
+    // The chief, a player, is given nothing.
+    static_cast<void>(coney::ai::deliverEvent(scene.player(), coney::ai::BrainEvent{.id = 19}));
+    CHECK(scene.player().goalCount() == 0);
+}
+
+TEST_CASE("a Warrior under the follow tactic who hears a help call against a threat joins no fight", "[ai][crew]") {
+    // Expected: ai-code.md#t1-warrior-follow, confirmed (code) at 0x00311928: the follow tactic takes event 0x14 (its
+    // OnViolence 0x00311250, then 1), so the Warrior's own handler (0x003063b0, Brain_OnViolenceSeen) never sides in
+    // the fight; at level34 checkpoint 5 a Rogue hit by a Fury calls for help within the AI Warriors' hearing
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int crew = makeCrew(scene, 1, 3.0F, members, coney::ai::BrainType::Warrior);
+    follow(scene, crew);
+    Brain& follower = *members[0];
+    // A stranger hit by a man of a gang at war with the crew (a threat to the Warrior), 4 m from him.
+    const int rogues = scene.brains.gangs().create(19, "Rogues");
+    Brain& victim = scene.add({47.0F, 40.0F, 0.0F}, 0.0F);
+    scene.brains.gangs().addMember(rogues, victim);
+    const int furies = scene.brains.gangs().create(21, "Furies");
+    Brain& aggressor = scene.add({48.0F, 40.0F, 0.0F}, 0.0F);
+    scene.brains.gangs().addMember(furies, aggressor);
+    scene.brains.gangs().makeEnemies(crew, furies);
+    scene.run(2);
+    REQUIRE(follower.topGoal() != nullptr);
+    REQUIRE(follower.topGoal()->type() == GoalType::FollowPlayer);
+
+    // The shared handler's 20 m help call, as a hit Rogue makes it (0x00292d80).
+    coney::ai::broadcastHelpCall(victim, coney::ai::kHelpCallShared, &aggressor, 124);
+    CHECK(follower.target() == nullptr);
+    CHECK(follower.findGoal(GoalType::Fight) == nullptr);
+    CHECK(follower.findGoal(GoalType::HelpRespond) == nullptr);
+    CHECK(follower.topGoal()->type() == GoalType::FollowPlayer);
+    // The tactic takes the event: nothing after it hears it.
+    CHECK(coney::ai::deliverEvent(
+        follower, coney::ai::BrainEvent{.id = coney::ai::kEventViolence, .other = &aggressor, .victim = &victim}));
+}
+
+TEST_CASE("a Warrior under the follow tactic near a stranger the chief knocked out may taunt him, one time in ten",
+          "[ai][crew]") {
+    // Expected: ai-code.md#t1-warrior-follow, confirmed (code) at 0x00311250: with the aggressor a player, a free
+    // member picks a side; one whose actions are blocked or who is busy, within the member's far melee range + 2 m,
+    // gets a draw under 10 of Random_Int(100): a turn to him and the taunt of kind 8 with line 0xc2 over a man down and
+    // not wounded
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int crew = makeCrew(scene, 1, 3.0F, members, coney::ai::BrainType::Warrior);
+    follow(scene, crew);
+    Brain& follower = *members[0];
+    const int rogues = scene.brains.gangs().create(19, "Rogues");
+    Brain& victim = scene.add({44.5F, 40.0F, 0.0F}, 0.0F);
+    scene.brains.gangs().addMember(rogues, victim);
+    scene.run(2);
+    victim.human().script().knockedOut = true;
+
+    // The player's hit on him, told to the Warrior again and again: some draws taunt, most do not, none fights.
+    const coney::ai::BrainEvent seen{.id = coney::ai::kEventViolence, .other = &scene.player(), .victim = &victim};
+    int taunts = 0;
+    constexpr int kTries = 200;
+    for (int k = 0; k < kTries; ++k) {
+        static_cast<void>(follower.clearActions());
+        CHECK(coney::ai::deliverEvent(follower, seen));
+        if (follower.actionCount() == 2) {
+            ++taunts;
+            CHECK(dynamic_cast<const coney::ai::TurnAction*>(follower.frontAction()) != nullptr);
+        }
+    }
+    CHECK(taunts > 0);
+    CHECK(taunts < kTries / 4);
+    CHECK(follower.target() == nullptr);
+    CHECK(follower.findGoal(GoalType::Fight) == nullptr);
+
+    // A taunt queued: after the turn, the taunt over the downed man.
+    for (int k = 0; k < kTries && follower.actionCount() != 2; ++k) {
+        static_cast<void>(follower.clearActions());
+        static_cast<void>(coney::ai::deliverEvent(follower, seen));
+    }
+    REQUIRE(follower.actionCount() == 2);
+    follower.popAction();
+    const auto* taunt = dynamic_cast<const coney::ai::TauntAction*>(follower.frontAction());
+    REQUIRE(taunt != nullptr);
+    CHECK(taunt->kind() == 8);
+    CHECK(taunt->line() == 0xc2);
 }
 
 TEST_CASE("the chief's automatic commands: attack 1.5 s after his target is close while he has attackers, follow "

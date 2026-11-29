@@ -106,6 +106,15 @@ coney = "src/animation/anim_math.h:nlerp"
 status = "legacy"
 
 [[function]]
+address = 0x00336ce0
+name = "Vec_DistSq"
+page = "maths.md#distances"
+role = "Squared distance of two points in 3D: the difference in x, y and z, each squared, summed as (x + y) + z; w is ignored."
+level = "confirmed-code"
+coney = "src/ai/crew.cpp:distanceSquared"
+status = "compared"
+
+[[function]]
 address = 0x00337308
 name = "Segment_Intersect2D"
 page = "maths.md#helpers"

@@ -1051,7 +1051,9 @@ help, his last command neither hold nor scatter, and no member under attack or h
 brain's `+0x2d5` set that is the [hide tactic](#warrior-hide) (`0x13`). Leaving the shadow re-dispatches the kept
 command, forced, when the gang's tactic is still the hide. Both are silent.
 
-## The default command: follow {#warrior-follow}
+### The default command: follow {#warrior-follow}
+
+Confirmed (code) at the addresses cited; a block with a level of its own states it.
 
 **Follow is the default, and the game issues it itself.** Confirmed (code) at the addresses cited:
 
@@ -1067,8 +1069,8 @@ command, forced, when the gang's tactic is still the hide. Both are silent.
   the first player. So the crew leaves `GoalJoinCinematic` and goes straight back to following.
 - `Human_SetWarChief` (`0x002398b0`) re-issues the player's last command (`+0x41a`) to the new chief's gang.
 
-A forced dispatch still passes the checks of step 1 above (a locked command system, `WCLockCommands`, or a disabled
-command gives nothing) and always rebuilds the tactic.
+A forced dispatch still passes the checks of [Warrior commands](#warrior-commands) step 1 (a locked command system,
+`WCLockCommands`, or a disabled command gives nothing) and always rebuilds the tactic.
 
 **The follow tactic** (fields after the base: `+0x20` the follow distance, 9 m; `+0x24` the next formation reshuffle;
 `+0x28` the next banter check; `+0x2c` the idle timer; `+0x30` "the leader is a player"; `+0x31` started):
@@ -1076,27 +1078,28 @@ command gives nothing) and always rebuilds the tactic.
 - **Start** (`0x003111a8`) gives the members their goals (`WarriorFollowTactic_GiveGoals` `0x00310f38`): the chief's
   formation takes slot set 9 (`0x00295dd8`); every member that is not the chief, not a player (human `+0x1b0` = −1) and
   not down is popped to his goal base, marked (`Brain_PopToGoalBase`, `Brain_MarkGoalBase`) and gets
-  **`GoalFollowPlayer(9 m, chief, mode 3)`** (`0x002de380`, type `0x32`, vtable
-  `0x00541d70`). In a two-player game a Warrior of the first player's gang more than 10 m from him whose nearest player
-  is the other one gets `FollowAndDefend` (`0x35`, `0x002bca20`) on that player instead. "Not down" is
-  `Human_IsDownOrDead` (`0x00227e60`) returning 0: the human has its record (`+0xd4`) and none of the state bits
-  `0x180050000` (`0x100000000` dead, `0x80000000` dying, `0x40000` knocked out, `0x10000` tackled;
-  [Combat](combat/index.md#state-flags)). It does not read the brain's `+0x09` (`BrDead`), the health, or knocked down
-  (`0x80000`): a member made dead to the AI still gets the follow goal. Confirmed (code). The binding `HuIsAlive` is the
-  same test. Start also fills the gang's anim group 604 with ten idle clips (`0x00169468`; End `0x00311230` undoes it).
+  **`GoalFollowPlayer(9 m, chief, mode 3)`** (`0x002de380`, type `0x32`, vtable `0x00541d70`). In a two-player game
+  a Warrior of the first player's gang more than 10 m from him whose nearest player is the other one gets
+  `FollowAndDefend` (`0x35`, `0x002bca20`) on that player instead. "Not down" is `Human_IsDownOrDead` (`0x00227e60`)
+  returning 0: the human has its record (`+0xd4`) and none of the state bits `0x180050000` (`0x100000000` dead,
+  `0x80000000` dying, `0x40000` knocked out, `0x10000` tackled; [Combat](combat/index.md#state-flags)). It does not
+  read the brain's `+0x09` (`BrDead`), the health, or knocked down (`0x80000`): a member made dead to the AI still gets
+  the follow goal. The binding `HuIsAlive` is the same test. Start also fills the gang's anim group 604 with ten idle
+  clips (`0x00169468`; End `0x00311230` undoes it).
 - **Process** (`0x00311638`): done (1) when the gang has no leader; every 8 s the chief's slot set is re-picked
-  (`0x00295db0`, one of two); every 1 s (0.25 s while the chief holds something) a banter check: when no scene plays,
-  no member has an enemy and every member has been idle for 25 s, one member says an idle line and looks at the
-  chief for 4 s. Otherwise it returns 0, so the tactic never ends by itself.
-- **Events** (`0x00311928`): 19 for a member (not the chief) with a goal: flushed and given `FollowPlayer` mode 1;
-  11 from a Warrior: the gang's warning line (`0x001691a0`, by how many are left and whether the spotter is beyond
-  12 m); 20 (violence nearby): consumed, and a free member near a busy offender looks at him for 3 s, with a 10 %
-  taunt (`0x00311250`); 22 with argument 1: the goals are given again.
-- Repeating the follow command (unforced, under type `0x12`) calls `0x003114e0`: each member holding `FollowPlayer`
-  without `FollowFormation` (`0x33`) also gets `FollowFormation(0.75 m, chief, 1)`.
+  (`0x00295db0`, one of two); every 1 s (0.25 s while the chief holds something, 5 ms after it clears a way for him) a
+  banter check: when no member has attackers, no scene plays and no free member's human `+0x1a8` is set for 25 s, one
+  free member says an idle line and looks at the chief for 4 s. Otherwise it returns 0: it never ends by itself.
+- **Events** (`0x00311928`): 19 for an AI member (brain type not 0) but the chief: flushed and given `FollowPlayer`
+  mode 1; 11 from a Warrior: the gang's warning line (`0x001691a0`, by how many are left and whether the spotter is
+  beyond 12 m); 20 (violence nearby, a help call): taken, so a member's own handler (`0x003063b0`) never fights for
+  it; only with a player as aggressor may a free member look at a busy man on his side 3 s and taunt at 10 %
+  (`0x00311250`, [the row](ai-code.md#t1-warrior-follow)); 22 with argument 1: the goals are given again.
+- Repeating the follow command (unforced, under type `0x12`) calls `0x003114e0`: each AI member but the chief, not
+  knocked out or cuffed, holding `FollowPlayer` without `FollowFormation` (`0x33`) also gets `FollowFormation(0.75 m,
+  chief, turn-with-leader 0, no time limit)`.
 
-**Adding a member who is already in the gang** (`GangAddMember` → `Gang_AddMember`, `0x00166308`; confirmed (code) at
-the cited addresses). There is no early return:
+**Adding a member who is already in the gang** (`GangAddMember` → `Gang_AddMember`, `0x00166308`). No early return:
 
 1. A human whose brain `+0x20c` names any gang, the same one included, first has his actions, target, counted enemies
    and brain `+0x164` list cleared. He then leaves through `Gang_RemoveMember(old, h, 1)` (`0x001664d8`):
@@ -1113,27 +1116,27 @@ the cited addresses). There is no early return:
 when that returns 1), then to the running tactic (vtable `+0x4c`) while the gang is not empty, or for a removal. The
 follow tactic answers 22 with `+8` = 1 by `WarriorFollowTactic_GiveGoals` for **every** non-player member who is
 not down and not the leader, not only the one added. Each is popped to his goal base and marked; nothing requires an
-empty stack. That is the only way back: `Process` gives no goals, and `GangBrFlush` (`0x0016ba18`) clears the goals
-and actions but leaves the tactic at gang `+0x40`.
+empty stack. That is the only way back: `Process` gives no goals, and `GangBrFlush` (`Gang_FlushBrainsById`,
+`0x0016ba18`) clears the goals and actions but leaves the tactic at gang `+0x40`.
 
-So `level80`'s `EndStartCam` works in the original by its own `GangAddMember` calls:
-`GangBrFlush(0)`, `GangBrDead(0, nil)`, then `GangAddMember(0, −1, h)` for the player and both Warriors. Each add
-re-runs `GiveGoals`. The player's add also clears and resets the leader before the Warriors' adds; the Warriors' own
-adds give everyone the follow again.
+So `level80`'s `EndStartCam` works in the original by its own `GangAddMember` calls: `GangBrFlush(0)`,
+`GangBrDead(0, nil)`, then `GangAddMember(0, −1, h)` for the player and both Warriors. Each add re-runs `GiveGoals`;
+the player's also clears and resets the leader before the Warriors' adds, which give everyone the follow again.
+
 **`GoalFollowPlayer`'s Process** (`0x002de7c0`): done (2) when the leader is gone. The init (`0x002de380`) stores
 the distance **squared** (`+0x14`; 81 for the tactic's 9 m). Each update, confirmed (code):
 
-1. While brain `+0x284` (the last move's failure) is set, a counter (`+0x24`) counts up; at 31 or more both are
-   cleared. So after a failed walk the follower waits about a second before it tries again.
+1. While brain `+0x284` (the last move's failure) is set, a counter (`+0x24`) counts up; only on the follow path
+   (step 2, not standing) is it tested, and at 31 or more both are cleared (`0x002de938`). So a follower waits about a
+   second after a failed walk before it tries again, and a standing follower keeps its failure.
 2. **Stand or follow.** It **stands** (no new goal) when all of these hold: the leader is within the distance
    (9 m; 10 m in fight mode), measured in **3D** between the two humans' positions (`Vec_DistSq` on the position
    table `0x00714b00`, so a leader 2.2 m up counts his height), its own brain `+0x2d5` equals the leader's (both set
-   or both clear), and it can walk straight to the leader (`Human_CanWalkStraightToHuman` `0x002221e0` on the
-   leader's position: the trains' test, then the walkable line from the follower's polygon, mask 0). Otherwise, while
-   the counter is 0, it pushes **`FollowFormation(0.75 m, leader, turn-with-leader 1, no time limit)`**
-   (`0x002dfba8`) and returns; that goal runs on top until it ends ([below](#warrior-follow)). The test runs only
-   while `FollowPlayer` is the top goal: while `FollowFormation` runs above it, nothing stands the follower down
-   early.
+   or both clear), and it can walk straight to the leader (`Human_CanWalkStraightTo` `0x002221e0` on the leader's
+   position: the trains' test, then the walkable line from the follower's polygon, mask 0). Otherwise, while the
+   counter is 0, it pushes **`FollowFormation(0.75 m, leader, turn-with-leader 1, no time limit)`** (`0x002dfba8`) and
+   returns; that goal runs on top until it ends (below). The test runs only while `FollowPlayer` is the top goal:
+   while `FollowFormation` runs above it, nothing stands the follower down early.
 3. With actions queued it returns. Otherwise the fight mode, or the idle behaviour below.
 
 **A move left over from `FollowFormation`** (confirmed (code) at the cited addresses). Neither `FollowFormation`'s
@@ -1159,19 +1162,18 @@ brain `+0x124`; only a follower whose brain is of type 3, a Warrior, can be in i
    `WarriorBrain_OnHitByChief` `0x00306190`).
 2. **Off** when any of the 16 attack slots on the follower (brain `+0x1a4`) is held by a player.
 3. **On** when any player's brain `+0x2e4` is set (the players at game state `+0x224` / `+0x228`).
-4. **On** when a member of its gang has attackers (`Gang_AnyMemberHasAttackers` `0x00169658`) and its own brain
-   `+0x152` is not 0, else off. `+0x152` counts the brains that have put this one in their enemy lists:
-   `Brain_CountHostile` (`0x0028ef20`) raises it, called by `Brain_AddEnemy` (`0x0028d538`, unless a player adds a
-   player) and by [the enemy scan](ai-fights.md#enemy-scan) (`Brain_ScanEnemies` `0x0028b358`, its call at `0x0028b9e8`);
-   `Brain_UncountHostile` (`0x0028ef30`) lowers it, called by the enemy scan (its call at `0x0028b7d0`),
-   `Brain_UncountEnemy` (`0x0028d6a0`) and
-   `Brain_UncountAllEnemies` (`0x0028ef48`). A player's `+0x152` is raised and lowered the same way and also
+4. **On** when a member of its gang has attackers (`Gang_AnyMemberHasAttackers` `0x00169658`) and its own brain `+0x152`
+   is not 0, else off. `+0x152` counts the brains that have put this one in their enemy lists: `Brain_CountHostile`
+   (`0x0028ef20`) raises it, called by `Brain_AddEnemy` (`0x0028d538`, unless a player adds a player) and by [the enemy
+   scan](ai-fights.md#enemy-scan) (`Brain_ScanEnemies` `0x0028b358`, its call at `0x0028b9e8`); `Brain_UncountHostile`
+   (`0x0028ef30`) lowers it, called by the enemy scan (its call at `0x0028b7d0`), `Brain_UncountEnemy` (`0x0028d6a0`)
+   and `Brain_UncountAllEnemies` (`0x0028ef48`). A player's `+0x152` is raised and lowered the same way and also
    recounted every 300 updates, which overwrites it ([The player](ai-brain-types.md#think-player)).
 
 So the leader's target alone turns it on (test 1): an AI follower is in fight mode whenever his player chief has
 locked on to anyone but a Warrior, whether or not anyone attacks.
 
-**In fight mode** (confirmed (code) at `0x002de7c0`): the stand distance is 10 m (squared 100) instead of the goal's 9 m,
+**In fight mode** (confirmed (code) at `0x002de7c0`): the stand distance is 10 m (squared 100), not the goal's 9 m;
 the field of view (brain `+0x12c`) becomes 2π, and with no actions queued:
 
 1. **The target**: his own target when it still passes `Brain_ValidateEnemy` (`0x0028d358`); else the human of his
@@ -1182,7 +1184,7 @@ the field of view (brain `+0x12c`) becomes 2π, and with no actions queued:
    mode below, from leaving the stance (the field of view stays 2π).
 2. It enters the fight stance (`0x0022fe80`). The range is the far melee range (brain `+0x140`), or the near one
    (`+0x13c`) when the target's actions are blocked or he is busy.
-3. **Beyond the range** it only **turns** to the target (`TurnToPointAction` `0x002fe000`, at the human's max turn).
+3. **Beyond the range** it only **turns** to the target (`TurnToPointAction_Init` `0x002fe000`, the human's max turn).
    **Within the range** it queues `MoveToHumanAction` (`MoveMelee`, [Move-to-human](ai-moving.md#move-melee)) on him
    with the band range + 0.5 m to range + 1.0 m and a 3 s limit: since he is already inside the band's near edge, it
    **backs off**, walking (gait 2), to keep that distance.
@@ -1193,15 +1195,13 @@ the field of view (brain `+0x12c`) becomes 2π, and with no actions queued:
 
 Confirmed (runtime) at `level34` checkpoint 5 ([Scripts](scripting.md#level34-fixes) item 16): Ash and Snow stood
 1.14-1.64 m from the standing player, turning to Furies that were 20.5 m (Snow) and 7.3 m (Ash) off when taken as
-targets, never walking toward them, and backed off at gait 2 (1.92 m/s) once a Fury came within 3.6 m (Snow) and
-4.1 m (Ash). (An earlier version of this page had the turn and the move the other way round, and the target as the
-nearest attacker within 20 m of the follower.)
+targets, never walking to them, and backed off at gait 2 (1.92 m/s) once a Fury was within 3.6 m (Snow) and 4.1 m (Ash).
 
-Out of fight mode the goal sets the field of view back to 110° (1.9199 rad) and clears the target, then
-leaves the stance, may fetch a pickable object (the roll of [the Warriors' pick-ups](#warrior-pickups), every 30
-updates), every 2-4 s turns as its mode says, and every 3-6 s, unless its own or the leader's brain `+0x2d5` is set,
-at 30 % (Warriors only while standing) queues a fidget (`PlayFidget`, `0x002f9f48`). The **modes** (goal `+0x18`,
-the init's last argument; confirmed (code) at `0x002de7c0`):
+Out of fight mode the goal sets the field of view back to 110° (1.9199 rad) and clears the target, then leaves the
+stance, may fetch a pickable object (the roll of [the Warriors' pick-ups](#warrior-pickups), every 30 updates), every
+2-4 s turns as its mode says, and every 3-6 s, unless its own or the leader's brain `+0x2d5` is set, at 30 % (Warriors
+only while standing) queues a fidget (`PlayFidget`, `0x002f9f48`). The **modes** (goal `+0x18`, the init's last
+argument; confirmed (code) at `0x002de7c0`):
 
 | Mode | Every 2-4 s | Used by |
 | --- | --- | --- |
@@ -1220,7 +1220,7 @@ distance (0.75 m from the follow code), leader, a turn-with-leader flag, time li
   `0x33`, `0x34` and `0x52` a Warrior's `+0xf4` gets bit `0x100`.
 - **Process** (`0x002e0088`):
     1. Done (2) when the leader is invalid, the last move failed (brain `+0x284`), or he is no longer a follower of
-       the leader's formation. Wait while the front action is of kind 6. Out of the fight stance when the leader is.
+       the leader's formation. Wait while the front action is of kind 6. Leave the stance when the leader is not in it.
     2. Every 6 updates (brain `+0x34` a multiple of 6), **only while it has no slot**, the follow point (the human
        ahead, step 4) is written into the goal (`+0x10`) and into the running move (`Ai_SetRunningMoveTarget`
        `0x0029f790`: when the front action is a move, `MoveAction_SetTarget`, [below](#follow-retarget)). With a slot
@@ -1240,14 +1240,14 @@ distance (0.75 m from the follow code), leader, a turn-with-leader flag, time li
        on that human stands in for the leader in steps 6 and 7 (his speed and his `+0x2d5`). Confirmed (code) at the
        addresses cited. A slot is given only by a plan, and only a usable slot is given (below), so "a slot" here
        means a usable one.
-    5. **Can it get there** (`Nav_WalkDistanceTo` `0x00247a50`; Ghidra's old name `Nav_StraightDistance` was
-       wrong): the straight distance when a walkable line from the human's nav point reaches the point; otherwise,
-       when both ends have an area and both areas are on the graph (or it is one area), the **length of a route**
-       planned with the brain's mask (`Route_Find` between the two ends' nearest reachable nodes, then
-       `Path_LengthFrom`, the route freed at once). It fails only when the point has no area or no route exists.
-       On failure a counter (`+0x2a`) is set to 1 and it waits; each update the counter counts up, and on every
-       15th count, when the human has no nav polygon or no node reachable near the point, a breakable object within
-       1.5 m is smashed (`VandalizeItem` pushed); at 30 it tests again. A success clears the counter.
+    5. **Can it get there** (`Nav_WalkDistanceTo` `0x00247a50`): the straight distance when a walkable line from the
+       human's nav point reaches the point; otherwise, when both ends have an area and both areas are on the graph (or
+       it is one area), the **length of a route** planned with the brain's mask (`Route_Find` between the two ends'
+       nearest reachable nodes, then `Path_LengthFrom`, the route freed at once). It fails when the follower has no nav
+       polygon, the point no area, or no route reaches it. On failure a counter (`+0x2a`) is set to 1 and it waits; each
+       update the counter counts up, and on every 15th count, when the human has no nav polygon or no node reachable
+       near the point, a breakable object within 1.5 m is smashed (`VandalizeItem` pushed); at 30 it tests again. A
+       success clears the counter.
     6. The leader (or the human ahead) standing (his speed gives gait 0) and the walk distance below the radius:
        done (2). With the leader standing, the move's option bit is 0; otherwise 1.
     7. Beyond 0.2 m (walk distance): with no move at the front of the queue, a new move action to the point
@@ -1283,7 +1283,7 @@ distance (0.75 m from the follow code), leader, a turn-with-leader flag, time li
     - the move goes straight only when the walkable line reaches the point from where the follower stands, else by
       a route ([Path planning](ai-moving.md#path-planning)), and every 31 updates its current aim must still pass the walkable
       line or the move ends and the goal plans again ([The move action](ai-moving.md#move-action) step 5);
-    - the running move's point follows every plan ([above](#follow-retarget)), so it is at most one plan old.
+    - the running move's point follows every plan ([below](#follow-retarget)), so it is at most one plan old.
 
 ### Where a running move's point comes from {#follow-retarget}
 

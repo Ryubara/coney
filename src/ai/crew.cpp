@@ -10,17 +10,22 @@
 
 #include "ai/attack_kinds.h"
 #include "ai/brain.h"
+#include "ai/brain_events.h"
 #include "ai/engage_goals.h"
 #include "ai/fight_goal.h"
 #include "ai/formations.h"
 #include "ai/gangs.h"
 #include "ai/move_action.h"
 #include "ai/move_to_human_action.h"
+#include "ai/reaction_goals.h"
 #include "ai/route_planner.h"
 #include "ai/script_services.h"
+#include "ai/swap_prompt.h"
 #include "ai/targeting.h"
+#include "ai/taunt_action.h"
 #include "ai/threats.h"
 #include "ai/turn_action.h"
+#include "core/game_random.h"
 #include "human/locomotion.h"
 
 namespace coney::ai {
@@ -36,6 +41,16 @@ constexpr int kFollowSlots = 9;
 constexpr int kEventRegoal = 19;
 constexpr int kEventGoalsAgain = 22;
 constexpr int kRegoalMode = 1;
+// The follow tactic's answer to violence (0x00311250): a busy man within the member's far melee range + this, metres;
+// a taunt when the draw of Random_Int(100) (0 to 100) is under this; the taunt's kind and line, over a man down and
+// not wounded or else.
+constexpr float kViolenceLookExtra = 2.0F;
+constexpr int kViolenceDraw = 100;
+constexpr int kViolenceTauntPercent = 10;
+constexpr int kDownedTauntKind = 8;
+constexpr int kDownedTauntLine = 0xc2;
+constexpr int kViolenceTauntKind = 3;
+constexpr int kViolenceTauntLine = 0x10;
 // The follow goal's mode: 3 turns to the leader's heading.
 constexpr int kModeLeaderHeading = 3;
 constexpr int kTacticMode = 3;
@@ -60,6 +75,14 @@ constexpr std::uint64_t kAttackFollowMs = 2000;
 bool canWalkStraightTo(const Brain& brain, const Brain& other) {
     const RoutePlanner* planner = brain.planner();
     return planner == nullptr || planner->lineClear(brain.human().position(), other.human().position());
+}
+
+// The squared distance between the two brains' humans in 3D (x, y and z): the follow goal's range and stand tests
+// (maths.md#distances).
+// @orig 0x00336ce0 Vec_DistSq (unknown)
+float distanceSquared(const Brain& brain, const Brain& other) {
+    const anim::Vec3 offset = anim::subtract(other.human().position(), brain.human().position());
+    return anim::dot(offset, offset);
 }
 
 // Whether `brain` has any attacker (brain `+0x1a4`).
@@ -172,7 +195,9 @@ bool FollowPlayerGoal::fightMode(const Brain& brain) const {
 }
 
 void FollowPlayerGoal::fight(Brain& brain, Brain& leader) {
-    // A valid target, else the nearest attacker within 20 m, else the leader's.
+    // A valid target, else the nearest attacker within 20 m, else the leader's. **Coney stand-in**: the original takes
+    // the nearest up man of its own enemy list within 20 m of the leader, then the leader's target even when friendly
+    // (made its own only when not), and with none goes on as out of fight mode (#509).
     Brain* target = brain.target();
     if (target == nullptr || !Brain::fightable(*target)) {
         target = brain.gang() != nullptr ? nearestCrewAttacker(*brain.gang(), brain, kCrewAttackerReach) : nullptr;
@@ -182,14 +207,22 @@ void FollowPlayerGoal::fight(Brain& brain, Brain& leader) {
         brain.setTarget(target);
     }
     if (target == nullptr) {
+        brain.setFightStance(false);
         return;
     }
-    // Within the far melee range (the near one when the target is busy) it turns to him, else it moves to him.
-    const float range = target->human().state() == human::TargetState::Standing ? brain.meleeFar() : brain.meleeNear();
-    if (brain.distanceTo(*target) <= range) {
-        brain.queueAction(TurnAction::toPoint(target->human().position()));
+    // In the fight stance (Brain::setFightStance()), so the band move's walk strafes while he faces the target.
+    brain.setFightStance(true);
+    // The range: the far melee range, the near one when the target's actions are blocked or he is busy (just hit,
+    // stunned, tackling, in the air), though he may still stand (`0x002deb20`-`0x002deb64`).
+    const human::Human& them = target->human();
+    const float range = actionsBlocked(them) || humanBusy(them) ? brain.meleeNear() : brain.meleeFar();
+    // Within it in 3D (the squared distance against the range squared, `0x002deb68`), it backs off with the
+    // band-keeping move (he is inside its near edge); at or beyond it, it only turns to him (`0x002deb74`).
+    if (distanceSquared(brain, *target) < range * range) {
+        brain.queueAction(
+            std::make_unique<MoveToHumanAction>(kCrewMoveMs, range + kCrewBackOffNear, range + kCrewBackOffFar));
     } else {
-        brain.queueAction(std::make_unique<MoveToHumanAction>(kCrewMoveMs, range));
+        brain.queueAction(TurnAction::toPoint(target->human().position()));
     }
 }
 
@@ -198,19 +231,26 @@ GoalStatus FollowPlayerGoal::process(Brain& brain) {
     if (leader == nullptr || leader->human().outOfWorld()) {
         return GoalStatus::Done;
     }
-    // 1. After a failed walk it waits about a second, then clears the failure.
+    // 1. While the last walk's failure is set it counts the updates.
     if (brain.moveFailure() != MoveFailure::None) {
-        if (++m_failWait >= kCrewFailWait) {
-            m_failWait = 0;
-            brain.setMoveFailure(MoveFailure::None);
-        }
+        ++m_failWait;
     }
-    // 2. It stands while the leader is near and in a straight line; otherwise, unless it is waiting, it follows.
+    // 2. It stands while the leader is near in 3D (the squared distance against the stand distance squared, so a
+    // leader up or down a level counts his height) and in a straight line; otherwise, unless it is waiting, it follows.
+    // **Coney stand-in**: the stand test leaves out the match of the two brains' `+0x2d5`.
     const bool fighting = fightMode(brain);
     const float reach = fighting ? kCrewFightFollowDistance : m_distance;
-    const bool stands = brain.distanceTo(*leader) <= reach && canWalkStraightTo(brain, *leader);
-    if (!stands && m_failWait == 0 && brain.pushGoal(std::make_unique<FollowFormationGoal>(kCrewSlotReach))) {
-        return GoalStatus::Again;
+    const bool stands = distanceSquared(brain, *leader) <= reach * reach && canWalkStraightTo(brain, *leader);
+    if (!stands) {
+        // Only on the way to follow, after about a second of waiting, are the failure and the count cleared: a
+        // standing follower keeps its failure.
+        if (m_failWait >= kCrewFailWait) {
+            brain.setMoveFailure(MoveFailure::None);
+            m_failWait = 0;
+        }
+        if (m_failWait == 0 && brain.pushGoal(std::make_unique<FollowFormationGoal>(kCrewSlotReach))) {
+            return GoalStatus::Again;
+        }
     }
     // 3. With actions queued it lets them run; then the fight mode, or the turn of its mode.
     if (brain.actionCount() > 0) {
@@ -220,7 +260,10 @@ GoalStatus FollowPlayerGoal::process(Brain& brain) {
         fight(brain, *leader);
         return GoalStatus::Stop;
     }
-    // Mode 3: toward the leader's heading when more than 60° off it, every 2-4 s.
+    // Out of fight mode the fight stance is left.
+    brain.setFightStance(false);
+    // Mode 3: toward the leader's heading when more than 60° off it, every 2-4 s. **Coney stand-in**: the original
+    // turns toward the leader himself (led along his heading while he moves), with the turn boost at -8 (#677).
     if (m_mode == kModeLeaderHeading && brain.nowMs() >= m_nextTurnMs) {
         m_nextTurnMs =
             brain.nowMs() + static_cast<std::uint64_t>(rollRange(brain.random(), kCrewTurnMinMs, kCrewTurnMaxMs));
@@ -350,15 +393,71 @@ void WarriorFollowTactic::start(Gang& gang) {
 int WarriorFollowTactic::update(Gang& gang) { return gang.leader() == nullptr ? 1 : 0; }
 
 bool WarriorFollowTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
-    if (event.id == kEventRegoal && member.handle() != m_chief && member.goalCount() > 0 && canAct(member)) {
+    // 20, violence heard of (a help call naming its caller): the tactic's own answer, and taken, so the member's
+    // handler never sides in the fight. With no human named the original passes any event on. **Coney stand-in**: only
+    // 20 asks for one, as Coney's 19 and 22 name the member the gang hands the tactic, not a human in the event.
+    if (event.id == kEventViolence) {
+        if (event.victim == nullptr) {
+            return false;
+        }
+        onViolence(gang, member, event);
+        return true;
+    }
+    // 19: the member's follow goal given again, in mode 1, for an AI member of this gang but its leader. **Coney
+    // stand-in** (#677): taken where the original passes it on (nothing after the tactic answers 19).
+    if (event.id == kEventRegoal && member.gang() == &gang && member.type() != BrainType::Player &&
+        gang.leader() != &member) {
         follow(member, kRegoalMode);
         return true;
     }
+    // 22 with argument 1: every member's goal given again. **Coney stand-in** (#677): taken where the original passes
+    // it on (nothing after the tactic answers 22).
     if (event.id == kEventGoalsAgain && event.value == 1) {
         start(gang);
         return true;
     }
+    // Not ported (#677): 11 seen by a Warrior, the new enemy's gang's warning line (Gang_SayWarnLine).
     return false;
+}
+
+void WarriorFollowTactic::onViolence(Gang& gang, Brain& member, const BrainEvent& event) {
+    // 1. Only a member free to look: no attacker, not busy, his actions not blocked. **Coney stand-in** (#677): the
+    // original also needs him not saying a line (his human's +0x178 alive), which Coney's AI cannot read.
+    if (!member.attackSlots().empty() || humanBusy(member.human()) || actionsBlocked(member.human())) {
+        return;
+    }
+    // 2. Only a fight a player is in as its aggressor, and the side the member picks in it.
+    if (event.other == nullptr || event.other->type() != BrainType::Player) {
+        return;
+    }
+    Brain* side = pickSideInFight(member, event);
+    if (side == nullptr) {
+        return;
+    }
+    // 3. That man blocked or busy, within the member's far melee range + 2 m in 3D (squared, as Vec_DistSq).
+    if (!actionsBlocked(side->human()) && !humanBusy(side->human())) {
+        return;
+    }
+    const anim::Vec3 offset = anim::subtract(side->human().position(), member.human().position());
+    const float reach = member.meleeFar() + kViolenceLookExtra;
+    if (anim::dot(offset, offset) > reach * reach) {
+        return;
+    }
+    // 4. Not ported (#1009): he looks at him for 3 s (Brain_LookAtTarget); Coney has no head look, so nothing here.
+    // 5. On a draw under 10 (the tactics' stream), a free gesture slot and a queue that clears: a turn to him, then
+    // the taunt, kind 8 with line 0xc2 over a man down and not wounded, else kind 3 with line 0x10.
+    if (gang.owner().gameRandom().range(RandomStream::Tactics, 0, kViolenceDraw) >= kViolenceTauntPercent ||
+        !m_services->mayGesture(member)) {
+        return;
+    }
+    member.clearActions();
+    if (member.actionCount() >= 1) {
+        return;
+    }
+    member.queueAction(TurnAction::toPoint(side->human().position()));
+    const bool downed = side->human().downOrDead() && !side->human().script().wounded;
+    member.queueAction(std::make_unique<TauntAction>(downed ? kDownedTauntKind : kViolenceTauntKind,
+                                                     downed ? kDownedTauntLine : kViolenceTauntLine));
 }
 
 // ---- FollowAndAttackGoal ----

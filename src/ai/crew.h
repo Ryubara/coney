@@ -72,16 +72,25 @@ inline constexpr int kCrewTurnMinMs = 2000;
 inline constexpr int kCrewTurnMaxMs = 4000;
 /// Its move to the chief's enemy is cut after this long.
 inline constexpr std::uint32_t kCrewMoveMs = 3000;
+/// In fight mode, a target within its range is backed off from to the band range + this near and range + this far
+/// distance, metres (`FollowPlayerGoal_Process` `0x002de7c0`).
+inline constexpr float kCrewBackOffNear = 0.5F;
+inline constexpr float kCrewBackOffFar = 1.0F;
 
 /// `GoalFollowPlayer(distance, leader, mode)` (type `0x32`, vtable `0x00541d70`): keeps to the leader's formation.
-/// After a failed walk it waits kCrewFailWait updates. It stands while the leader is within `distance` (10 m in fight
-/// mode) and it can walk to him in a straight line; otherwise it pushes FollowFormationGoal. Then, in fight mode (a
-/// member of its gang has attackers and it is someone's enemy) it keeps a target, else takes the nearest attacker of
-/// the gang within 20 m or the leader's target, and turns to it within the far melee range or moves to it (3 s); it
-/// never attacks. Out of it, in mode 3, it turns to the leader's heading when more than 60° off it every 2-4 s.
-/// **Coney stand-ins**: the `+0x2d5` match of the stand test, the trains' part of the straight line, the fight stance,
-/// the 2π field of view, fetching pick-ups and the idle actions are not built; "someone's enemy" (`+0x152`,
-/// inferred) is read as any fightable brain holding it among its enemies.
+/// After a failed walk it waits kCrewFailWait updates before it follows again (the failure is cleared only then). It
+/// stands while the leader is within `distance` in 3D (10 m in fight mode) and it can walk to him in a straight line;
+/// otherwise it pushes FollowFormationGoal. Then, in fight mode (a member of its gang has attackers and it is someone's
+/// enemy) it keeps a target, else takes the nearest attacker of the gang within 20 m or the leader's target, takes the
+/// fight stance, and at or beyond the far melee range in 3D (the near one while the target is busy or his actions are
+/// blocked) turns to it, within it backs off with the band-keeping move to range + 0.5 m to range + 1 m (3 s); it never
+/// attacks or closes in. Out of it, it leaves the stance and, in mode 3, turns to the leader's heading when more than
+/// 60° off it every 2-4 s. **Coney stand-ins**: the `+0x2d5` match of the stand test, the trains' part of the straight
+/// line, the fight stance left on taking up again, fetching pick-ups and the idle fidget are not built; "someone's
+/// enemy" (`+0x152`, inferred) is read as any fightable brain holding it among its enemies. **Not ported**: the 2π
+/// field of view in fight mode, and out of it the target cleared and the view set back to 110° (#509); the goal's turn
+/// boost (`+0x26`) set every update; modes 1 and 2 (a turn to a point one leader-facing ahead of or behind himself) and
+/// 4 (a look at the leader's target), so a follower given mode 1 by event 19 does nothing in that step (#677).
 /// @orig 0x002de380 Goal_FollowPlayer (unknown)
 class FollowPlayerGoal final : public Goal {
   public:
@@ -111,7 +120,8 @@ class FollowPlayerGoal final : public Goal {
   private:
     // Whether it fights for the leader this update (`0x002de650`).
     [[nodiscard]] bool fightMode(const Brain& brain) const;
-    // The fight mode's update: a target, then the turn or the move to it.
+    // The fight mode's update: a target, the fight stance, then the turn to it or the back-off from it.
+    // @orig 0x002de7c0 FollowPlayerGoal_Process (unknown)
     void fight(Brain& brain, Brain& leader);
 
     ScriptServices* m_services;
@@ -156,9 +166,11 @@ class FollowFormationGoal final : public Goal {
 
 /// WarriorFollowTactic (command 0, type `0x12`, vtable `0x005438c0`): the chief's formation takes nine slots and every
 /// member that is not the chief, not a player and not down is flushed and given `GoalFollowPlayer(9 m, chief, 3)`. It
-/// never ends by itself; event 19 for a member with a goal gives it the follow goal again (mode 1), event 22 with
-/// argument 1 gives every member its goal again. **Coney stand-ins**: the second player's defenders, the idle clips of
-/// anim group 604, the formation reshuffle every 8 s, banter and the warning and taunt lines are not built.
+/// never ends by itself; event 19 for an AI member but the leader gives it the follow goal again (mode 1), event 22
+/// with argument 1 gives every member its goal again, and violence a member hears of (event 20, a help call) is the
+/// tactic's to answer, so he never joins the fight (docs/research/ai-gangs.md#warrior-follow). **Coney stand-ins**: the
+/// second player's defenders, the idle clips of anim group 604, the formation reshuffle every 8 s, banter and the
+/// warning and idle lines are not built.
 /// @orig 0x00310e00 WarriorFollowTactic_Create (unknown)
 /// @orig 0x00310f38 WarriorFollowTactic_GiveGoals (unknown)
 class WarriorFollowTactic final : public Tactic {
@@ -171,8 +183,11 @@ class WarriorFollowTactic final : public Tactic {
     /// Done (1) when the gang has no leader; otherwise 0.
     /// @orig 0x00311638 WarriorFollowTactic_Process (unknown)
     [[nodiscard]] int update(Gang& gang) override;
-    /// Events 19 and 22 (above).
-    /// @orig 0x00311928 WarriorFollowTactic_Event (unknown)
+    /// Events 19, 20 and 22 (above). Event 20 with a victim is always taken (onViolence()), so the member's own handler
+    /// never sides in the fight. **Coney stand-ins** (#677): 19 and 22 are taken where the original passes them on,
+    /// which nothing after the tactic answers. **Not ported** (#677): event 11 seen by a Warrior, the new enemy's
+    /// gang's warning line (`Gang_SayWarnLine`).
+    /// @orig 0x00311928 WarriorFollowTactic_OnEvent (unknown)
     bool event(Gang& gang, Brain& member, const BrainEvent& event) override;
 
     /// The chief's handle.
@@ -182,6 +197,10 @@ class WarriorFollowTactic final : public Tactic {
     // Gives `member` the follow goal in `mode` above his goal base (Brain::pushTacticGoal(),
     // `WarriorFollowTactic_GiveGoals` `0x00310f38`).
     void follow(Brain& member, int mode);
+    // The answer to violence `member` hears of (event 20): a free member near a busy man whom a player fights, on the
+    // side he picks, may turn to him and taunt; nothing else, never a fight.
+    // @orig 0x00311250 WarriorFollowTactic_OnViolence (unknown)
+    void onViolence(Gang& gang, Brain& member, const BrainEvent& event);
 
     double m_chief;
     ScriptServices* m_services;
@@ -299,8 +318,10 @@ class HoldPositionGoal final : public Goal {
 /// to a heading spread round the chief's (360° / (members − 1) apart), after 0-1 s with enemies about, else 2-4 s.
 /// It never ends by itself; events 17 (with no other human), 19 and 22 (with argument 1) give that member his hold
 /// again. Its type is below `0x12`, so the members keep their own goals (Tactic::keepsOwnGoals()). **Coney
-/// stand-ins**: the answering line (`0x85`) and event 20's look at a fighter and taunt are not built; "enemies about"
-/// is read as any member having a fightable enemy.
+/// stand-ins**: the answering line (`0x85`) is not built; "enemies about" is read as any member having a fightable
+/// enemy. **Not ported** (#677): event 20 is not taken, where `HoldTactic_OnEvent` (`0x00313d18`) takes it (its look
+/// at a fighter and taunt, `HoldTactic_OnViolence` `0x00313a00`), so a holding Warrior's own handler may side in a
+/// fight he hears of, as the follow tactic's members no longer do; and event 11's warning line.
 /// @orig 0x00313400 WarriorHoldTactic_Create (unknown)
 /// @orig 0x00313508 HoldTactic_GiveGoals (unknown)
 /// @orig 0x00313718 HoldTactic_GiveMemberGoal (unknown)

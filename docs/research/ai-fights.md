@@ -1035,13 +1035,14 @@ chance, `+0x37` the pattern-reading threshold ([Power classes](characters-classe
   gang kind from the scripts' calls. `Brain_CheckAttack` answers in the page's order; a waiting attacker holds the
   reposition ring with the band-keeping move ([MoveMelee](ai-moving.md#move-melee), since 2026-11-22), so a waiter
   too near backs off to the ring's inner radius; the moves into a kind's reach and the refused grab's step back keep
-  their bands too. **Stand-ins**: the rows about held objects (4, 6, 8) never apply;
-  the police row applies when the target's own target is a cop; the fight stance is a flag the brain hands to its
-  fighter as the target of its lock-on movement, taken only while the fighter waits and left when the fight goal ends
-  (the charge and the dive, and a class with no stance, are out of it); the grab try's step-in is a plain move to its
-  outer distance; the re-target's threat is a valid enemy on the brain's list; the swing time reads the
-  attacker's own set, not the bat and bottle sets' clips (25 and 29 the throws, 26-28 the power strikes, 31 the
-  struggle strikes 96 and 108, 32-34 the escapes 100 and 112).
+  their bands too, and so does the grab try's step in beside a man held from behind (since 2026-11-28). **Stand-ins**:
+  the rows about held objects (4, 6, 8) never apply; the police row applies when the target's own target is a cop; the
+  fight stance is a flag the brain hands to its fighter as the target of its lock-on movement, taken only while the
+  fighter waits and left when the fight goal ends (the charge and the dive, and a class with no stance, are out of it);
+  the grab try's step in beside a friend holding a downed man and its heavy object's rules are not built; the
+  re-target's threat is a valid enemy on the brain's list; the swing time reads the attacker's own set, not the bat and
+  bottle sets' clips (25 and 29 the throws, 26-28 the power strikes, 31 the struggle strikes 96 and 108, 32-34 the
+  escapes 100 and 112).
 - **A fight's three goals** ([Closing on the target](#fight-approach), `repo:src/ai/melee_goal.h`,
   `repo:src/ai/engage_goals.h`): `Brain::fight` (with a duration, `GoalFight`'s none, a rioter's 8000 ms) pops any Melee
   or FindEnemy goal with everything above it and pushes FindEnemy, Melee and the fight goal, whose deadline is the

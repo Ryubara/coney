@@ -45,7 +45,7 @@ tag = 6
 tag = 16
 
 ["src/ai/crew.cpp"]
-tag = 17
+tag = 16
 
 ["src/ai/crew.h"]
 comment = 3
@@ -2210,9 +2210,6 @@ citation = 1
 
 ["tests/platform/disc_inspector_freeze_test.cpp"]
 citation = 3
-
-["tests/platform/disc_level34_furies_test.cpp"]
-citation = 1
 
 ["tests/platform/disc_level34_objectives_test.cpp"]
 citation = 1

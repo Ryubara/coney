@@ -712,7 +712,8 @@ class Brain {
     /// Whether the human is in the fight stance (`Human_IsInFightStance`, its state `0x1` or `0x2`), in which the AI
     /// control walks the feet toward moveAim() while the facing follows the move's heading (`Human_UpdateControl`
     /// `0x00243848`). The fight goal enters or leaves it every update (`Human_EnterFightStance` `0x0022fe80`,
-    /// `Human_LeaveFightStance` `0x0022fef0`) and the band move leaves it for a class with no stance
+    /// `Human_LeaveFightStance` `0x0022fef0`), as the follow goal does in and out of its fight mode
+    /// (`FollowPlayerGoal_Process` `0x002de7c0`), and the band move leaves it for a class with no stance
     /// (docs/research/ai-moving.md#move-melee). **Coney stand-in**: the brain keeps the flag and hands its target to
     /// the fighter as the stance's (human::Fighter::setAiStance()), off when made and when the fight goal ends.
     [[nodiscard]] bool fightStance() const { return m_fightStance; }
