@@ -184,10 +184,10 @@ capped at the far clip, the sphere inside the frustum, and no collision on the r
 whose screen effects (`0x005fdeb8` + player × 4) read a fade level (`+0x1d8`) of 1.0: a screen faded out fully sees
 nothing. Confirmed (code) at `0x00120380`; [Camera](camera.md#code-index) named that word the human's before.
 
-At runtime the Rumble brawls and the WAR PARTY show the whole road: knocked out for 420 or 421 updates (or a multiple
-of 420 when a camera saw him), then dead for 40-42 updates until deleted ([Combat
-reactions](combat-reactions.md#knocked-out-bit), confirmed (runtime)): the 500 ms (15 updates) before the take-away and
-the fade's 26.
+At runtime the WAR PARTY shows the whole road (confirmed (runtime), run r-20261122-war-party, [Combat
+reactions](combat-reactions.md#down-health); the Rumble brawls of [Who sets and clears the knocked-out
+bit](combat-reactions.md#knocked-out-bit) agree): knocked out for 420 or 421 updates (840-841 when a camera saw him),
+then dead for 41-42 updates until deleted: the 500 ms (15 or 16 updates) before the take-away and the fade's 26.
 
 #### Walls and steps {#walls}
 

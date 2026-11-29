@@ -353,6 +353,20 @@ coney = "src/gamemodes/gameplay_mode.cpp:ScriptSpawnerWorld::seen"
 status = "legacy"
 
 [[function]]
+address = 0x00120380
+name = "Cameras_CanSeePointExcept"
+page = "camera.md#fn-manager"
+role = "As Camera_AnyPlayerCanSeePoint, but a player whose screen effects read a fade level of 1.0 does not count; Humans_Update asks it about a down human."
+level = "confirmed-code"
+coney = "src/camera/cameras.h:Cameras::seesPoint"
+status = "compared"
+
+[[function.gaps]]
+what = "the sphere is taken as its centre, and a player whose screen has faded out fully is not left out"
+relation = "stand-in"
+issue = 1584
+
+[[function]]
 address = 0x00120450
 name = "CameraStack_Push"
 page = "camera.md#fn-manager"
