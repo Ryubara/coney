@@ -1502,6 +1502,8 @@ use it to fetch the body ([below](#u7-querybox)).
 
 ### IPhysics_QueryBox {#u7-querybox}
 
+Confirmed (code) at the addresses cited, unless a line says otherwise.
+
 `0x0033feb0`. `int IPhysics_QueryBox(IPhysics* p, Body** out, const AABB* box, Body* start, Owner* ignored, u32
 typeMask, u32 flagMask)` → the number written to `out`. Leaf function (no calls).
 
@@ -1529,7 +1531,9 @@ vector; for a body in the list this is `n` itself, so Coney may use the node), t
 What follows from this, confirmed (code) for the branches and worked out from them:
 
 - **Order:** the backward hits come first, **in reverse list order** (from `start` towards the head), then the forward
-  hits in list order. Not one list order.
+  hits in list order. Not one list order. Seen in the player's body pass in `level99`: of two bodies before the
+  player's (min x 30.25 m), the query gave the one at 29.72 m, his body's previous node, before the one at 29.38 m;
+  confirmed (runtime), run r-20261128-body-pass-query-order.
 - **The bound never stops the walk while it is current.** The stop is tested only on a node that reaches the box
   (`n.max.x ≥ box.min.x`), whose own width is then at least `box.min.x − n.min.x`; and `+0x14` is at least every
   width as long as each body was inserted after its last box change (which `Update`, `Moved` and the human body's
@@ -2182,7 +2186,8 @@ per-shape sweep
    owner, type mask −1, flag mask 0x18)` ([Queries](physics.md#queries)): bodies whose flags have `0x8` or `0x10`. A
    body with only `CHARGETARGET` (`0x20`) is never gathered here. The ray origin `o` = own authoritative position +
    (0, 0, 1.0).
-4. **Per candidate**, in list order:
+4. **Per candidate**, in list order (with no start body, the x-sorted list from its head; Coney:
+   `human::sortAsBoxQuery` in `Humans::gatherVictims`):
     1. Skip: null or ownerless; own group non-zero and equal to its group; own `IsIgnoring(its owner)` (vtable
        `+0x30` / `+0x34`: struck already, the grab partner); its type mask has `0x8` (an object) and its owner's state
        flags (owner vtable `+0x50` / `+0x54`) have `0x4000000` (airborne: a flying object is not struck).
@@ -2510,6 +2515,8 @@ and a zero normal. Unit 4's kernel quirks (absolute parallel threshold) apply.
 
 ### PhysicsBody_SweepHumanMask: the body pass {#u11-body-pass}
 
+Confirmed (code) at the addresses cited, unless a line says otherwise.
+
 `0x0033d498`, 0x280 bytes. `void (IPhysics* phys, const AABB* box, Body* body, Shape* shape, Contact* contacts,
 Contact** sorted, int* count, const vec4* D)`, the same arguments as `IPhysics_SweepBodyVsMesh` ([Unit 3](#u3-mesh));
 called by `PhysicsBody_Sweep` when body flag `0x1` is set and by `PhysicsBody_Update` (`0x00341c10`). The name is
@@ -2520,7 +2527,10 @@ another engineer's and is kept; the function is the whole body pass, not only it
    (holding); `| 0x20` when the shape's flags `+0x32` have `0x2`; `| 0x40000` when owner `+0x1a8` (gait) ≥ 4;
    `| 0x80000 << p` when the owner's byte `+0x1b0` (player number, signed) is not −1.
 2. **Candidates**: `IPhysics_QueryBox(phys, list, box, startBody = body, ignoredOwner = body+0x34, typeMask = −1,
-   flagMask = mask)` ([Queries](physics.md#queries)); list order (x-sorted).
+   flagMask = mask)` ([Queries](physics.md#queries)): from the moving body, so the bodies before it in the x-sorted
+   list come first, read back towards the head, then those after it in list order ([the walk](#u7-querybox);
+   confirmed (code) at `0x0033d598`, the start argument being the body). Coney: `human::sortAsBoxQuery` in
+   `Human::meetHumans`.
 3. **Per candidate**, in list order (`0x0033d5ac`-`0x0033d6e4`): skip when both groups `+0x3c` (u16) are non-zero
    and equal; ask the mover's owner, slot `+0x110` `(owner, candidateOwner)`, skip on 0; the chain is the
    candidate's body slot `+0x28` called with `(2, 4, owner)`. Walk it: a shape is tried only with flag `0x1`

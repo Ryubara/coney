@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <algorithm>
+#include <functional>
 #include <optional>
+#include <vector>
 
 #include "animation/anim_math.h"
 
@@ -42,5 +45,25 @@ struct CapsuleContact {
 /// go in.
 /// @orig 0x0033d9d8 PhysicsBody_ResolveContacts (unknown)
 [[nodiscard]] anim::Vec3 contactPush(anim::Vec3 move, anim::Vec3 normal, float pushWeight);
+
+/// Puts `items` in the order the original's physics world gives the bodies whose boxes overlap a query box
+/// (docs/research/physics-bodies.md#u7-querybox): its list is sorted by each box's min x (`minX(item)`), and a query
+/// from a body (`start`, that body's min x) first reads the list back from it towards the head, then on from it; a
+/// query from none (`start` empty) reads it from the head. So with a start, the items whose box begins before it come
+/// first, the nearest first, then the rest in x order; without, all in x order. **Coney's stand-in**: `items`
+/// come in slot order, which stands in for the list's order of equal min x (the original's is the order its bodies
+/// were last placed in), so going back equals come in reverse slot order; one beginning where the start does counts as
+/// after it. Stable and deterministic.
+/// @coney-only Coney's humans are in no physics world: this gives them the order of IPhysics_QueryBox (0x0033feb0)
+template <class T, class MinX> void sortAsBoxQuery(std::vector<T>& items, std::optional<float> start, MinX minX) {
+    // The list: x order, equals in slot order.
+    std::ranges::stable_sort(items, std::ranges::less{}, minX);
+    if (!start) {
+        return;
+    }
+    // The walk back from the start reads the part before it from its end.
+    const auto after = std::ranges::find_if(items, [&](const T& item) { return !(minX(item) < *start); });
+    std::reverse(items.begin(), after);
+}
 
 } // namespace coney::human

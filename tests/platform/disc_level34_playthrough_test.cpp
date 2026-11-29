@@ -379,9 +379,11 @@ void playStores(Riot& riot) {
     const auto stereo = [&riot] { return riot.count("> P1.DoneStereoPoizo(") > 0; };
     riot.walkTo(riot.box("vCarPoizo"), 0.5F, kWalk, kLegLimit, stereo);
     riot.idleUntil([&riot, &stereo] { return stereo() && riot.padControlled(); }, kWaitLimit);
-    const std::array route{riot.flag("PedNet_12"),       riot.flag("PedNet_13"),      riot.flag("PedNet_14"),
-                           riot.flag("PedNet_15"),       riot.flag("PedNet_16"),      riot.flag("PedNet_22"),
-                           Vec3{-107.5F, -221.0F, 0.0F}, Vec3{-107.5F, -223.1F, 0.0F}};
+    // (-86.0, -206.5) goes round a world object just south of PedNet_15, where the player stops at (-88.7, -204.7),
+    // that blocks the straight line to PedNet_16: whether the rioters have broken it by then is the riot's timing.
+    const std::array route{riot.flag("PedNet_12"), riot.flag("PedNet_13"),       riot.flag("PedNet_14"),
+                           riot.flag("PedNet_15"), Vec3{-86.0F, -206.5F, 0.0F},  riot.flag("PedNet_16"),
+                           riot.flag("PedNet_22"), Vec3{-107.5F, -221.0F, 0.0F}, Vec3{-107.5F, -223.1F, 0.0F}};
     riot.walkRoute(route, 0.3F, kWalk, kLegLimit, done);
     riot.idleUntil(done, 300);
 }

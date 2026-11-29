@@ -101,6 +101,8 @@ class Humans {
     void setObjectPush(Human::ObjectPush push) { m_objectPush = std::move(push); }
     /// Sets what a human's switched-on strike shapes meet beyond the humans (Human::testStrikes()); empty: nothing.
     void setStrikeContact(Human::StrikeContact contact) { m_strikeContact = std::move(contact); }
+    /// The humans the last strike test of update() was given, in the order it takes them.
+    [[nodiscard]] std::span<Human* const> strikeVictims() const { return m_victims; }
 
     /// Sets whose face shows (FaceRules::shown); without a rule (the default) every face shows.
     void setFaceShown(std::function<bool(const Human& human)> shown) { m_faceRules->shown = std::move(shown); }
@@ -198,8 +200,8 @@ class Humans {
     // @coney-only Coney's broad phase for the target searches
     template <class Visit> void visitMarked(const Visit& visit);
     // Puts in m_victims the humans slot `slot`'s strike may meet: those it fights within the strike test's broad reach
-    // of where it stands, from the grid, in slot order (stand-in (#1607): the original's strike test takes the bodies
-    // of its box query in x order); the distance is tested before the AI is asked.
+    // of where it stands, from the grid, then in the order of the original's box query (human::sortAsBoxQuery(), x
+    // order); the distance is tested before the AI is asked.
     // @coney-only Coney's broad phase for the strikes
     void gatherVictims(std::size_t slot);
     // Whether slot `slot` fights slot `other`.
