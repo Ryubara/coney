@@ -193,6 +193,12 @@ right at full stick and is let go at a steady run, on an update whose measured s
 skids into the run stop (417) where a measure a unit short stops him in the idle (388), for a change to the run's
 velocity or the skid ([The run's velocity in floats](../research/characters-locomotion.md#run-velocity), #1714).
 
+`level93-warehouse-spot` is the scenario for the AI's spot test: at level93's checkpoint 2 the developer console's
+`lua` puts the player about 8 m in front of the second warehouse group (gang 7, facing south), and the chapter's
+message-10 handler, which runs when a member spots him, makes the group confront him and say its two lines. Without the
+spot test the group stands until its own range starts the confront, later and silently
+([Spotting players](../research/ai-brain-types.md#spotting), #1662).
+
 `level99-world-parts` is the scenario for the World page's part switches: it opens the pad menu in the level99 street
 and hides the streamed world, then shows it and hides the objects, for a change to the mesh views' hook or to what a
 renderer records for a hidden kind; record it on `--renderer gpu`.
