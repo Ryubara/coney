@@ -212,7 +212,8 @@ TEST_CASE("a dealer takes a new enemy (0xb) and violence (0x14) as used and call
 TEST_CASE("a dealer attacked by a stranger calls for help within 30 m and makes no gang enemies",
           "[ai][events][dealer]") {
     // Expected: ai-scripting.md#dealer-buy, confirmed (code): DealerBrain_OnHit 0x00302ff0 (events 0x10 and 1 with
-    // +0x11 = 1): Gang_BroadcastHelpCall at 30 m, +0x200 raised for an attacker who is not a friend; the gangs are made
+    // +0x11 = 1): Gang_BroadcastHelpCall at 30 m; a gang soldier's attack on a dealer who may react
+    // (DealerBrain_CanReactToHit 0x00302df8, an empty stack) returns before +0x200 is raised; the gangs are made
     // enemies only in its fight branch (DealerBrain_FleeOrFight, #75)
     AiScene scene;
     Brain& dealer = member(scene, 24, "Dealers", {44.0F, 40.0F, 0.0F}, BrainType::Dealer);
@@ -223,7 +224,7 @@ TEST_CASE("a dealer attacked by a stranger calls for help within 30 m and makes 
     CHECK(dealer.onEvent(BrainEvent{.id = coney::ai::kEventAttackWarning, .other = &attacker}));
     CHECK(dealer.helpCalls() == 1);
     CHECK(mate.target() == &attacker);
-    CHECK(dealer.attackWarnings() == 1);
+    CHECK(dealer.attackWarnings() == 0);
 
     CHECK(dealer.onEvent(BrainEvent{.id = coney::ai::kEventDamaged, .other = &attacker, .value = 10, .hurt = false}));
     CHECK(dealer.helpCalls() == 1);
@@ -248,6 +249,30 @@ TEST_CASE("a dealer hit by a Warrior who is no threat calls only when he is the 
     CHECK(dealer.onEvent(BrainEvent{.id = coney::ai::kEventAttackWarning, .other = &warrior}));
     CHECK(dealer.helpCalls() == 1);
     CHECK(dealer.attackWarnings() == 1);
+}
+
+TEST_CASE("a dealer attacked by a stranger counts the attack unless he may react and the attacker is a gang soldier",
+          "[ai][events][dealer]") {
+    // Expected: ai-scripting.md#dealer-buy, confirmed (code): DealerBrain_OnHit 0x00302ff0 returns before raising
+    // +0x200 only when DealerBrain_CanReactToHit 0x00302df8 answers 1 (not down or dead; an empty stack, or the dealer
+    // goal 0x80, goal 1, or Spectate 0x10 with no fight goal on top) and the attacker's brain is a gang soldier's (type
+    // 2); otherwise a stranger raises it
+    AiScene scene;
+    Brain& idle = member(scene, 24, "Dealers", {44.0F, 40.0F, 0.0F}, BrainType::Dealer);
+    Brain& busy = scene.add({44.0F, 44.0F, 0.0F}, 0.0F, BrainType::Dealer);
+    scene.brains.gangs().addMember(idle.gang()->id(), busy);
+    Brain& soldier = member(scene, 21, "Others", {45.0F, 40.0F, 0.0F});
+    Brain& passer = member(scene, 1, "Civilians", {45.0F, 44.0F, 0.0F}, BrainType::Civilian);
+    scene.run(1);
+    REQUIRE(busy.pushGoal(std::make_unique<coney::ai::IdleGoal>()));
+
+    CHECK(idle.onEvent(BrainEvent{.id = coney::ai::kEventAttackWarning, .other = &soldier}));
+    CHECK(idle.attackWarnings() == 0);
+    CHECK(idle.onEvent(BrainEvent{.id = coney::ai::kEventAttackWarning, .other = &passer}));
+    CHECK(idle.attackWarnings() == 1);
+    // An Idle goal on top: he may not react, so the soldier's attack counts.
+    CHECK(busy.onEvent(BrainEvent{.id = coney::ai::kEventAttackWarning, .other = &soldier}));
+    CHECK(busy.attackWarnings() == 1);
 }
 
 // --- Shopkeepers (type 6) ---------------------------------------------------------------------------------------
@@ -339,6 +364,19 @@ TEST_CASE("a shopkeeper told of a player spotted goes back to minding only with 
     CHECK(near.keeper->topGoal()->type() == GoalType::Shopkeeper);
     CHECK(floor.keeper->topGoal()->type() == GoalType::Shopkeeper);
     CHECK(beyondFloor.keeper->topGoal()->type() == GoalType::Idle);
+}
+
+TEST_CASE("a shopkeeper told of a player spotted measures the player's distance across the ground only",
+          "[ai][events][shopkeeper]") {
+    // Expected: ai-brain-types.md#think-shopkeeper, confirmed (code): CivlCoDiBrain_OnEvent 0x00304228, event 10, sums
+    // the squares of the x and y offsets only (no z term, unlike Vec_DistSq 0x00336ce0), so a player on another floor
+    // within half the range across the ground sends the shopkeeper back to minding
+    AiScene scene;                                   // the player stands at (40, 40, 0)
+    Shop raised(scene, {40.0F, 34.0F, 6.0F}, 16.0F); // 6 m off across the ground, 8.5 m in 3D; half the range 8 m
+    scene.run(1);
+
+    CHECK(raised.keeper->onEvent(BrainEvent{.id = coney::ai::kEventSpottedPlayer, .victim = raised.keeper}));
+    CHECK(raised.keeper->topGoal()->type() == GoalType::Shopkeeper);
 }
 
 TEST_CASE("a dealer or a shopkeeper attacked with no friend about makes no gang enemies", "[ai][events][dealer]") {
