@@ -296,7 +296,8 @@ is hidden (action `0x15`).
 #### The freer's place {#uncuff-pose}
 
 Only the freer moves; the cuffed human stays where he was cuffed, facing the way he faced. Confirmed (code) at the
-cited addresses, and confirmed (runtime) in the reads below.
+cited addresses, and in the reads below confirmed (runtime), run r-20261031-l80-uncuff-snow-exact, and confirmed
+(runtime), run r-20261031-l80-uncuff-cowboy-exact.
 
 - **The steer.** `Uncuff_Start` calls `Attack_SteerToTarget(0.1, freer, cuffed, 325)` (`0x002761c8`), the attacks'
   plain steer (the one without the lead, [the two steers](combat-targets.md#two-steers)). It takes the time as the
@@ -312,9 +313,10 @@ cited addresses, and confirmed (runtime) in the reads below.
 - **The cuffed human.** 326 and 330, paired to the freer's clips, neither move nor turn him; only the freed human's
   333 at the end moves him a few centimetres.
 
-Confirmed (runtime), PCSX2 2.9.129 (the PCSX2-MCP fork), `level80` checkpoint 2 with Snow and Cowboy cuffed, the
-transform table read every update (`0x00714b00`, [the `uncuff` recipe](../guides/pcsx2-recipes.md#uncuff) and a pad
-press of triangle give the same numbers):
+Confirmed (runtime), run r-20261031-l80-uncuff-snow-exact, and confirmed (runtime), run
+r-20261031-l80-uncuff-cowboy-exact: PCSX2 2.9.129 (the PCSX2-MCP fork), `level80` checkpoint 2 with Snow and Cowboy
+cuffed, the transform table read every update (`0x00714b00`, [the `uncuff` recipe](../guides/pcsx2-recipes.md#uncuff)
+and a pad press of triangle give the same numbers):
 
 | Start (player 1, Cleon) | Cuffed human | After the steer (3 updates) | When 325 ends |
 | --- | --- | --- | --- |
