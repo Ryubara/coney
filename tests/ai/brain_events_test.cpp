@@ -395,3 +395,45 @@ TEST_CASE("under the engine limits preset a help call past 60 humans reaches at 
     CHECK(std::none_of(mates.begin() + static_cast<std::ptrdiff_t>(coney::crowd::kOrigMaxHumans), mates.end(),
                        [&](const Brain* mate) { return mate->target() == &aggressor; }));
 }
+
+TEST_CASE("a player's brain takes a new enemy (0xb) as used and calls no one for help", "[ai][events][player]") {
+    // Expected: ai-brain-types.md#think-player, confirmed (code): PlayerBrain_OnEvent 0x00303e90 returns 1 for 0xb
+    // before the shared handler (Brain_DefaultOnEvent 0x00292d80), whose 0xb is the 20 m help call flagged new
+    AiScene scene;
+    Brain& mate = member(scene, 0, "Warriors", {44.0F, 42.0F, 0.0F});
+    scene.brains.gangs().addMember(mate.gang()->id(), scene.player());
+    Brain& hostile = member(scene, 21, "Others", {40.0F, 44.0F, 0.0F});
+    scene.brains.gangs().makeEnemies(mate.gang()->id(), hostile.gang()->id());
+    scene.run(1);
+
+    CHECK(scene.player().onEvent(coney::ai::BrainEvent{.id = coney::ai::kEventEnemyAdded, .other = &hostile}));
+    CHECK(scene.player().helpCalls() == 0);
+    CHECK(mate.target() == nullptr);
+    CHECK(mate.findGoal(GoalType::HelpRespond) == nullptr);
+}
+
+TEST_CASE("a player's brain takes event 0xc as used and does nothing with it", "[ai][events][player]") {
+    // Expected: ai-brain-types.md#think-player, confirmed (code): PlayerBrain_OnEvent 0x00303e90 returns 1 for 0xc
+    AiScene scene;
+    Brain& hostile = member(scene, 21, "Others", {40.0F, 44.0F, 0.0F});
+    scene.run(1);
+
+    CHECK(scene.player().onEvent(coney::ai::BrainEvent{.id = 0x0c, .other = &hostile}));
+    CHECK(scene.player().helpCalls() == 0);
+    CHECK(scene.player().target() == nullptr);
+}
+
+TEST_CASE("a player's brain takes violence (0x14) as used and takes no side", "[ai][events][player]") {
+    // Expected: ai-brain-types.md#think-player, confirmed (code): PlayerBrain_OnEvent 0x00303e90 returns 1 for 0x14
+    AiScene scene;
+    Brain& victim = member(scene, 0, "Warriors", {44.0F, 42.0F, 0.0F});
+    scene.brains.gangs().addMember(victim.gang()->id(), scene.player());
+    Brain& aggressor = member(scene, 21, "Others", {45.0F, 42.0F, 0.0F});
+    scene.run(1);
+
+    CHECK(scene.player().onEvent(
+        coney::ai::BrainEvent{.id = coney::ai::kEventViolence, .other = &aggressor, .victim = &victim}));
+    CHECK(scene.player().target() == nullptr);
+    CHECK(scene.player().findGoal(GoalType::HelpRespond) == nullptr);
+    CHECK(scene.player().helpCalls() == 0);
+}
