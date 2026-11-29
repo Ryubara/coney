@@ -128,6 +128,7 @@ anim::Vec3 scaledDraws(GameRandom* random, anim::Vec3 scales) {
     const float x = unitDraw(random);
     const float y = unitDraw(random);
     const float z = unitDraw(random);
+    // Coney's choice: a Vec3, so the original's w of 1 is not kept (nothing here reads it).
     return anim::Vec3{x * scales.x, y * scales.y, z * scales.z};
 }
 
