@@ -209,7 +209,7 @@ class Raindrops {
 
     /// The view whose turn the next update is.
     [[nodiscard]] std::size_t view() const { return m_view; }
-    /// The ground triangles view `view`'s gather kept.
+    /// The ground triangles view `view`'s gather kept. @coney-only an accessor for the tests and the draw
     [[nodiscard]] std::span<const GroundTriangle> ground(std::size_t view) const;
     /// The drops in flight, oldest first.
     [[nodiscard]] const std::vector<RainDrop>& drops() const { return m_drops; }

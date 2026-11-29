@@ -517,8 +517,8 @@ page = "tasks.md#code-particles-task-fields"
 role = "Draws a particle task's sprites."
 level = "inferred"
 note = "also graded confirmed-code at [particles.md#fog](particles.md#fog); also graded confirmed-code at [particles.md#steam](particles.md#steam)"
-coney = "src/hud/radar.h:radarDotSize"
-status = "legacy"
+coney = "src/effects/raindrops.h:Raindrops::sprites"
+status = "compared"
 
 [[function]]
 address = 0x0039bc28

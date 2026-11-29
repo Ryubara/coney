@@ -445,11 +445,11 @@ unless a line says otherwise.
   (`0x0018bd48`) for layer 0 deletes the layer and switches them off (`Raindrops_Disable`, `0x00183628`), as
   `UnloadLevel` (`0x00160c98`) also does. `StartRain` and `EndRain` act on both views' managers
   (`ScreenFx_StartRain`, `0x0018dda0`, packs each colour table into four bytes `r, g, b, a`; `ScreenFx_EndRain`,
-  `0x0018deb0`). The settings are not reset by the switch: they stay until the next `CfgRaindrops`.
+  `0x0018deb0`). The settings are not reset by the switch: they stay until the next `CfgRaindrops`. Confirmed (code).
 - **The settings** (`ScreenFx_SetRaindrops`, `0x0018dd58`, then `Raindrops_Configure`, `0x00183630`): the colour
   word `r << 24 | g << 16 | b << 8 | a`, the count and the size. `lua_CfgRaindrops` (`0x00368550`) reads the count and
   the colour's four numbers with the saturating unsigned conversion (`Float64_ToUInt32Saturating`) and writes the
-  table back.
+  table back; confirmed (code).
 - **Each update** (`Raindrops_Update`, `0x00184568`), from `Humans_Update` (`0x00249108`, line 5 of its study, before
   the embers) on every second tick, so 30 a second: nothing while off or while the task clock is paused. The view
   index goes back to 0 when it is not below the number of views; the ground is gathered under that view's player
@@ -459,8 +459,9 @@ unless a line says otherwise.
   draws nothing and gives 0 when the list is empty, so the record at the list's first place is used whatever it
   holds), then two units `a` and `b` (`Random_Unit`), folded to `1 - a`, `1 - b` when they add to more than 1. The
   point is `a × corner0 + b × corner1 + (1 - a - b) × corner2`. A `sub_splash` is made there with the colour and the
-  size, and when the point is within 15 m of the camera across the ground (`Vec_DistSq2D`, `0x00336c98`, below 225) a `sub_ripple`
-  too, with the triangle's normal. Last the view index goes up by one, so with two views each update gathers for one.
+  size, and when the point is within 15 m of the camera across the ground (`Vec_DistSq2D`, `0x00336c98`, below 225)
+  a `sub_ripple` too, with the triangle's normal. Last the view index goes up by one, so with two views each update
+  gathers for one. Confirmed (code).
 - **The gather** (`Raindrops_GatherGround`, `0x00183f48`): the view's list is emptied and the first list made the
   one filled. The camera's matrix (`Quat_ToMatrix`, `0x00336500`, of its orientation, vtable `+0x224`) gives its row
   1 (the forward axis, inferred) with z set to 0 and normalised, the up axis `(0, 0, 1)` (`0x00511740`) and the right
@@ -480,19 +481,21 @@ unless a line says otherwise.
   cut (`Raindrops_ClipTriangle`, `0x00183838`) at the edge whose two corners lie on opposite sides, the first of
   0-1, 2-0 and 1-2, into the one or two triangles on the plane's front (`Raindrops_AddClippedTriangle`, `0x001837c8`),
   each keeping the whole triangle's normal. A store into a full list fails, and the failure ends the gather.
+  Confirmed (code).
 - **A splash** (`SubSplash_Init`, `0x003f2f40`, `SubSplash_Update`, `0x003f3038`): 0.05 m above the point, the
   colour as both its colours, a size of the scale × 2.5-3.75 (`Random_FloatRange2` on the particles' stream,
   `0x006eb8b8`) as both its sizes, sprite word `0x10033` (batch 1, `part_page1`, rectangle 51), flags `0x400000`
   and an update every 15 ticks. Before each update the shared step copies the current colour and size into the
   previous ones ([Drifting fog](#fog)); the first two updates set the current colour to `0xffffff00` (white at alpha
   0) and the current size to twice the previous one; the third ends the task. So it shows at its size for 15 ticks,
-  then grows to twice that while it fades out over 15 more, and lives 15 more, unseen.
+  then grows to twice that while it fades out over 15 more, and lives 15 more, unseen. Confirmed (code).
 - **A ripple** (`SubRipple_Init`, `0x003f2d70`, `SubRipple_Update`, `0x003f2ea0`): 0.01 m above the point, turned to
   lie in the triangle's plane (`Vec_PickConstant`, `0x003a4d90`: a basis from the normal and the x or z axis), the
   colour as both colours, its previous size 0 and its current size the scale × 0.09-0.15 (the particles' stream),
   sprite word `0x27` (batch 0, `part_page1`, rectangle 39), flags 1 and an update every 30 ticks. Its first two
   updates set the current colour to `0xffffff00` and the current size to three times the previous one; the third ends
   it. So it grows from nothing to its size over 30 ticks, then to three times that while it fades over 30 more.
+  Confirmed (code).
 - **The draw** of both (`ParticleTask_Draw`, `0x0039b020`): the colour and the size blend from the previous to the
   current over the update interval (`Colour_LerpRatio`, `0x00338240`: each byte `c1 × (1 - t) + c2 × t`, truncated,
   `t` the time since the last update over the interval), and the sprite is twice the blended size across. With flag

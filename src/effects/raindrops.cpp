@@ -37,7 +37,7 @@ constexpr std::uint16_t kDry = 0x0020;
 // 2^-32: a raw draw times this is a share in [0, 1) (`Random_Unit`, 0x003354e0).
 constexpr float kRawScale = 0x1p-32F;
 
-// The point `t` of the way from `from` to `to`, worked as the original's vector calls do: (to - from) × t + from.
+// @coney-only vector glue: the point `t` of the way from `from` to `to`, worked as (to - from) × t + from.
 anim::Vec3 along(anim::Vec3 from, anim::Vec3 to, float t) {
     return anim::add(anim::scale(anim::subtract(to, from), t), from);
 }
@@ -67,12 +67,12 @@ std::uint32_t blendColour(std::uint32_t from, std::uint32_t to, float t) {
     return blended;
 }
 
-// A drop's update interval: 15 ticks for a splash, 30 for a ripple.
+// @coney-only lookup glue: a drop's update interval, 15 ticks for a splash, 30 for a ripple.
 float intervalOf(const RainDrop& drop) {
     return drop.kind == RainDrop::Kind::Splash ? Raindrops::kSplashSeconds : Raindrops::kRippleSeconds;
 }
 
-// A collision vertex in the effects' vector type.
+// @coney-only type glue: a collision vertex in the effects' vector type.
 anim::Vec3 toVec(raycast::Vec3 v) { return anim::Vec3{v.x, v.y, v.z}; }
 
 } // namespace
