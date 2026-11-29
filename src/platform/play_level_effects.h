@@ -62,6 +62,8 @@ class PlayLevelEffects {
     void drawFog(const world::CameraPose& view);
     // Draws the falling embers (effects::FallingEmbers::sprites()) through the current camera at `view`.
     void drawEmbers(const world::CameraPose& view);
+    // Draws the rain's splashes and ripples (effects::Raindrops::sprites()) through the current camera at `view`.
+    void drawRain(const world::CameraPose& view);
 
     RenderEngine& m_engine;
     const effects::LevelEffects* m_effects;

@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <vector>
@@ -76,6 +77,9 @@ struct RainCamera {
 /// planes; nothing without a window.
 /// @coney-only the frustum planes from Coney's view window; the original reads its camera's own (Camera_BuildFrustum)
 [[nodiscard]] std::optional<RainCamera> rainCameraOf(const EffectsViewer& viewer);
+
+/// Where the raindrops find the level's collision now (null: no level collision yet).
+using RainGround = std::function<const raycast::CollisionMesh*()>;
 
 /// A splash or a ripple in flight: a `sub_splash` or `sub_ripple` particle task.
 struct RainDrop {

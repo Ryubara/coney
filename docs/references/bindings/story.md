@@ -24,7 +24,7 @@ scan-usage --story` sets each entry's `usage.levels` from the disc.
 | [`level5`](#level5) | mission 7 | 274 | 16 | 16 | 16 |
 | [`level81`](#level81) | mission 8 | 236 | 20 | 20 | 8 |
 | [`level86`](#level86) | mission 9 | 245 | 17 | 17 | 6 |
-| [`level93`](#level93) | mission 10 | 295 | 24 | 24 | 7 |
+| [`level93`](#level93) | mission 10 | 295 | 24 | 24 | 10 |
 | [`level31`](#level31) | mission 11 | 266 | 9 | 9 | 3 |
 | [`level14`](#level14) | mission 12 | 226 | 6 | 6 | 2 |
 | [`level9`](#level9) | mission 13 | 225 | 6 | 6 | 3 |
@@ -448,7 +448,7 @@ scan-usage --story` sets each entry's `usage.levels` from the disc.
 
 ## level93: mission 10 {#level93}
 
-295 bindings, 24 new: 24 traced, 7 implemented in Coney (276 of all 295).
+295 bindings, 24 new: 24 traced, 10 implemented in Coney (279 of all 295).
 
 | Binding | Category | Detail | Evidence | Coney |
 | --- | --- | --- | --- | --- |
@@ -466,15 +466,15 @@ scan-usage --story` sets each entry's `usage.levels` from the disc.
 | [`GangSetNeutral`](gang.md#gangsetneutral) | Gangs | traced | confirmed (code) | not implemented |
 | [`CamCanSee`](camera.md#camcansee) | Cameras | traced | confirmed (code) | implemented |
 | [`EnableHeat`](effects.md#enableheat) | Effects and lighting | traced | confirmed (code) | not implemented |
-| [`EndRain`](effects.md#endrain) | Effects and lighting | traced | confirmed (code) | not implemented |
+| [`EndRain`](effects.md#endrain) | Effects and lighting | traced | confirmed (code) | implemented |
 | [`InitFallingEmbers`](effects.md#initfallingembers) | Effects and lighting | traced | confirmed (code) | implemented |
 | [`SpawnRainPlane`](effects.md#spawnrainplane) | Effects and lighting | traced | confirmed (code) | not implemented |
-| [`StartRain`](effects.md#startrain) | Effects and lighting | traced | confirmed (code) | not implemented |
+| [`StartRain`](effects.md#startrain) | Effects and lighting | traced | confirmed (code) | implemented |
 | [`TermFallingEmbers`](effects.md#termfallingembers) | Effects and lighting | traced | confirmed (code) | implemented |
 | [`HUDSetMissionFailedCallbacks`](hud.md#hudsetmissionfailedcallbacks) | HUD and menus | traced | confirmed (code) | not implemented |
 | [`SceneSetCallback`](scene.md#scenesetcallback) | Scenes and movies | traced | confirmed (code) | implemented |
 | [`SetObjZoneMsgHandler`](script.md#setobjzonemsghandler) | Script flow | traced | confirmed (code) | not implemented |
-| [`CfgRaindrops`](config.md#cfgraindrops) | Configuration (Cfg) | traced | confirmed (code) | not implemented |
+| [`CfgRaindrops`](config.md#cfgraindrops) | Configuration (Cfg) | traced | confirmed (code) | implemented |
 | [`GetPlatform`](util.md#getplatform) | Utilities | traced | confirmed (code) | implemented |
 
 ## level31: mission 11 {#level31}
@@ -521,7 +521,7 @@ scan-usage --story` sets each entry's `usage.levels` from the disc.
 
 ## level51: mission 14 {#level51}
 
-256 bindings, 6 new: 6 traced, 3 implemented in Coney (244 of all 256).
+256 bindings, 6 new: 6 traced, 3 implemented in Coney (247 of all 256).
 
 | Binding | Category | Detail | Evidence | Coney |
 | --- | --- | --- | --- | --- |
@@ -589,7 +589,7 @@ scan-usage --story` sets each entry's `usage.levels` from the disc.
 
 ## level82: flashback 1 {#level82}
 
-250 bindings, 4 new: 4 traced, 0 implemented in Coney (235 of all 250).
+250 bindings, 4 new: 4 traced, 0 implemented in Coney (238 of all 250).
 
 | Binding | Category | Detail | Evidence | Coney |
 | --- | --- | --- | --- | --- |
@@ -677,7 +677,7 @@ scan-usage --story` sets each entry's `usage.levels` from the disc.
 
 ## level61: Armies of the Night 2 {#level61}
 
-168 bindings, 0 new: 0 traced, 0 implemented in Coney (158 of all 168).
+168 bindings, 0 new: 0 traced, 0 implemented in Coney (161 of all 168).
 
 ## level62: Armies of the Night 3 {#level62}
 
@@ -693,7 +693,7 @@ scan-usage --story` sets each entry's `usage.levels` from the disc.
 
 ## level64: Armies of the Night 5 {#level64}
 
-154 bindings, 4 new: 4 traced, 0 implemented in Coney (140 of all 154).
+154 bindings, 4 new: 4 traced, 0 implemented in Coney (143 of all 154).
 
 | Binding | Category | Detail | Evidence | Coney |
 | --- | --- | --- | --- | --- |

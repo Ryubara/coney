@@ -1121,15 +1121,18 @@
     - {name: scale, lua: number, ctype: float, desc: "Size given to each splash particle (raindrops `+0x0c`, default 0.6); levels pass 0.75 or 1."}
   description: >-
     Configures the ground splashes of rain: the raindrops object (0x005971a8, created at 0x00183510) that runs while
-    StartRain's main layer is on. Each frame, per view, it picks `count` random points on upward-facing collision
-    triangles near the camera and spawns a `sub_splash` particle there with this colour and size, plus a `sub_ripple`
+    StartRain's main layer is on. Each update (30 a second), per view, it picks `count` random points on upward-facing
+    collision triangles in front of the camera and spawns a `sub_splash` particle there with this colour and size, plus a `sub_ripple`
     when the point is within 15 m of the camera.
   evidence: confirmed-code
   depth: thorough
   notes: >-
     The colour table is written back as read. The settings stay until changed (no reset at level end traced).
-    Splashes stop when the game is paused (0x00184568 checks the task clock).
+    Splashes stop when the game is paused (0x00184568 checks the task clock). The count and the colour's numbers are
+    read as saturating unsigned integers and packed whole, so a number past 255 spills into the next byte up. The
+    update, the gather and the splashes in full: [Particles](../../research/particles.md#rain).
   usage: {chunks: 9, calls: 21, boot: false, mission1: false, result_used: false, levels: [93, 51, 82, 61, 64]}
+  coney: implemented
 
 - name: CfgAttackDelay
   wrapper: 0x003697f0

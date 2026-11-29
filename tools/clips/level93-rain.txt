@@ -1,0 +1,9 @@
+# Level93 for the `level93-rain` clips pair scenario (tools/clips/level93-rain.toml): cross every second to skip any
+# opening scene, then the rain started through the developer console's lua command with the settings of level93.lua's
+# drizzle3: StartRain's two layers and CfgRaindrops' white at alpha 64, two splashes an update, size 1. Frames are
+# 1/30 s from the level's first frame of play.
+30 tap cross
+60 tap cross
+90 tap cross
+120 tap cross
+240 console lua "StartRain(34996224, 1, 4, 0.015, 0.0672, {190, 190, 190, 80}, 35192832, 4, 8, 0.01, 0.18, {190, 190, 190, 150}) CfgRaindrops({255, 255, 255, 64}, 2, 1)"

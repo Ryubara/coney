@@ -13,6 +13,7 @@
 #include "effects/falling_embers.h"
 #include "effects/glints.h"
 #include "effects/ground_fog.h"
+#include "effects/raindrops.h"
 #include "effects/screen_tint.h"
 #include "graphics/render_device.h"
 #include "graphics/screen_fade.h"
@@ -39,6 +40,7 @@ void PlayLevelEffects::drawInScene(const world::CameraPose& view) {
     // The NULL backend draws nothing, so the sheets are never loaded there; GL3 and the GPU renderer draw them.
     if (m_effects != nullptr && m_engine.drawsScene()) {
         m_particles.draw(m_engine, m_effects->particles, view);
+        drawRain(view);
         drawFog(view);
         drawEmbers(view);
     }
@@ -77,6 +79,15 @@ void PlayLevelEffects::drawEmbers(const world::CameraPose& view) {
     // **Coney stand-in**: with no sheet loaded they still draw, untextured, as every sprite of the particle renderer
     // does, where the original skips the draw while instance 0 is absent or switched off.
     m_particles.drawSprites(m_engine, sprites, effects::FallingEmbers::kSheet, false, view);
+}
+
+// The rain's splashes and ripples are particle tasks in the original, so they draw with the particles
+// (docs/research/particles.md#rain), blended by their alpha. The sprites are Raindrops::sprites(), ParticleTask_Draw's
+// blend and size. **Coney's stand-in**: the ripple faces the camera, where the original's matrix batch lays it in the
+// ground's plane; with no sheet loaded both draw untextured, as every sprite of the particle renderer does.
+void PlayLevelEffects::drawRain(const world::CameraPose& view) {
+    const std::vector<effects::Particle> sprites = m_effects->raindrops.sprites();
+    m_particles.drawSprites(m_engine, sprites, effects::Raindrops::kSheet, false, view);
 }
 
 void PlayLevelEffects::drawWater() {

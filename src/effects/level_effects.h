@@ -17,8 +17,8 @@
 namespace coney::effects {
 
 /// A level's effects that scripts and the engine start: the particle systems, player 1's view's motion blur, screen
-/// tint and blur pulse, ground fog and room smoke, the litter round the camera and the falling embers. Gameplay owns
-/// one for each level, steps it after the level's step and hands it to the level to draw.
+/// tint and blur pulse, ground fog and room smoke, the litter round the camera, the falling embers and the rain.
+/// Gameplay owns one for each level, steps it after the level's step and hands it to the level to draw.
 struct LevelEffects {
     ParticleSystems particles;
     MotionBlur motionBlur;
@@ -40,6 +40,8 @@ struct LevelEffects {
     Water water;
     /// The level's collision for the litter's rays (empty: the litter meets nothing).
     LitterRay litterRay;
+    /// The level's collision for the rain's ground (empty: no ground, so the splashes fall on the first record).
+    RainGround rainGround;
 
     /// One fixed step of `seconds`, seen from `viewer` (none before the level has a camera: the steam vents and the
     /// fog and the litter wait).
@@ -62,6 +64,10 @@ struct LevelEffects {
             fog.step(seconds, *viewer);
             litter.step(seconds, viewer->position, litterRay);
         }
+        // The raindrops step with the litter and the fog, right before the embers, as in the original's characters'
+        // step (Humans_Update); after that step here, which changes nothing: they read the level's collision and the
+        // camera, never the characters. Their drops count as tasks of the particle manager for its room test.
+        raindrops.step(seconds, viewer, rainGround ? rainGround() : nullptr, particles.systems().size());
         // The embers step with the litter and the fog, as at the head of the original's characters' step
         // (Humans_Update); here after that step, which changes nothing: they read nothing of the characters.
         embers.step(seconds);

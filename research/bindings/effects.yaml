@@ -87,8 +87,9 @@
   notes: >-
     Scrolling is per rendered frame, not per second. The sheet's size follows a fixed field-of-view scale (1.7, 2.0
     in one display mode, times 1.15 in one game state, 0x0019a8e0). EndRain stops it. The colour tables are written
-    back as read.
+    back as read. The ground splashes it switches on, in full: [Particles](../../research/particles.md#rain).
   usage: {chunks: 10, calls: 22, boot: false, mission1: false, result_used: false, levels: [93, 51, 82, 61, 64]}
+  coney: implemented
 
 - name: EndRain
   wrapper: 0x00368970
@@ -100,6 +101,7 @@
   evidence: confirmed-code
   depth: thorough
   usage: {chunks: 43, calls: 45, boot: true, mission1: false, result_used: false, levels: [93, 51, 82, 61, 64]}
+  coney: implemented
 
 - name: SpawnRainPlane
   wrapper: 0x00368990

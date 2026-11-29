@@ -1915,19 +1915,21 @@ CfgRaindrops(colour, count, scale)
 **Returns** nothing.
 
 Configures the ground splashes of rain: the raindrops object (0x005971a8, created at 0x00183510) that runs while
-StartRain's main layer is on. Each frame, per view, it picks `count` random points on upward-facing collision triangles
-near the camera and spawns a `sub_splash` particle there with this colour and size, plus a `sub_ripple` when the point
-is within 15 m of the camera.
+StartRain's main layer is on. Each update (30 a second), per view, it picks `count` random points on upward-facing
+collision triangles in front of the camera and spawns a `sub_splash` particle there with this colour and size, plus a
+`sub_ripple` when the point is within 15 m of the camera.
 
 **Notes.** The colour table is written back as read. The settings stay until changed (no reset at level end traced).
-Splashes stop when the game is paused (0x00184568 checks the task clock).
+Splashes stop when the game is paused (0x00184568 checks the task clock). The count and the colour's numbers are read as
+saturating unsigned integers and packed whole, so a number past 255 spills into the next byte up. The update, the gather
+and the splashes in full: [Particles](../../research/particles.md#rain).
 
 - **Evidence:** confirmed (code) at `0x0018dd58`, `0x00183630`, `0x00184568`; detail: traced
 - **Wrapper** `0x00368550` (registered by `RegisterBindings`); **calls** `0x0018dd58` `ScreenFx_SetRaindrops`,
   `0x00183630` `Raindrops_Configure`, `0x00184568` `Raindrops_Update`
 - **Used by** 9 of 467 script chunks (21 references); boot to menu: no; mission 1: no; result used: no
 - **Later in the story:** 5 of 28 levels, first [`level93`](story.md#level93) (mission 10)
-- **Coney:** not implemented
+- **Coney:** implemented
 
 ## CfgRumbleArena {#cfgrumblearena}
 

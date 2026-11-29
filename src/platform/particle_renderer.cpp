@@ -72,16 +72,24 @@ struct Batch {
     std::vector<graphics::EffectVertex> vertices;
     std::vector<std::uint16_t> indices;
 
-    // Adds the square `particle` makes, `half` its half-size along the camera's `right` and `up`, showing `uv`.
+    // Adds the quad `particle` makes along the camera's `right` and `up`, showing `uv`: a square half its size each
+    // way, or, for a sprite sized by its rectangle, that times the rectangle's width share across and its height share
+    // × 0.925 × `aspect` (the texture's height over its width) up, as the particle draw's flag 0x400000 sizes it
+    // (ParticleTask_Draw, 0x0039b020; docs/research/particles.md#rain).
     void add(const effects::Particle& particle, world::Vec3 right, world::Vec3 up, const graphics::UvRect& uv,
-             std::uint8_t alpha) {
+             std::uint8_t alpha, float aspect = 1.0F) {
+        constexpr float kRectHeightScale = 0.925F;
         const world::Vec3 centre = toRenderWare(particle.position);
         const float half = particle.size * 0.5F;
-        const float c = std::cos(particle.angle) * half;
-        const float s = std::sin(particle.angle) * half;
-        // The square's two half-axes on the screen, turned by the sprite's angle.
-        const world::Vec3 a{right.x * c + up.x * s, right.y * c + up.y * s, right.z * c + up.z * s};
-        const world::Vec3 b{up.x * c - right.x * s, up.y * c - right.y * s, up.z * c - right.z * s};
+        const float halfX = particle.sizeByRect ? half * std::abs(uv.u1 - uv.u0) : half;
+        const float halfY = particle.sizeByRect ? half * std::abs(uv.v1 - uv.v0) * kRectHeightScale * aspect : half;
+        const float cosine = std::cos(particle.angle);
+        const float sine = std::sin(particle.angle);
+        // The quad's two half-axes on the screen, turned by the sprite's angle.
+        const world::Vec3 a{(right.x * cosine + up.x * sine) * halfX, (right.y * cosine + up.y * sine) * halfX,
+                            (right.z * cosine + up.z * sine) * halfX};
+        const world::Vec3 b{(up.x * cosine - right.x * sine) * halfY, (up.y * cosine - right.y * sine) * halfY,
+                            (up.z * cosine - right.z * sine) * halfY};
         const auto base = static_cast<std::uint16_t>(vertices.size());
         const std::array<std::array<float, 4>, 4> corners{{{-1.0F, 1.0F, uv.u0, uv.v0},
                                                            {1.0F, 1.0F, uv.u1, uv.v0},
@@ -194,12 +202,16 @@ void ParticleRenderer::drawSprites(RenderEngine& engine, std::span<const effects
     }
     const graphics::SpriteSheet* spriteSheet = sheet(sheetOf);
     const graphics::Texture* texture = spriteSheet != nullptr ? spriteSheet->texture.get() : nullptr;
+    // The texture's height over its width, for the sprites sized by their rectangle.
+    const float aspect = texture != nullptr && texture->width() > 0
+                             ? static_cast<float>(texture->height()) / static_cast<float>(texture->width())
+                             : 1.0F;
     Batch batch;
     for (const effects::Particle& sprite : sprites) {
         const graphics::UvRect uv = spriteSheet != nullptr && sprite.rect < spriteSheet->page.rects.size()
                                         ? spriteSheet->page.rect(sprite.rect)
                                         : graphics::UvRect{};
-        batch.add(sprite, view.right, view.up, uv, channel(sprite.colour, 0));
+        batch.add(sprite, view.right, view.up, uv, channel(sprite.colour, 0), aspect);
         if (batch.indices.size() >= kBatchSprites * 6) {
             batch.flush(engine, texture, add);
         }

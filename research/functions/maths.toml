@@ -106,6 +106,15 @@ coney = "src/animation/anim_math.h:nlerp"
 status = "legacy"
 
 [[function]]
+address = 0x00336c98
+name = "Vec_DistSq2D"
+page = "particles.md#rain"
+role = "the squared distance of two points across the ground (x, y)"
+level = "confirmed-code"
+coney = "src/effects/raindrops.cpp:groundDistanceSquared"
+status = "compared"
+
+[[function]]
 address = 0x00336ce0
 name = "Vec_DistSq"
 page = "maths.md#distances"
@@ -158,6 +167,15 @@ role = "Ray-triangle test (Moller-Trumbore) for either face (determinant at leas
 level = "confirmed-code"
 coney = "src/raycast/collision_mesh.cpp:rayTriangle"
 status = "legacy"
+
+[[function]]
+address = 0x00338240
+name = "Colour_LerpRatio"
+page = "particles.md#rain"
+role = "two RGBA colours blended byte by byte by t, truncated; the first when they are equal"
+level = "confirmed-code"
+coney = "src/effects/raindrops.cpp:blendColour"
+status = "compared"
 
 [[function]]
 address = 0x004b8a70

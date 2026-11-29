@@ -913,6 +913,30 @@ coney = "src/scripting/scene_bindings.cpp:makeSceneTerminate"
 status = "legacy"
 
 [[function]]
+address = 0x00368550
+name = "lua_CfgRaindrops"
+page = "../references/bindings/config.md#cfgraindrops"
+level = "confirmed-code"
+coney = "src/scripting/story_effects_bindings.cpp:makeCfgRaindrops"
+status = "compared"
+
+[[function]]
+address = 0x00368670
+name = "lua_StartRain"
+page = "../references/bindings/effects.md#startrain"
+level = "confirmed-code"
+coney = "src/scripting/story_effects_bindings.cpp:makeStartRain"
+status = "compared"
+
+[[function]]
+address = 0x00368970
+name = "lua_EndRain"
+page = "../references/bindings/effects.md#endrain"
+level = "confirmed-code"
+coney = "src/scripting/story_effects_bindings.cpp:makeEndRain"
+status = "compared"
+
+[[function]]
 address = 0x0036a1a0
 name = "lua_CfgObj"
 page = "../references/bindings/config.md#cfgobj"

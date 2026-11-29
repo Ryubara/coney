@@ -1,0 +1,9 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level93's checkpoint 2 with the rain started
+# through the developer console's `lua` line, as the chapter's drizzle3 starts it (StartRain and CfgRaindrops,
+# docs/research/particles.md#rain). For a change to the rain layer or its ground splashes and ripples.
+description = "level93: the rain started at checkpoint 2, splashing on the ground in front of the camera"
+level = "level93"
+input = "tools/clips/level93-rain.txt"
+checkpoint = 2
+start_frame = 230
+seconds = 8
