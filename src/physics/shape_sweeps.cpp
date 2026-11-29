@@ -46,7 +46,8 @@ Vec4 withW1(Vec3 v) { return pointW1(v); }
 // The negation of x, y and z, as the mirrors pass the move.
 Vec3 negated(Vec3 v) { return Vec3{-v.x, -v.y, -v.z}; }
 
-// Stores one root of a kernel.
+// Stores one root of a kernel. Coney's choice: the original also stores a vector per root, always (0, 0, 0, 1) from
+// 0x005116c0, which nothing reads; it is not kept.
 void append(SweepRoots& hits, float t) {
     hits.t.at(static_cast<std::size_t>(hits.count)) = t;
     ++hits.count;
@@ -156,7 +157,7 @@ bool intervalsSeparated(float& lo, float& hi, float maxT, float v, float a0, flo
         }
         leave = (a1 - b0) * (1.0F / v);
     } else if (b0 <= a1) {
-        // 2. Overlapping already: only the leaving time narrows; still, the times are reset.
+        // 2. Overlapping already: only the leaving time narrows, and a still interval resets the times.
         if (v > 0.0F) {
             leave = (a1 - b0) / v;
         } else if (v >= 0.0F) {
