@@ -2616,7 +2616,10 @@ the drawer and lifts the register with clip 504 (disc checks, 2026-10-08).
 - **The rest of a held weapon's break**{#q-held-break-rest} ([Worn out in the hand](#held-break)): what reads the
   object flag `0x200000`, `+0xd4` = 0.1 and the copy into `+0xcc` that `MeleeWeapon_Break` makes is not traced. A
   held object's break in Coney also leaves out `WorldObject_Break`'s clearing of the holder's strike contacts
-  (`Human_ClearStrikeContacts`) and a kind 8 object's blast.
+  (`Human_ClearStrikeContacts`) and a kind 8 object's blast. On the answer depend what a broken weapon's record
+  still does until it is freed (whether anything reads it again) and whether the holder's strike contacts must be
+  cleared for a held break; to find out, follow the xrefs of the readers of flag `0x200000` and of `+0xd4` and `+0xcc`
+  in Ghidra, and set a PCSX2 write and read watch on a broken `dyn_bat`'s `+0xd4` and `+0xcc` in `level99`.
 - Moving into a pane ([Moving into a pane](#pane-break)): which clip events switch the strike shapes on in a jump.
   (Answered on [Combat](combat/index.md#moving-strikes): the strike shapes' sizes and events, record `+0x08` bit `0x800`,
   and a knock-back flight, which is not airborne. Human vtable `+0x10c`, `0x00227180`: any non-human body may be
