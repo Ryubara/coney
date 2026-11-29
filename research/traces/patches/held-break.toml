@@ -1,0 +1,42 @@
+# The held weapon's break pass (task 1745): what wears and breaks a melee weapon in a human's hand, and whether the
+# holder's message 7 (Human_HandleMessage case 7) is ever sent. Research: docs/research/objects.md#held-break
+
+[hook.object-take-hit]
+description = "Each call of WorldObject_TakeHit (0x00393450): the object, the hit kind, and its two hit counters (+0x10d, +0x10e) before the hit; the return address says which path wore it (0x003932c8's contact wear or Strike_Contact)."
+research = "docs/research/objects.md#held-break"
+address = 0x00393450
+# addiu sp,sp,-0x40; lui v1,0x400
+original = [0x27bdffc0, 0x3c030400]
+log = [{ value = "[0x005104f4]", name = "ticks" }, "ra", { value = "a0", name = "object" }, { value = "a1", name = "kind" }, { value = "[a0 + 0x10d]", name = "counter", type = "u8" }, { value = "[a0 + 0x10e]", name = "second", type = "u8" }]
+
+[hook.object-break]
+description = "Each call of WorldObject_Break (0x00393e20): the object and the holder it is given (a3; 0 for none), and the caller."
+research = "docs/research/objects.md#held-break"
+address = 0x00393e20
+# addiu sp,sp,-0xc0; sq s1,0x90(sp)
+original = [0x27bdff40, 0x7fb10090]
+log = [{ value = "[0x005104f4]", name = "ticks" }, "ra", { value = "a0", name = "object" }, { value = "a3", name = "holder" }]
+
+[hook.melee-break]
+description = "Each call of MeleeWeapon_Break (0x003fd600), a melee weapon's message 1: the weapon, its data block and the holder the block still names (+0x18; 0 for none), to which the break sends message 7."
+research = "docs/research/objects.md#held-break"
+address = 0x003fd600
+# addiu sp,sp,-0x1e0; sq s5,0x120(sp)
+original = [0x27bdfe20, 0x7fb50120]
+log = [{ value = "[0x005104f4]", name = "ticks" }, "ra", { value = "a0", name = "weapon" }, { value = "a1", name = "data" }, { value = "[a1 + 0x18]", name = "holder" }]
+
+[hook.held-broken]
+description = "Human_HandleMessage's case 7 (the held object broken), at its Human_SetHeldObject(h, 0) call (0x00245eb4): the human."
+research = "docs/research/objects.md#held-break"
+address = 0x00245eb4
+# jal 0x00227010 (Human_SetHeldObject); move a1,zero
+original = [0x0c089c04, 0x0000282d]
+log = [{ value = "[0x005104f4]", name = "ticks" }, { value = "a0", name = "human" }]
+
+[hook.object-hit-human]
+description = "Each call of ThrownObject_HitHuman (0x00392b88): a held or thrown object's body touching a human. The object (a0), the victim (a1) and the caller."
+research = "docs/research/objects.md#held-break"
+address = 0x00392b88
+# addiu sp,sp,-0xc0; lui v0,0x51
+original = [0x27bdff40, 0x3c020051]
+log = [{ value = "[0x005104f4]", name = "ticks" }, "ra", { value = "a0", name = "object" }, { value = "a1", name = "victim" }]

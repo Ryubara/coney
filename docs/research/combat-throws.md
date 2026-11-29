@@ -370,12 +370,14 @@ are the human's own states (7 installs the grab hold 82 and the grab strikes 51 
 hand under physics: [Drop](objects.md#held)); confirmed (runtime). For a player that standing drop comes from the
 dispatcher's last step, after the climb, context action and jump tries ([step
 6](characters-traversal.md#triangle-held)); confirmed (code). A weapon **breaks** only on its message 1
-(`MeleeWeapon_Break`, `0x003fd600`): shatter particles, hidden (`0x100000`), message 7 to its holder (data `+0x18`; the
-human's message 7 pops sets 1-5), and state −5 deletes it on its next update. Confirmed (code); what sends message 1 is
-open ([Open questions](#open-questions)). At runtime 12 bat hits on a civilian (64 damage each, 34 and 37 alternating)
-never broke it and its handler saw no message 1, so hits alone do not wear a bat out (confirmed (runtime)). A weapon's
-wear is the hit counter `+0x10d` / `+0x10e`, one less on each `use` event; `+0x128` is not its hitpoints
-([Weapons](#weapons)); confirmed (code).
+(`MeleeWeapon_Break`, `0x003fd600`): dust and pieces by model, hidden (`0x100000`), message 7 to the holder its data
+`+0x18` still names (the human's message 7 pops sets 1-5), and state −5 deletes it on its next update; confirmed
+(code). In the hand the message comes from **wear**: each of the weapon's own hits on a human takes one from its first
+counter `+0x10d` (`CfgObj`'s 4th argument), and the hit that leaves it at 0 drops the weapon and sends message 1, so the
+holder is already empty-handed and message 7 is not sent ([Objects: worn out in the hand](objects.md#held-break);
+confirmed (runtime), six hits broke a `dyn_bat`). A counter of 0 never wears: the 12 `dyn_bat_tuff` hits on a
+civilian (64 damage each, 34 and 37 alternating) never broke it and its handler saw no message 1 (confirmed
+(runtime)). `+0x128` is not its hitpoints ([Weapons](#weapons)); confirmed (code).
 
 ### Moving attacks with something in hand {#armed-moves}
 
@@ -438,7 +440,8 @@ weapon branch is open ([Open questions](#open-questions)). Because record `+0x08
 moving-attack branch that 24, 0 and 1 take (a breakable gets hit kind 2, [World objects](objects.md#door-break));
 confirmed (code). Rage: 501 is **event 1 × 1 = 5** (2 blocked) and kind 4, so never halved by repeats
 ([Rage](combat-rage.md#rage)), against the bat's square 34 at 2 and its cross 36 at 11, and the unarmed 24 at 1;
-confirmed (code). The weapon is not worn: only its message 1 breaks it ([Losing it](#bat)). With an AI holding
+confirmed (code). Each such hit wears the weapon, which breaks when its first counter runs out ([Losing it](#bat)).
+With an AI holding
 `dyn_bat`, 501 dealt the bat's 90 (class float 1.0), hit code `0x2a`, and the victim played 292-295 and went down
 ([Combat: a bat's hit](#bat-knockdown)); confirmed (runtime). The player's own 501 was not measured.
 
@@ -1349,16 +1352,14 @@ Rembrandt (byte 3 on normal) a category-15 victim fails at 5000 ms with the stic
 stick on each new angle within the update it appears; a category-4 civilian with `flag_14b` clear gives 3000 / 1000 /
 7000; `SetInterrogateParam(…, 20000 …)` gives a 20 s limit.
 
-Coney's weapons never break, since what sends a weapon its message 1 is open ([Open questions](#open-questions)).
+A weapon in hand wears on its holder's hits and breaks as the original's does ([Losing it](#bat); the ports and their
+stand-ins are on [Objects: worn out in the hand](objects.md#held-break)).
 
 ## Open questions
 
 - **A throw's root turn**{#q-throw-root-turn}: the side clips turn the thrower about a third further in Coney than at
   runtime, and the front victim lands 19.2° right of the stick against 2.1° ([Where a throw goes, at
   runtime](#throw-runtime); [Combat: open questions](combat/index.md#open-questions)).
-- **What sends a weapon message 1**{#q-weapon-break} (the break, `0x003fd600`): hits alone do not, at runtime ([A bat
-  in hand](#bat)). Found from the callers that send message 1 to an object (the object message dispatch's
-  cross-references), or a PCSX2 breakpoint on `0x003fd600` while a weapon is used.
 - **The weapon branch of `Strike_Contact`**{#q-weapon-branch}: whether the player's bat, or the knife and the baton,
   ever take it, when the `level34` Furies' bat hits never did ([The held weapon in a run attack](#armed-moves)). A
   breakpoint on `Strike_Contact` (`0x0021b290`) during the player's armed swing would tell.
