@@ -1,0 +1,35 @@
+version = 1
+id = "r-20261130-camera-fall-120"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "19e508d49b528b22b1ce10f0c8d1e82d9c8351b65f7925a0e9c1e9a527cda212"
+
+[who]
+agent = "a26e657c047d18363"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = "fall_heights"
+method = ""
+
+[run.args]
+rise = "120"
+
+[values]
+updates = 301
+missed_updates = 0
+columns = 39
+
+[hashes]
+trace_csv = "1e99001f7553540ba8f0ffb8ad9d6a912ae9431934cedaa7711ee47eeac1afab"

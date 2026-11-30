@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-power-camera"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "d0df43b866bfbb83af794918acf55f676e6ef0831d975799e608a60b7ab61951"
+
+[who]
+agent = "a26e657c047d18363"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["puppet", "right-stick", "scripted-pad"]
+
+[run]
+name = "power_camera"
+method = ""
+
+[values]
+updates = 201
+missed_updates = 0
+columns = 67
+
+[hashes]
+trace_csv = "32cd6fec1b0fd8edb27670a3e4f8b13ce0ae1a2322bcc2b5681e4df551d40a96"

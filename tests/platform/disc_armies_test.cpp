@@ -273,7 +273,7 @@ TEST_CASE("the disc's level60 played on: the pad taken and given back, the bosse
 TEST_CASE("the disc's level60 at the first fight: the rail camera locks where the original's does and keeps the "
           "player in view",
           "[disc][story][armies]") {
-    // Expected: camera.md#rail-frame, confirmed (runtime), run r-20261122-level60-570-frame: P1.CamLock01's
+    // Expected: camera-rail.md#rail-frame, confirmed (runtime), run r-20261122-level60-570-frame: P1.CamLock01's
     // CamLockRail(true) held the original's rail camera at x -122.95 with the player at x -123.44; walking on toward
     // -x he stayed at the held view's right edge (x -126.18). Confirmed (code) at 0x00140d68: the push keeps him
     // setting 7 (0.5 m in level60) inside the sides.

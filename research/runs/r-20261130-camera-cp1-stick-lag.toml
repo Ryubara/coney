@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-cp1-stick-lag"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "720168dabdf6b2c9b0c22918427980c081ba7ecf97825c4e56da32ecd7d6ee69"
+
+[who]
+agent = "unknown"
+type = "unknown"
+model = "unknown"
+source = "unverified"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "unknown"
+patches = ["call-brains", "right-stick", "scripted-pad"]
+
+[run]
+name = "cp1_stick_lag"
+method = ""
+
+[values]
+updates = 201
+missed_updates = 0
+columns = 65
+
+[hashes]
+trace_csv = "fe7050fc3968b271589314f23f4f0bfa4b20484f586286178e8e7e66cf951bb9"

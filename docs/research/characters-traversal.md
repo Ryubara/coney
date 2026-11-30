@@ -455,7 +455,8 @@ itself is above.
 - **Context and object actions** (triangle's second and fourth tries) are hooks that never succeed yet, so triangle
   goes on from a refused climb to the jump.
 - **Camera through a fence**: the follow camera's ray passes through material 30
-  ([Camera](camera.md#coneys-implementation)), so it keeps its distance through a fence climb as the original's does.
+  ([Camera](camera-follow.md#coneys-implementation)), so it keeps its distance through a fence climb as the original's
+  does.
 
 ### Notes for implementers {#notes-for-implementers}
 
@@ -485,7 +486,7 @@ itself is above.
   fade, [Climbing](#climb)): when record `+0x08` `0x40` is cleared; whether the re-probe needs a climbable triangle;
   how a fence climb's second clip moves the body (Coney: its root motion).
 - **The camera during a fence climb** (answered: the camera's rays exclude materials 30, 122 and 107,
-  [Camera](camera.md#collision)).
+  [Camera](camera-follow.md#collision)).
 - **Triangle flags `0x4` and `0x80`**: why two climbable flags (one for players only), and which surfaces carry them.
 - **The sprint's other clear** (answered: the block, [Combat](combat/index.md#dispatch)). Still open: what `0x00230140`,
   called when the sprint is set, does, and the fight test `0x00224f28`.

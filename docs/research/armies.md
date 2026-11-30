@@ -69,7 +69,7 @@ Read in the scripts and the screens' code; each line gives its level.
 | --- | --- | --- |
 | Is this an Armies level (60-69) | `0x0041d110` `GameState_IsArmiesLevel` | [Rules](#stages) |
 | Character models: every human drawn with its type's `_a` model, by `Human_Init`'s own test of levels 60-64 (not the 60-69 above) | `0x00218008` `Human_Init` | [Characters: from a type to a model](characters-classes.md#type-to-model) |
-| Camera: the rail's mode 3, trailing the hindmost fighter at a fixed downward pitch, forward only | `0x0013dcc8` `CamRail_PlaceMode3` | [Camera: mode 3](camera.md#rail-mode3) |
+| Camera: the rail's mode 3, trailing the hindmost fighter at a fixed downward pitch, forward only | `0x0013dcc8` `CamRail_PlaceMode3` | [Camera: mode 3](camera-rail.md#rail-mode3) |
 | HUD: the two `ANHud` panels (health, power, the boss picture) | `0x00210e48` `ANHud_Update`, `0x00211938` `ANHud_Draw` | [HUD: the Armies panel](hud-functions-panels.md#fn-anhud) |
 | The join message at the set-up and its clear on the first attach | `0x004ec650` `ANHud_SetPlayer`, `0x002107e8` `ANHud_Init` | [The join messages](#the-join-messages) |
 | The credits line | `0x001b46e0` `HUD_ANSetCredits`, `0x001af010` `HUD_Update` | [The credits line](#credits) |
@@ -345,7 +345,7 @@ against 17 to 23), and the timer runs 6 ticks shorter (3031 steps of 33 ms count
   shows a boss's picture is not drawn (#662), so the pictures are kept but not shown; `HuEnableController` on a
   human no pad can drive (an AI human) does nothing, as Coney's pad flag exists only for the player's human. The
   held rail camera pushes the player back into its frame (`0x00140d68`, `repo:src/camera/rail_frame.cpp`), so he stays
-  in view through the fight as in the original ([Keeping the targets in frame](camera.md#rail-frame)).
+  in view through the fight as in the original ([Keeping the targets in frame](camera-rail.md#rail-frame)).
 - **The rail.** Setting 5 switches mode 3 on with its pitch and setting 7 is the keep-in-frame push's side margin
   (`repo:src/camera/rail_frame.cpp`), for Coney's one target. The segment choice's differences are
   issue #956.

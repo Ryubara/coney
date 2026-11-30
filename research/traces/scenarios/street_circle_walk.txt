@@ -1,0 +1,4 @@
+# 30 updates with the stick straight up, then the stick 35 % to the side (a walk) for 120 updates, then at rest. Frames are updates of 1/30 s.
+40 stick left 0 35
+70 stick left -35 0
+190 stick left 0 0

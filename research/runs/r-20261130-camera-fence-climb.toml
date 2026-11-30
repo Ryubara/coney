@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-fence-climb"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "37a6173ed73f3edce80874fdd1405d1683d02510df31c6aaee27032f0c1c6923"
+
+[who]
+agent = "a26e657c047d18363"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "fence-run-jump"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = "fence_climb"
+method = ""
+
+[values]
+updates = 141
+missed_updates = 0
+columns = 64
+
+[hashes]
+trace_csv = "356eb4926e79ea9a1458265e8cd5c5d7e141bfb9723b8da93ab26428223680e0"

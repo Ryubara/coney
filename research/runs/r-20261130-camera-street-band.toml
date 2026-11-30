@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-street-band"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "a18c17f4253db796283a15cea38e208b2bea748fcf5d2f4f27b5cbe3b2d00070"
+
+[who]
+agent = "aad044662875570d8"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = "street_band"
+method = ""
+
+[values]
+updates = 321
+missed_updates = 0
+columns = 67
+
+[hashes]
+trace_csv = "e1e24278cab3aed400cfbdfaaa03d8005b97001845aab65d4c31ae0c573c1ba8"

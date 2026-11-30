@@ -1,0 +1,34 @@
+version = 1
+id = "r-20261130-camera-mesh-disabled-fence"
+date = "2026-11-30"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "1242a7b32ba61768f79199ed87048ed45ac7da04601419fea825d96976adb5d1"
+
+[who]
+agent = "unknown"
+type = "unknown"
+model = "unknown"
+source = "unverified"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "fence-run-jump"
+patches = []
+
+[run]
+name = ""
+method = "Read over PINE right after the state loaded: the collision mesh found by its vtable 0x005448b0 (at 0x012bd7c0), its triangle count (+0x84) and each 10-byte triangle's flags (+0x88 table, flags at +0x06), material (+0x08) and vertices; listed the triangles with bit 0 (enabled) clear: 26 and 27 (material 91, flags 0xf442, a 4.06 m by 2.65 m panel at y 31.17), 32 and 33 (material 187), 1646, 1647, 1666 and 1667 (material 2)."
+
+[values]
+triangles = 1718
+disabled = 8
+panel_y = 31.17
+panel_width = 4.06
+panel_height = 2.65
+
+[addresses]
+mesh = 0x012bd7c0

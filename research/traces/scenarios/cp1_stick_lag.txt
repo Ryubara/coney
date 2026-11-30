@@ -1,0 +1,6 @@
+# The player moved 2 m at update 10 (the setup), the right stick 100 % right for 30 updates from 50, then 100 % up for
+# 60 updates from 110, then at rest. Frames are updates of 1/30 s.
+50 stick right 100 0
+80 stick right 0 0
+110 stick right 0 100
+170 stick right 0 0

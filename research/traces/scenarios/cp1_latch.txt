@@ -1,0 +1,5 @@
+# Standing 20 updates, the stick 100 % up for 35 updates, then 70 % up and 70 % left for 75, then at rest. Frames are
+# updates of 1/30 s.
+20 stick left 0 100
+55 stick left -70 70
+130 stick left 0 0

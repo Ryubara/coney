@@ -22,7 +22,8 @@ namespace coney::debug {
 /// docs/research/characters-traversal.md#sprint,
 ///   #jump, #climb): stamina's maximum, drain and refill; the jump's speeds and checks; the climbs' probes and windows;
 /// - **World** (src/human/humans.h, docs/guides/debug-menu.md#world): the humans' gravity, the original's 15.68 m/s²;
-/// - **Follow camera** (src/camera/follow_camera.h, docs/research/camera.md): the position lag, the collision margins,
+/// - **Follow camera** (src/camera/follow_camera.h, docs/research/camera/index.md): the position lag, the collision
+/// margins,
 ///   and the leash band, the pitch and the look-at height a new camera starts with;
 /// - **Display** (src/scenes/letterbox.h, docs/guides/enhancements.md#where-the-settings-live): Coney's render-side
 ///   settings: whether the cutscene letterbox's bars are drawn (default on, the original's look), and the renderer the

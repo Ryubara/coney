@@ -1,0 +1,32 @@
+# The follow camera's distance and pitch in level99's street (slot 1): standing, walking, running, sprinting and the run
+# stop, with the leash and hard bands, the target pitch and the per-pad auto-centre option bytes. Research:
+# docs/research/camera-follow.md#street.
+description = "slot 1: stand, walk (stick 50 %), run (100 %), sprint (L2), then the stick let go: the camera's band and pitch"
+research = "docs/research/camera-follow.md#street"
+input = "street_band.txt"
+updates = 320
+fields = ["player", "camera", "camera_state"]
+
+[original]
+slot = 1
+patches = ["scripted-pad", "right-stick"]
+
+[coney]
+level = "level99"
+args = ["--checkpoint", "3", "--start", "75.155,41.1354,0.2231,91.909,5.3,89.854"]
+wait_for_control = true
+
+[[field]]
+name = "auto_centre_0"                    # 0x0050b240, pad 0's auto-centre option byte
+address = "0x0050b240"
+type = "u8"
+
+[[field]]
+name = "auto_centre_1"                    # 0x0050b248, pad 1's
+address = "0x0050b248"
+type = "u8"
+
+[[field]]
+name = "players"                          # 0x0050b19c, the player count the pitch limit reads
+address = "0x0050b19c"
+type = "u32"

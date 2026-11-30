@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-level95-opening"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "9b3abdd1a910b497cc6c4e8ad2046be82b65e2442385b31cdbdabdb648ac0745"
+
+[who]
+agent = "unknown"
+type = "unknown"
+model = "unknown"
+source = "unverified"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "fence-run-jump"
+patches = ["call-brains", "right-stick", "scripted-pad"]
+
+[run]
+name = "level95_opening"
+method = ""
+
+[values]
+updates = 1151
+missed_updates = 0
+columns = 66
+
+[hashes]
+trace_csv = "fd56d7466b5e2c2000535e367346bb7529ae7a02200afa69d3cbbbc9de3134db"

@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-run-block"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "baf17e2f6ba7ba6517fa46fcccfdf1240e1aebca86971609612d13c979970251"
+
+[who]
+agent = "a26e657c047d18363"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = "run_block"
+method = ""
+
+[values]
+updates = 201
+missed_updates = 0
+columns = 43
+
+[hashes]
+trace_csv = "09718b111fe958bfdd4452933171f639ac6dd7b8f6778137071321be0a59ffe4"

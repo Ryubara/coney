@@ -1,0 +1,35 @@
+version = 1
+id = "r-20261130-camera-level80-start"
+date = "2026-11-30"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "2a7420a2c6aa8e9da0bdac5855bcdf909dec52904b2342c5ac6d304de8e219ce"
+
+[who]
+agent = "unknown"
+type = "unknown"
+model = "unknown"
+source = "unverified"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["call-brains", "right-stick", "scripted-pad"]
+
+[run]
+name = ""
+method = "From street-end-run (patched), the load-checkpoint recipe loaded level80 at checkpoint 1; polled player 1's current camera (*0x005d9150) over PINE until it was a locked camera (vtable 0x5362d0, after about 50 s): StartCam1 at (-194.746, 130.353, 2.699), angles +0x200 (-163.12283, -3.89276, 0), fov 65, near 0.1, far 150, quaternion +0x20 (-0.00498, 0.03360, -0.98860, 0.14666), the formula's own sign."
+
+[values]
+fov = 65
+far = 150
+q_x = -0.00498
+q_y = 0.0336
+q_z = -0.9886
+q_w = 0.14666
+
+[addresses]
+current_camera = 0x005d9150

@@ -1,0 +1,10 @@
+# The right stick to the right at 30, 60 and 100 %, 30 updates each with 30 at rest between, then up at 100 % for 60
+# updates and let go. Frames are updates of 1/30 s.
+20 stick right 30 0
+50 stick right 0 0
+80 stick right 60 0
+110 stick right 0 0
+140 stick right 100 0
+170 stick right 0 0
+190 stick right 0 100
+230 stick right 0 0

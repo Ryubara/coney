@@ -52,7 +52,7 @@
   description: >-
     Sets the close (combat) camera mode (0x00510228): while it holds, player 1's follow camera pulls in to 2.4 m,
     tilts to 15 degrees and keeps his fight target 27 degrees off centre, and shakes are weaker
-    ([Camera](../../research/camera.md#combat-camera)).
+    ([Camera](../../research/camera-follow.md#combat-camera)).
   evidence: confirmed-code
   depth: thorough
   notes: >-
@@ -556,7 +556,7 @@
   depth: brief
   notes: >-
     Storage confirmed (code) at 0x0023a588. Read only by the follow camera (0x0012b084): with CfgStrafeRStick also on,
-    a locked-on player's right stick stops turning the camera (camera.md#right-stick).
+    a locked-on player's right stick stops turning the camera (camera-stick.md#right-stick).
   usage: {chunks: 0, calls: 0, boot: false, mission1: false, result_used: false}
 
 - name: CfgStrafeRStick
@@ -572,7 +572,7 @@
   notes: >-
     Storage confirmed (code) at 0x0023a5e8. Read by Human_FightStanceMove (0x002424a8) and the follow camera
     (0x0012b074): with CfgStrafe also on, a locked-on player's right stick stops turning the camera
-    (camera.md#right-stick).
+    (camera-stick.md#right-stick).
   usage: {chunks: 0, calls: 0, boot: false, mission1: false, result_used: false}
 
 - name: CfgAutoCombat
@@ -1432,7 +1432,7 @@
   description: >-
     Configures player 1's follow camera: distance limits and default, pitch (reached at once), field of view (eased
     over 1 s), near plane, look-at offset and the slow-motion factor; then, with one player camera, moves the band to
-    the minimum distance as CamSetFollowZoom(0) does ([Camera](../../research/camera.md#setting-up)). Usually called
+    the minimum distance as CamSetFollowZoom(0) does ([Camera](../../research/camera-follow.md#setting-up)). Usually called
     through global.lua's CameraCreateFollow and CameraNormal.
   evidence: confirmed-code
   depth: thorough

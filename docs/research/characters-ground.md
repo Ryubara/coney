@@ -194,7 +194,7 @@ end of the dying chain, [Combat reactions](combat-reactions.md#knockout-timing))
 `Cameras_CanSeePointExcept` asks each player's current camera `Camera_CanSeePoint` (`0x00122548`: within the range,
 capped at the far clip, the sphere inside the frustum, and no collision on the ray from the camera), leaving out a player
 whose screen effects (`0x005fdeb8` + player × 4) read a fade level (`+0x1d8`) of 1.0: a screen faded out fully sees
-nothing. Confirmed (code) at `0x00120380`; [Camera](camera.md#code-index) named that word the human's before.
+nothing. Confirmed (code) at `0x00120380`; [Camera](camera/index.md#fn-manager) named that word the human's before.
 
 At runtime the WAR PARTY shows the whole road (confirmed (runtime), run r-20261122-war-party, [Combat
 reactions](combat-reactions.md#down-health); the Rumble brawls of [Who sets and clears the knocked-out
@@ -601,7 +601,7 @@ Three inputs of `Human_LandingTest` (`0x0023e408`, [Falling and landing](#fallin
 want of the state it reads: the take-off height `+0x560` (written by `Human_BeginJump`, `0x0023db48`) is the human's
 last ground, where a jump starts; the long-fall state `0x1000000000`, which ends a jump's raise, is not built, so a
 jump stays raised throughout; and a human with no skeleton has no body point `+0x4e8`, so the head point takes the
-idle's pelvis height (1.067 × the scale, [Camera](camera.md#body-point), inferred). Open, and how to find out:
+idle's pelvis height (1.067 × the scale, [Camera](camera-follow.md#body-point), inferred). Open, and how to find out:
 
 - **Where the long-fall state `0x1000000000` is set**: a search in Ghidra for the writes of that bit to the record's
   state word (the callers of the state setter given it, and the instructions that or it in), then a PCSX2 write
@@ -609,7 +609,7 @@ idle's pelvis height (1.067 × the scale, [Camera](camera.md#body-point), inferr
   appears on.
 - **What `+0x4e8` holds before the first pose**: a PCSX2 read of the human's `+0x4e8` right after it is made
   (a breakpoint at the end of `Human_Init`, `0x00218008`) and on its first updates; once posed it is the pelvis
-  height [Camera](camera.md#body-point) gives.
+  height [Camera](camera-follow.md#body-point) gives.
 
 ## How this was checked
 

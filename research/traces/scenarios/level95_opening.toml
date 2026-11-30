@@ -1,0 +1,27 @@
+# level95's first-visit opening (the profile of library state fence-run-jump has not done the hub tutorial): attached
+# right after the load-checkpoint recipe asked for level95, the player's position, heading, gait, brain "dead" byte
+# and the game time are read every update through the two walks and the tutorial until control returns; then the
+# follow camera standing, walking, under the right stick and in a run into a wall. Research: docs/research/camera-levels.md#level95-first-visit.
+description = "level95 first visit from the load: the opening, control's return, then stand, walk, right stick and a run"
+research = "docs/research/camera-levels.md#level95-first-visit"
+input = "level95_opening.txt"
+updates = 1150
+fields = ["player", "camera", "camera_state"]
+
+[original]
+slot = 7
+patches = ["scripted-pad", "right-stick", "call-brains"]
+
+[coney]
+level = "level95"
+args = []
+
+[[field]]
+name = "brain_dead"                       # brain +0x09, 1 while the script holds the player
+address = "brain(player) + 0x9"
+type = "u8"
+
+[[field]]
+name = "game_ms"                          # the game time in ms, which the load sets back to 0
+address = "u32(0x0050b734) + 0x48"
+type = "u32"

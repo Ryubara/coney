@@ -173,7 +173,7 @@ r-20261124-chars-walk60, and confirmed (runtime), run r-20261124-chars-run-stop-
 The 35 % and 60 % runs were identical update for update. There is no ramp on the first moving update of any of
 the three clips: it is the clip's own root speed (times 0.97). A walk released stops at once (the idle on the next
 update, 0 m/s). The gaits matter to the camera, whose auto-follow runs only at gait 2, 4 or 5
-([Camera](camera.md#heading)).
+([Camera](camera-follow.md#heading)).
 
 #### The run stop at a run {#run-stop}
 
@@ -468,7 +468,7 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
 [`HuSetWheelchairControl`](../references/bindings/character.md#husetwheelchaircontrol) (`0x00234188`), confirmed
 (code):
 
-- **On**: look-behind switch 11 (`0x0050b23c`) = 0 ([Camera](camera.md)); unless the human already runs it: state
+- **On**: look-behind switch 11 (`0x0050b23c`) = 0 ([Camera](camera/index.md)); unless the human already runs it: state
   flag `0x80000000000`, the current control saved (`0x00221038`: `+0x1bc` copied to `+0x1c4`), the control set to
   `wheelchairControl` (`0x002427e8`, `0x00244620`), every player command off for the human, and commands 46 and 47
   added (kind 7, pad bits `0x4` L1 and `0x8` R1).

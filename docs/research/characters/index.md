@@ -62,7 +62,7 @@ characters are updated and how one is destroyed. Everything else about the human
 [sprint, jumps and climbs](../characters-traversal.md), [the model, its files and its
 hats](../characters-appearance.md), [clips and animation callbacks](../characters-animation.md) and [the script
 functions](../characters-script.md). The animation format is on [Animation](../formats/animation.md); the camera that
-follows the player on [Camera](../camera.md).
+follows the player on [Camera](../camera/index.md).
 
 In one paragraph: a level script calls `HuCreate(name, type, position, heading, ..., player, gang)`. The game takes a
 free slot among **60 static humans**, remaps the type to a behaviour class, finds the character's model by name in
@@ -747,7 +747,7 @@ debug switch that is on in play (`0x005e5350`-`0x005e5368`); the full list is on
 ## In Coney {#coneys-implementation}
 
 Coney loads a character's three resources, plays its clips, and plays Rembrandt as player 1 with the human's
-locomotion and the follow camera ([Camera](../camera.md#coneys-implementation)):
+locomotion and the follow camera ([Camera](../camera-follow.md#coneys-implementation)):
 
 - `src/human/human.*` is the human: spawn (a 2.5 m ray from 1 m above, feet 0.01 above the hit), its per-player
   record (the stick, the camera's forward, the command and the buttons, written by the pad or a brain) and its update

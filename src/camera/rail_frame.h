@@ -9,7 +9,7 @@
 
 // The rail camera's keep-in-frame push: a held mode 0 rail and every mode 3 update move their target back inside the
 // view's left, right and bottom edges and out of the walls between him and the camera; the camera itself does not move.
-// Research: docs/research/camera.md#rail-frame
+// Research: docs/research/camera-rail.md#rail-frame
 
 namespace coney::raycast {
 class CollisionMesh;
@@ -26,7 +26,7 @@ struct FramePlane {
 /// The frame planes the push reads of `view`, left, right, bottom: each through the camera, along the edge of its 4:3
 /// view window (viewWindow()), its normal inward.
 /// @coney-only the three planes the push reads, built from the view window; the original's Camera_BuildFrustum
-/// (0x00120c50) builds all six from the window's corner points (docs/research/camera.md#rail-frame)
+/// (0x00120c50) builds all six from the window's corner points (docs/research/camera-rail.md#rail-frame)
 [[nodiscard]] std::array<FramePlane, 3> framePlanes(const CameraView& view);
 
 /// The target the push works on.
@@ -48,7 +48,7 @@ struct RailFrameRules {
     bool joined = false;
 };
 
-/// The push's distances, metres (docs/research/camera.md#rail-frame).
+/// The push's distances, metres (docs/research/camera-rail.md#rail-frame).
 struct RailFrameDistances {
     static constexpr float kNudge = 0.00001F;    ///< Added to each push, so the point ends just inside.
     static constexpr float kSightAhead = 2.0F;   ///< The line of sight starts this far in front of the camera ...

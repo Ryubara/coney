@@ -192,7 +192,7 @@ camera has no view, and the scene stands at the level's start,
 ### The client's camera {#client-camera}
 
 A client's view is **its own follow camera**, `camera::FollowCamera` (the original's `Cam_Follow`,
-[Cameras](../research/camera.md)), run by the client on the human its player slot drives. The snapshots carry no
+[Cameras](../research/camera/index.md)), run by the client on the human its player slot drives. The snapshots carry no
 camera, only which human each player slot drives ([below](#client-camera-human)); why is [The client's
 camera](multiplayer.md#client-camera-decision) in the
 multiplayer design. What a snapshot cannot give a client rebuilt, and so still waits for a camera entry of its own, is
@@ -241,7 +241,7 @@ client's own slot and answers the human of that id **among the humans the world 
 Each is to be replaced by a faithful reading when the snapshots carry the state ([Stand-ins](testing.md#stand-ins)):
 
 - **The camera's set-up** is `followDefaults()`: a level's `CfgFollowCamera` and the scripts' camera calls run on the
-  host only, so a level that sets its own band (the street's, [Cameras](../research/camera.md#level99-values)) is
+  host only, so a level that sets its own band (the street's, [Cameras](../research/camera-follow.md#level99-values)) is
   followed with the default one.
 - **The target's other state**: no nearest enemy, no lock-on (L1 combat camera), no grab, the stick-back rule off, the
   body point 1 m up (the aim point stays level), no long fall. The follow shot therefore differs from the host's own

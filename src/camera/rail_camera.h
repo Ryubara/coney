@@ -16,7 +16,7 @@
 // (`CamAddRailPoint`) while it frames its target, the chases' camera. In mode 0 it stands at the target point's foot on
 // the rail, within a reach of the target and below a ceiling; `CamLeadRail` puts it a lead ahead of or behind the
 // target (modes 1 and 2), on the rail or, with switch 7, beside it, and `CamModifyRail` eases its settings over time.
-// One per player; Coney has player 1's. Research: docs/research/camera.md#rail,
+// One per player; Coney has player 1's. Research: docs/research/camera-rail.md#rail,
 // docs/references/bindings/camera.md#camsetuprail
 
 namespace coney::camera {
@@ -68,7 +68,7 @@ class RailCamera {
     /// The far clip is at most this.
     static constexpr float kMaxFarClip = 150.0F;
 
-    /// `CamModifyRail`'s settings Coney applies (docs/research/camera.md#rail).
+    /// `CamModifyRail`'s settings Coney applies (docs/research/camera-rail.md#rail).
     static constexpr std::uint32_t kDistance = 0; ///< The most the camera stays from its target point in plan, 0 off.
     static constexpr std::uint32_t kHeight = 1;   ///< The most it stands above the target's feet; negative off.
     static constexpr std::uint32_t kFieldOfView = 2; ///< Degrees; negative ignored.
@@ -105,7 +105,7 @@ class RailCamera {
     /// `CamModifyRail(param, value, seconds)`: one setting eased to `value`. The distance and the height switched on
     /// from off start from the camera's present ones, and a height set negative eases back to the present height
     /// before it switches off; the pitch switched on starts from the present one. Setting 5 switches mode 3 on or off
-    /// (docs/research/camera.md#rail-mode3). Setting 6 is eased by the original and never read, so it is not kept.
+    /// (docs/research/camera-rail.md#rail-mode3). Setting 6 is eased by the original and never read, so it is not kept.
     /// @orig 0x0011d228 Camera_ModifyRail (unknown)
     /// @orig 0x0013fac8 CamRail_SetMode3Angle (unknown)
     void modify(std::uint32_t param, float value, float seconds);
@@ -123,10 +123,10 @@ class RailCamera {
     /// easing), his locomotion's velocity `velocity` (mode 3 reads it) and whether he is `airborne` (jumping or
     /// falling: the points are not damped): the settings eased, the target and look-at points made and damped, then
     /// the camera placed by its mode; with `beside` (switch 7) a leading mode stands the camera off the rail, the lead
-    /// from the target, and looks at the target point (docs/research/camera.md#rail-leading). With `frame`, a held mode
-    /// 0 rail and a mode 3 rail past its start push the target back into the frame the camera had at the update's
+    /// from the target, and looks at the target point (docs/research/camera-rail.md#rail-leading). With `frame`, a held
+    /// mode 0 rail and a mode 3 rail past its start push the target back into the frame the camera had at the update's
     /// start (keepTargetInFrame()) and go on from where he is put; returns his new feet then, nothing otherwise (the
-    /// caller moves him, docs/research/camera.md#rail-frame).
+    /// caller moves him, docs/research/camera-rail.md#rail-frame).
     /// @orig 0x0013d010 CamRail_Update (unknown)
     std::optional<anim::Vec3> update(std::optional<anim::Vec3> feet, bool beside, float seconds,
                                      anim::Vec3 velocity = {}, bool airborne = false,
@@ -157,7 +157,7 @@ class RailCamera {
     [[nodiscard]] bool held() const { return m_held; }
     /// `CamLockRail(on)` on this camera: the hold (`+0x3e4`) set to `on`. Held, mode 0 no longer moves along the rail
     /// after the target and mode 3 no longer trails him; modes 1 and 2 never read it. Only `CamLockRail(false)` lets
-    /// it go: neither setup() nor activate() writes it (docs/research/camera.md#rail).
+    /// it go: neither setup() nor activate() writes it (docs/research/camera-rail.md#rail).
     /// @coney-only the store of the byte Camera_LockRail (0x0011d180, Cameras::lockRail()) writes in place
     void setHeld(bool on);
 

@@ -1,0 +1,33 @@
+version = 1
+id = "r-20261130-camera-level2-start"
+date = "2026-11-30"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "d78a3b723454f2c5552e3165577691e7633d54b583f33edf9112b370decc842e"
+
+[who]
+agent = "unknown"
+type = "unknown"
+model = "unknown"
+source = "unverified"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["call-brains", "right-stick", "scripted-pad"]
+
+[run]
+name = ""
+method = "After the level80 read on the same copy, the load-checkpoint recipe loaded level2 at checkpoint 1; read player 1's current camera (*0x005d9150) over PINE once it was a locked camera (vtable 0x5362d0): StartLock at (453.389, 203.602, 15.861), angles +0x200 (-111.90363, -19.4738, 0), quaternion +0x20 (-0.09469, 0.14013, -0.81663, 0.55182)."
+
+[values]
+q_x = -0.09469
+q_y = 0.14013
+q_z = -0.81663
+q_w = 0.55182
+
+[addresses]
+current_camera = 0x005d9150

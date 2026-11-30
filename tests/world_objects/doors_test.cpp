@@ -749,7 +749,7 @@ TEST_CASE("a door whose model is not listed falls back to dyn_dr_ and its name, 
 
 TEST_CASE("CamGhostDoor lets the camera's rays through a door's triangles, and only a door's",
           "[world_objects][doors]") {
-    // Expected: camera.md#notes, confirmed (code)
+    // Expected: camera-follow.md#collision, confirmed (code)
     coney::test::ObjectWorldFixture fixture;
     coney::world_objects::LevelObjects objects;
     objects.world = fixture.world;

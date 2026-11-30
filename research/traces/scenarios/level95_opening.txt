@@ -1,0 +1,9 @@
+# The opening plays by itself (control returns at about update 750 from the level's start); then standing, the left
+# stick 50 % up (a walk) for 60 updates, the right stick 50 % right for 30 updates, and the left stick 100 % up (a run
+# toward the clubhouse wall) for 30 updates. Frames are updates of 1/30 s.
+850 stick left 0 50
+910 stick left 0 0
+950 stick right 50 0
+980 stick right 0 0
+1020 stick left 0 100
+1050 stick left 0 0

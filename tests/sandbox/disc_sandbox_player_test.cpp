@@ -194,9 +194,10 @@ TEST_CASE("with the stick held to the side Rembrandt circles at the original's r
     REQUIRE(engine.has_value());
     const Course course = loadCourse(discPath);
 
-    // The player's turn averaged over updates 100-158, as the original's was measured (docs/research/camera.md#street):
-    // about 191°/s at a run and 143°/s at a walk (35 % to 80 % sticks), the auto-centre rule's turn plus the leash's
-    // drag. Open ground west of the start.
+    // Expected: camera-follow.md#street, confirmed (runtime)
+    // The player's turn averaged over updates 100-158, as the original's was measured
+    // (docs/research/camera-follow.md#street): about 196°/s at a run and 143°/s at a walk (35 % to 80 % sticks), the
+    // auto-centre rule's turn plus the leash's drag. Open ground west of the start.
     const auto rate = [](const Run& run) {
         float turned = 0.0F;
         for (std::size_t i = 100; i < 158; ++i) {
@@ -209,6 +210,6 @@ TEST_CASE("with the stick held to the side Rembrandt circles at the original's r
     const Run walking = runScript(course, "circle walk", "sandbox_circle_walk.txt", {-16.0F, -1.0F, 0.0F}, 160);
     std::printf("sandbox circling: %.1f deg/s running, %.1f deg/s walking\n", static_cast<double>(rate(running)),
                 static_cast<double>(rate(walking)));
-    CHECK(rate(running) == Approx(191.0F).margin(10.0F));
+    CHECK(rate(running) == Approx(196.0F).margin(10.0F));
     CHECK(rate(walking) == Approx(143.0F).margin(10.0F));
 }

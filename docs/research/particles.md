@@ -474,7 +474,7 @@ unless a line says otherwise.
   its unit normal `(v1 - v0) × (v2 - v0)` has a z of 0.9 or more (it faces up within about 26°). A kept triangle is
   clipped to the view's near plane (vtable `+0x174(2)`), then the list is clipped again into the second list against
   the left plane (`+0x174(0)`), then back into the first against the right plane (`+0x174(1)`)
-  ([Camera](camera.md#rail-frame) names the planes). A full list (100) ends the gather there.
+  ([Camera](camera-rail.md#rail-frame) names the planes). A full list (100) ends the gather there.
 - **A clip** (`Raindrops_CollectTriangle`, `0x00183b88`): each corner's distance to the plane, `n · p - d`, is taken
   as 0 within 0.001 (`Raindrops_ClassifyTriangle`, `0x00183640`). A triangle wholly on the plane, or wholly behind it,
   is dropped; one with no corner behind is kept whole (`Raindrops_AddTriangle`, `0x00183760`); one across the plane is

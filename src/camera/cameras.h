@@ -31,11 +31,11 @@
 // one is current and the blend between two, the camera stack a scene pushes and pops, the switches `CamEnable` sets,
 // the shared target list, the human kept in view, the shake and slow motion. The script bindings
 // (scripting/camera_bindings.h) and the scene player drive it; the player steps it after the characters, and the
-// renderer draws view(). Platform-neutral and deterministic. Research: docs/research/camera.md
+// renderer draws view(). Platform-neutral and deterministic. Research: docs/research/camera/index.md
 
 namespace coney::camera {
 
-/// The kinds of camera Coney has (docs/research/camera.md#types).
+/// The kinds of camera Coney has (docs/research/camera/index.md#types).
 enum class CameraKind : std::uint8_t {
     None,   ///< No camera yet.
     Follow, ///< The player's follow camera (type 2).
@@ -98,15 +98,15 @@ class Cameras {
     /// Sets how the manager finds an object (not a human) by handle, for CamCanSee.
     void setObjectLocator(Locator locator) { m_locateObject = std::move(locator); }
     /// Sets how the manager finds a human's locomotion velocity (m/s) by handle, which the rail's mode 3 reads
-    /// (`Task_GetVelocity`, docs/research/camera.md#rail-mode3).
+    /// (`Task_GetVelocity`, docs/research/camera-rail.md#rail-mode3).
     void setVelocityLocator(Locator locator) { m_velocity = std::move(locator); }
     /// Whether a human is jumping or falling (state `0x1c00000000`) by handle; the rail's damping skips such a target
-    /// (docs/research/camera.md#rail).
+    /// (docs/research/camera-rail.md#rail).
     using AirborneTest = std::function<bool(double handle)>;
     /// Sets how the manager tells an airborne human (null: never).
     void setAirborneTest(AirborneTest test) { m_airborne = std::move(test); }
     /// The radius the rail's keep-in-frame push gives its target, metres: a player of scale 1's (his scale x 0.5,
-    /// docs/research/camera.md#rail-frame).
+    /// docs/research/camera-rail.md#rail-frame).
     static constexpr float kRailRadius = 0.5F;
 
     /// `CamCanSee(object, range)`: whether the current camera sees the point just above the human (1 m up) or object

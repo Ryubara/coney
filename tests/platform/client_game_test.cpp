@@ -631,7 +631,7 @@ TEST_CASE("client game: the guest's camera follows the human its player slot dri
 }
 
 // Expected: unverified, #1333 (Coney's own: the guest's own right stick turns its own view, as the right stick turns
-// the follow camera, docs/research/camera.md#right-stick; the host's game never reads it)
+// the follow camera, docs/research/camera-stick.md#right-stick; the host's game never reads it)
 TEST_CASE("client game: the guest's own right stick turns the guest's own camera and nothing the host reads",
           "[net][net_play][client_game][client_camera]") {
     HostAndClient g;

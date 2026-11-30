@@ -128,7 +128,7 @@ class Humans {
     /// to the next. A human taken away (Human::outOfWorld()) acts not: his fade drops by kFadeStep while it is at least
     /// kFadeFloor, else he is destroyed (setDestroy(); docs/research/characters-ground.md#out-of-world). `mesh` is what
     /// they stand on (may be null). Every human advances by `stepSeconds`, the characters' step, which slow motion
-    /// shortens (docs/research/camera.md#slow-motion).
+    /// shortens (docs/research/camera/index.md#slow-motion).
     /// @orig 0x00249108 Humans_Update (unknown)
     void update(const raycast::CollisionMesh* mesh, std::span<Combatant* const> targets = {},
                 float stepSeconds = kStepSeconds);
