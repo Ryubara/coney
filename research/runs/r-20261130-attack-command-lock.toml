@@ -1,0 +1,43 @@
+version = 1
+id = "r-20261130-attack-command-lock"
+date = "2026-11-30"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "4d4c6eeb22fc19c9fc308c408d8029b707c050f51e0b2fe45b5af71ad675c2d4"
+
+[who]
+agent = "af4794a5cfb8db99f"
+type = "engineer"
+model = "claude-fable-5-2"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains", "right-stick", "scripted-pad"]
+
+[run]
+name = ""
+method = "A Warrior spawned into the crew and a pedestrian 1.2 m ahead of the player (spawn-crew, spawn-human). A: L1 held (pad byte 0x005de3ab = 0xfb), state word (record +0x00) 0xd, target (human +0xc8) 0x8448b; IssueWarriorCommand(1, 0) (crew-command); gang +0x10 then 0x8448b. B: L1 let go, a forced follow (it cleared +0x10); state 0x5, movement (human +0x1c0) 0x00241b90, target still 0x8448b, game state +0x280 and +0x284 null; IssueWarriorCommand(1, 0); command in force 1, +0x10 still 0xffffffff. Read over the debug server, paused."
+
+[values]
+state_l1 = 13
+target_l1 = 541835
+shared_after_l1 = 541835
+state_stance = 5
+target_stance = 541835
+shared_after_stance = 4294967295
+command_in_force_stance = 1
+reporter_280 = 4294967295
+caller_284 = 4294967295
+
+[addresses]
+dispatch = 0x0041c4e0
+is_locked = 0x00227c88
+get_target = 0x00226e60
+stance_move = 0x00241b90
+gang_record = 0x005e7940
+player_record = 0x0065a840

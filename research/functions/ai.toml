@@ -7120,6 +7120,11 @@ what = "the range check (WarChief_CheckCrewInRange) of an unforced command and o
 relation = "not-ported"
 issue = 1520
 
+[[function.gaps]]
+what = "the unforced attack's fallback to the crime reporter (`+0x280`) and the gang caller (`+0x284`) for a chief who is not locked on: Coney keeps neither and shares no target"
+relation = "stand-in"
+question = "gang-fights.md#q-attack-fallback"
+
 [[function]]
 address = 0x0041d738
 name = "Cfg_SetEnemySpotting"

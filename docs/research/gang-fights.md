@@ -84,6 +84,18 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
      the shared target becomes his target (`Human_GetTarget` `0x00226e60`, human `+0xc8`) when there is one, it is not
      friendly to him (`Human_IsFriendly` `0x00222a90`) and it is an AI (pad `+0x1b0` = −1). Otherwise none is set: a
      null (`0x0041c900`), friendly (`0x0041c914`) or non-AI (`0x0041c980`) target leaves it cleared, with no fallback.
+     **Only L1 locks in this sense.** The lock bit `0x4` comes from `Player_LockOn` (`0x00280158`), which sets `0x5`
+     and starts the lock-on movement, and it has two callers: the stance update (`Player_UpdateSprint` `0x0027ce90`,
+     an enemy within the near distance) and L1's handler (`Player_OnL1Held` `0x0027dc00`). Bit `0x8` is set by the
+     L1 handler alone (its three `Human_SetStateFlag` calls), and the stance update only clears it. So a chief whom
+     the [fight stance](combat-targets.md#fight-stance) has locked onto an enemy without L1 is in state `0x5`, is
+     **not** locked on here and takes the fallback below; and a chief L1 holds locked stays locked on while a throw
+     has him on the free movement, since the test reads the state bits and the kept target, never the movement.
+     Confirmed (code) at the callers and handlers cited; that nothing else in the program sets `0x8` is inferred
+     (the other callers of `Human_SetStateFlag` were not read). Confirmed (runtime), run
+     r-20261130-attack-command-lock: with L1 held the chief's state word read `0xd` and an unforced attack put his
+     target's handle in the gang's `+0x10`; with L1 let go, state `0x5` on the lock-on movement (`0x00241b90`) and
+     the same target kept, the same command left `+0x10` the null handle (`+0x280` and `+0x284` held no one).
    - **The chief is not locked on**, and only then: the human held in game state `+0x280` when that handle resolves
      and he is not friendly to the chief; when `+0x280` does not resolve, the one in `+0x284` when it resolves and he is
      not friendly. A friendly `+0x280` leaves it cleared without trying `+0x284` (`0x0041c950`), and neither is
@@ -374,14 +386,18 @@ Coney's state from reading `repo:src/ai/` (2026-10-12); each item names the rule
    and the strategy slot; the trace's `g_order` column reports the running draw). The orders are stand-ins that order
    nobody until Units 4 to 6 (#338, #339, #340): their lines, gestures, goals and the leader order's two temporary
    changes are not built.
-5. **The shared target** (`Gang::chosenTarget`): Coney's unforced attack command sets it from the chief's lock-on
-   target (`ScriptedStory::startWarriorCommand`), `Gang::setSharedTarget` adds it to every AI member's enemy list as
+5. **The shared target** (`Gang::chosenTarget`): Coney's unforced attack command sets it as the dispatcher does
+   (`chiefsTarget` in `repo:src/ai/scripted_story.cpp`, called by `ScriptedStory::startWarriorCommand`): only for a
+   chief L1 has locked on (`Fighter::l1Locked()`, the port of `Human_IsLocked` `0x00227c88`), to his kept target
+   (`Fighter::target()`, human `+0xc8`) when that is an AI human who is not friendly to him; confirmed (code) at
+   `0x0041c8e0`-`0x0041c980` and confirmed (runtime), run r-20261130-attack-command-lock ([targets](#targets) rule
+   4). A chief the fight stance alone has locked on shares no target, and one L1 holds locked shares his through a
+   throw's free movement. `Gang::setSharedTarget` adds the target to every AI member's enemy list as
    `Gang_SetSharedTarget` (`0x00165b70`, confirmed (code)) does through `Brain_AddEnemy`, and the enemy scan files it
    with key 0. Not built: the command's fallback to the crime reporter (game state `+0x280`) or the gang caller
    (`+0x284`), which `WarriorCommand_Dispatch` takes only when the chief is not locked on (`Human_IsLocked` != 1 at
-   `0x0041c8e0`, confirmed (code)); a chief locked onto no target, a friendly one or one who is not an AI sets no
-   shared target there ([targets](#targets) rule 4). Coney also reads the chief's lock-on movement target
-   (`Fighter::lockTarget`) where the original reads `Human_IsLocked` and the human's target (`+0xc8`) (#1754).
+   `0x0041c8e0`, confirmed (code)); Coney shares no target there
+   ([the fallback](#q-attack-fallback)).
 6. **The re-target forces the slot** and does not require the enemy list or validity (Coney's `retargetFromSectors`
    checks both, and its threat test is a stand-in).
 7. **Waiting attackers circle and taunt**: the taunt every 1-2 s is built (2026-10-20: `FightGoal`'s timer, the
@@ -414,6 +430,13 @@ known from the scripts (`GangSetup` unless `AttackStratsOff`, and three chunks d
 - **Team-ups in a story fight**{#q-teamups}: no recording has seen a story gang with `+0xd9` set give team-up
   orders in a fight. The `g_teamups` column of a trace in a story fight against a `GangSetup` gang would confirm
   rule 5's script reading and show how often the orders run.
+
+### The attack command's fallback {#q-attack-fallback}
+
+What the original does is known ([targets](#targets) rule 4), but Coney keeps neither of the two humans it reads, the
+crime reporter (game state `+0x280`) and the gang caller or cheating dealer (`+0x284`), so `chiefsTarget` shares no
+target for a chief who is not locked on. Building it needs both kept by their writers (the civilian's and the scout's
+call goals, the dealer's goal) and cleared as the original clears them.
 
 ## How this was checked
 
