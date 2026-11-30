@@ -46,7 +46,7 @@ coney [--disc PATH] [--load ENTRY]... [--view-txd ENTRY] [--view-sheet SHEET] [-
         [--bench-neutrals N] [--bench-fps]]
       [--log-file FILE] [--log-verbose CATEGORIES] [--record-input FILE]
       [--host [[ADDR:]PORT] | --join ADDR[:PORT] [--net-view]] [--net-name NAME] [--cpu-skinning]
-      [--digest FILE] [--digest-net FILE] [--net-record FILE | --net-replay FILE]
+      [--digest FILE] [--digest-net FILE] [--net-record FILE | --net-replay FILE] [--net-stall MS]
 ```
 
 That is the command line of a build with the debug tools (`dev`, `playtest`, `ci`). The release build a player gets

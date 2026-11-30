@@ -254,6 +254,12 @@ void addNetPlayHooks(FrameHooks& hooks, NetPlay& net, NetGame& game, bool realTi
                 }
                 stall.reset();
             }
+            // Test mode's lockstep: a joined guest steps once for each of the host's, so it never runs ahead and the
+            // host's input buffer never skips a step of its pad, however the machine's load stalls either process. It
+            // looks again each 1/30 s; the host's snapshots, one a step, are the steps it may take.
+            while (!net.takeHostStep()) {
+                (void)pacer->waitForFrame();
+            }
             return elapsed;
         };
     }

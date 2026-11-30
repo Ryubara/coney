@@ -392,7 +392,28 @@ PortSamples NetPlay::pads(const PortSamples& local) {
 
 std::uint32_t NetPlay::clockSpeedPercent() const { return m_client ? m_client->clockSpeedPercent() : 100; }
 
-bool NetPlay::takeHostStep() { return true; }
+bool NetPlay::takeHostStep() {
+    if (!m_client) {
+        m_hostStepsTaken = 0;
+        return true;
+    }
+    m_client->drain();
+    const std::uint32_t sent = m_client->snapshots().newest();
+    // Not in the host's level: nothing to keep up with, and a loading guest must step on through its load while the
+    // host holds. The count starts again from what has come, so a step is only ever taken for a snapshot after it.
+    if (m_client->state() != net::ClientState::Connected || m_client->loadingLevel().has_value()) {
+        m_hostStepsTaken = sent;
+        return true;
+    }
+    // Snapshot sequences count the host's steps since this guest joined (one a step, a lost one counted all the
+    // same). One step for any number that came: a guest that fell behind does not catch up in a burst, which would
+    // pile its steps up in the host's input buffer for it to skip; the buffer waits for a late step instead.
+    if (sent > m_hostStepsTaken) {
+        m_hostStepsTaken = sent;
+        return true;
+    }
+    return false;
+}
 
 net::NetStatus NetPlay::status() const {
     net::NetStatus status;

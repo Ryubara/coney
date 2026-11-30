@@ -332,9 +332,9 @@ the lead is below the target, so its steps, and their commands, come a little so
 target by more than one, so they stop waiting longer than they need to; at its own speed in between
 (`ClientConfig::clockNudgePercent`, 2). Two percent is a step gained or lost in 50, too little to see. The guest's
 FrameClock takes it as a speed, as it takes the Time page's (`FrameClock::setSpeed()`), and test mode never applies
-it. This is Overwatch's way of keeping commands arriving just in time ([Network
-architecture](network-architecture.md#input)), with the clock's speed nudged. The Network page's Input timing line
-shows it on the guest.
+it: there a joined guest keeps step with the host instead ([Two processes](#two-processes)). This is Overwatch's way
+of keeping commands arriving just in time ([Network architecture](network-architecture.md#input)), with the clock's
+speed nudged. The Network page's Input timing line shows it on the guest.
 
 ## Network ids {#net-ids}
 
@@ -459,8 +459,10 @@ the dump that says what two digests disagree about. The Network page does not sh
   its "hosting on port" line), then a headless guest that joins it, each with its input script
   (`tests/support/net_host.txt`, `net_guest.txt`: partial stick deflections and held buttons). It checks that every
   snapshot the guest decoded has the digest of what the host's left it holding (and that it decoded some), that the
-  host played the guest's buttons on port 2, and that the replay of the host's session record gives the host's digest
-  on every step ([Replays](#replays)).
+  host played on port 2 each button the guest's script presses, and that the replay of the host's session record gives
+  the host's digest on every step ([Replays](#replays)). The host stops for three seconds once the guest has joined
+  (`--host-stall 3000`, which passes the host `--net-stall 3000`), as a machine under load can stall a process, and
+  the guest's presses must all still reach it ([Keeping step](#keeping-step)).
 - **`coney.net.offline_unchanged`**: the host's script offline and as a host nobody joins: the two digests are the same
   on every step, so a session changes nothing in the game, and the pads the offline run played are those the input
   script gives (`ScriptedInput`, read by the check itself), so networking puts nothing between the script and the game.
@@ -481,9 +483,32 @@ them. The checks print counts and hashes only.
 The two games step on their own, so a test-mode run with `--host` or `--join` waits for each frame to take a real
 1/30 s (`addNetPlayHooks()`), still one step a frame: unpaced, a host could end its run before the guest had joined,
 or time the guest out by its step-counted timeouts. The host's 600 frames take twenty seconds, which leaves a guest
-started under load ample time to join and play its script. Which of the host's steps
-a guest's pad lands on depends on that timing, which is why the replay works from a record and not from the guest's
-script.
+started under load ample time to join and play its script. A `--play-level` run's frames count from the level's first
+frame of play and leave out the frames the loading barrier held (`NetGame::heldSteps()`), so a slow load of the
+guest's never eats into the host's frames of play, and the replay, which holds the same steps, plays as many. Which of
+the host's steps a guest's pad lands on depends on that timing, which is why the replay works from a record and not
+from the guest's script.
+
+#### Keeping step {#keeping-step}
+
+In test mode a joined guest in the host's level runs a step only for a step of the host's (`NetPlay::takeHostStep()`,
+asked by `addNetPlayHooks()`'s frame wait): the host sends a snapshot every step, and the guest takes a step once one
+has come since its last, looking again every 1/30 s until one has. However many have come, it takes one step: a guest
+that fell behind does not catch up in a burst, which would pile its steps up for the buffer to skip, and the buffer
+waits for its late steps instead ([A stall](#input-commands)). Waiting is not stepping, so it drains what
+arrives (`NetClient::drain()`) without counting toward its time-out. A guest that is not joined or is loading the host's
+level steps freely, since the host holds and sends nothing then.
+
+This is what made `coney.net.two_processes_level99` fail at random under the full suite's load (issue 1767): a
+record with no button of the guest's on port 2. The guest's input commands carry one pad a step, and the host's
+[input buffer](#input-commands) plays one a step; but when the host ran slower than the guest, or its process stalled
+for a second or two, the guest's steps piled up, and the buffer, finding more than `delaySteps` + `slackSteps` (4)
+waiting, skipped all but the newest. A press of the guest's script lasts a second (30 steps), so a stall of a second or
+more over it dropped the whole press: suspending the host's process for two seconds out of every three and a half
+reproduced it (the cross never played, the triangle 11 of its 30 steps). Out of a game the clock's nudge
+([Input timing](#input-timing)) keeps the guest's commands in step over time, but test mode keeps one step a frame and
+never applies it, so nothing slowed a guest that ran ahead. With the guest waiting for each host step, its steps never
+pile up, so the buffer skips nothing, and every step of its pad plays.
 
 ### Replays {#replays}
 

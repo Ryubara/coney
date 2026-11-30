@@ -229,8 +229,12 @@ build/dev/src/platform/coney --join 192.168.1.20 --net-view      # the host's ga
 build/dev/src/platform/coney --headless --frames 3 --host 127.0.0.1:0
 ```
 
-A test-mode run with `--host` or `--join` still makes each frame wait for a real 1/30 s, one step a frame; why, and
-how the two-process tests rely on it, is in [Two processes](multiplayer.md#two-processes).
+A test-mode run with `--host` or `--join` still makes each frame wait for a real 1/30 s, one step a frame, and a
+joined guest also waits for each of the host's steps; why, and how the two-process tests rely on it, is in [Two
+processes](multiplayer.md#two-processes). `--net-stall MS`, with `--host` in test mode, stops the host for MS
+milliseconds (1 to 10000) before its first frame with a guest joined, receiving nothing, as a machine under load can
+stall it: the two-process check's test of that ([Keeping step](multiplayer.md#keeping-step)). Outside test mode it is
+refused, as the stall sits in test mode's frame wait.
 
 Four options write the files that prove network play without a person
 ([The state digest](multiplayer.md#digest), [Replays](multiplayer.md#replays)); each takes a path, which it replaces:
