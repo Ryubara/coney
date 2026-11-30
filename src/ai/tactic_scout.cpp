@@ -5,6 +5,7 @@
 #include <memory>
 
 #include "ai/brain.h"
+#include "ai/brain_events.h"
 #include "ai/gangs.h"
 #include "ai/move_action.h"
 #include "ai/script_services.h"
@@ -156,27 +157,41 @@ bool ScoutTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
     if (event.id != kEventDamaged && event.id != kEventEnemyAdded && event.id != kEventAttackWarning) {
         return StoryTactic::event(gang, member, event);
     }
-    // 1. Who: the human in the event; nothing for a member who cannot act, a friend or no one.
+    // The new-enemy event the stand-in listing below sends back here (Brain::addEnemy()) is not answered: the original
+    // lists no one in that step, so it sends no such event.
+    if (m_standInListing && event.id == kEventEnemyAdded) {
+        return true;
+    }
+    // 1. A cuffed member does nothing (Human_IsCuffed; Coney's reading: the script's arrested state).
+    if (member.human().script().arrested) {
+        return true;
+    }
+    // Who: the human in the event; nothing for a member who cannot act, a friend or no one. **Not ported** (#643):
+    // Brain_MayEngage, a member who may not engage him doing nothing.
     Brain* who = event.other;
     if (who == nullptr || !canAct(member) || !Brain::fightable(*who) || Gangs::friends(member.gang(), who->gang())) {
         return true;
     }
-    // 2. A member with no goal does nothing more.
-    if (member.topGoal() == nullptr) {
-        return true;
-    }
-    // 3. Already fighting: a hit or an attack lists the human and makes him his target. Busy with anything but his
-    // post: nothing.
-    if (member.findGoal(kMeleeGoal) != nullptr) {
-        if (event.id != kEventEnemyAdded) {
-            member.addEnemy(*who);
-            member.setTarget(who);
+    // 2. A member with no goal goes straight to the fight and the call (step 4): no help call, no goal tests.
+    if (member.topGoal() != nullptr) {
+        // A sighting or a warning: a help call within 15 m. **Not ported** (#643): a hit from one throwing at him first
+        // calls for help (Human_IsThrowingAt, Brain_CallForHelp) and ends there when answered.
+        if (event.id != kEventDamaged) {
+            broadcastHelpCall(member, kScoutHelpCall, who);
         }
-        return true;
-    }
-    // **Coney stand-in** (#643): only the Scout goal goes on; the original also from chase, help or 0x5e goals.
-    if (member.topGoal()->type() != GoalType::Scout) {
-        return true;
+        // 3. Already fighting: a hit or an attack lists the human and makes him his target.
+        if (member.findGoal(kMeleeGoal) != nullptr) {
+            if (event.id != kEventEnemyAdded) {
+                member.addEnemy(*who);
+                member.setTarget(who);
+            }
+            return true;
+        }
+        // Busy with anything but his post: nothing. **Coney stand-in** (#643): only the Scout goal goes on; the
+        // original also from chase, help or 0x5e goals.
+        if (member.topGoal()->type() != GoalType::Scout) {
+            return true;
+        }
     }
     // 5. A hit from someone he cannot see: **Coney stand-in**, the investigation is not built, so nothing.
     if (event.id == kEventDamaged && !member.hasLineOfSight(*who)) {
@@ -187,11 +202,14 @@ bool ScoutTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
     // offer him to this tactic again (Brain::addEnemy()). **Coney stand-in**: the original lists no one and sets no
     // target here (its melee goal, Goal_Melee, picks one); Coney lists a hitter or an attacker and sets the target.
     if (event.id != kEventEnemyAdded) {
+        m_standInListing = true;
         member.addEnemy(*who);
+        m_standInListing = false;
     }
     member.setTarget(who);
     giveMelee(member);
     maybeCall(member, *who);
+    // **Not ported** (#643): Brain_NoteSpotter, the spotter noted in brain +0x260/+0x264.
     return true;
 }
 
