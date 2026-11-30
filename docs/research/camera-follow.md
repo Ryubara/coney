@@ -888,10 +888,12 @@ Confirmed (code) at each function; where the reading of a direction or a gate is
   on a box body, where the camera is moved along the view line over a timer `+0x410` (0.15 s when unset) to stay
   two near planes off the box's nearer face (inferred).
 
-**At runtime** (stick magnitude 1.0, `level99` checkpoint 1), after running for 1.2 s (a run needs a stick magnitude of
-at least 0.95, [method](../guides/research-workflow.md#driving-pcsx2)): the camera was 3.16 m from the look-at point
-(3.08 m horizontally) and 0.70 m above it, a pitch of about −12.8°, which is the 3.0-3.5 m leash band and the 13° target
-pitch. Confirmed (runtime).
+**At runtime** (stick magnitude 1.0, `level99` checkpoint 1 from its start spot, where the walls hold the camera at
+1.85 m; a run needs a stick magnitude of at least 0.95, [method](../guides/research-workflow.md#driving-pcsx2)): the
+wanted position stood at 3.50 m (the 3.0-3.5 m leash band's far edge) from the sixth update of the run; the camera
+itself was 3.02 m from the look-at point and 0.55 m above it (10.4°) after 1.2 s of running and reached 3.5 m after
+about 2.3 s; standing again it settled at 3.49 m and the 13° target pitch. Confirmed (runtime), run
+r-20261130-camera-cp1-latch.
 
 ### Combat camera {#combat-camera}
 
@@ -902,14 +904,15 @@ update at `0x0012bb00`-`0x0012bbe8`.
   `0x00233c50` holds: the mode `0x00510228` is not 0 (1 by default; `CfgAutoCloseMode` sets it, no script calls it),
   one player, the player rides nothing (`+0xc4`), and the player has a fight target (`0x00226e60`) with record flags
   `0x8` and `0x4` both set (L1 held at a target; with mode 2, also any update in the lock-on movement state
-  `0x00241b90`). Confirmed (runtime), slot 6 copy, L1 held facing the pedestrian: flags `0xd`, `+0x46f` 1 on the
-  third update after the press, 0 on the second after the release. In `level99_combat.lua`'s sparring L1 is disabled
+  `0x00241b90`). Confirmed (runtime), run r-20261130-camera-combat-l1 (the library state `pedestrian-grab`, scenario
+  `combat_camera_l1`, L1 held facing the pedestrian): `+0x46f` 1 two updates after the press, 0 on the first update
+  after the release. In `level99_combat.lua`'s sparring L1 is disabled
   (`EnableCommand(player, 6/8, 0)`) and the camera stayed off.
 - **On entry** (`+0x46f` set): the band's wanted near edge is saved in `+0x3cc` (the sprint zoom's saved edge if
   one is held, else a wanted edge in progress, else the near edge) and set to **2.4 m**; unless `+0x3d0` holds a
   pitch, the **target pitch becomes 15°**. The band eases by `d × 4.5 × dt` per update (no timer, [Sprint
-  zoom](#sprint-zoom) step 4), so 4.8 → 4.44, 4.134, 3.874, …, 2.4 in about 50 updates (runtime, to 0.001 m); the
-  zoom step follows it (30° below 3.72 m).
+  zoom](#sprint-zoom) step 4), so 4.8 → 4.44, 4.134, 3.874, …, 2.4 in about 50 updates (to 0.001 m in run
+  r-20261130-camera-combat-l1); the zoom step follows it (30° below 3.72 m).
 - **Each update while on**: `0x0012e9a8` takes the enemy's point (its position plus half its [body point](#body-point)
   `+0x4e0`, the hips in the body's frame, not turned by his heading, so about 0.5 m up; an object's position + 0.5 m)
   and the angle at the look-at point between the camera's horizontal view and the direction to the enemy; outside
@@ -917,91 +920,85 @@ update at `0x0012bb00`-`0x0012bbe8`.
   more than 29° off, not when it is under 25°. So **the enemy is held 27° off the view's centre**, beside the player.
   This counts as this update's turn: auto-follow and keep-in-view do not run. Confirmed (code).
 - **On exit**: the wanted near edge is set back to the saved `+0x3cc`, which is cleared; the band eases back the same
-  way (runtime: 2.4 → 2.76, 3.066, …, 4.8). **The target pitch stays 15°** until the next `CameraReset` or
-  `CfgFollowCamera` (runtime: 15° 150 updates later).
+  way (2.4 → 2.76, 3.066, …, 4.8 in the same run). **The target pitch stays 15°** until the next `CameraReset` or
+  `CfgFollowCamera` (still 15° 218 updates later in that run).
 - Shakes started while it is on are 0.66 as strong, and the pad's rumble thresholds are lowered by a quarter
   ([Shake](camera/index.md#shake)).
 
 ### Runtime checks {#runtime-checks}
 
-PCSX2 2.9.94, `level99` checkpoint 1, Rembrandt, read over PINE once per update; stick magnitudes by the
-[stick-table method](../guides/research-workflow.md#driving-pcsx2), right stick by the keyboard (full deflection).
-"Wanted position" is `+0x250`, the camera's own position `+0x10`. Confirmed (runtime) unless marked:
+Traces in `level99` checkpoint 1 (loaded with the `load-checkpoint` recipe, then attached to), Rembrandt, read once
+per update with the scripted pad; each bullet names its run. "Wanted position" is `+0x250`, the camera's own position
+`+0x10`.
 
 - **Position lag.** With the player moved 2 m away in one write, the gap between the camera and its wanted position
-  shrank by a factor of 0.78 per update (0.120, 0.094, 0.074, 0.057, 0.045 m), with `+0x388` reading 0.226: 22% per
-  update. `+0x388` was 0.157 standing at the start spot (pulled in by a wall) and climbed to 0.227 within 0.5 s of
-  running into the open, the 0.5%-per-update drift of [World collision](#collision).
+  shrank by a factor of 0.78 per update once the wanted position had settled (0.226, 0.176, 0.137, 0.107, 0.084 m),
+  with `+0x388` reading 0.220: 22% per update (confirmed (runtime), run r-20261130-camera-cp1-stick-lag). `+0x388` was
+  0.156 standing at the start spot (pulled in by a wall) and climbed to 0.228 within 0.5 s of running into the open,
+  the 0.5%-per-update drift of [World collision](#collision) (confirmed (runtime), run r-20261130-camera-cp1-latch).
 - **Leash band.** While running, the wanted position stays 3.50 m from the look-at point (the band's far edge);
   standing, it stays wherever it was inside the band (3.00 m at the start). At the start spot the camera itself is
-  pulled in to 1.85 m by the walls and recovers toward 3.5 m over about 1.5 s of running.
+  pulled in to 1.85 m by the walls and recovers to 3.5 m over about 2.3 s of running. Confirmed (runtime), run
+  r-20261130-camera-cp1-latch.
 - **Right stick yaw.** Full deflection right (raw x = 255): the wanted position turns by exactly 5.00° per update
   (150°/s) from the first update; the camera's own yaw follows with the position lag, reaching about 5° per update
   after 0.4 s, and coasts for a few updates after release. The 0.334 s hold timer `+0x368` read 0.301 (one update
-  counted down) while the stick was held.
+  counted down) while the stick was held. Confirmed (runtime), run r-20261130-camera-cp1-stick-lag.
 - **Right stick pitch.** Full deflection up: `+0x3b8` = 85°/s; the pitch target `+0x3b4` stopped at the upper limit
   `+0x3ac` = 30°, which is the one-player (`0x0050b19c` = 1) case at the close zoom (zoom step 4.8). The view's pitch
-  eased from 15° to 30° behind it.
-- **Auto-follow was not seen.** Running at 7.8 m/s (gait 4) with the facing held 63-78° away from the view for
-  1.5 s, in the open, the wanted position turned only as the moving look-at point dragged it: no rotation of its own,
-  with the auto-centre option on (as saved) and with `0x0050b240` written to 0 (the default rule). By the code either
-  rule should then turn about 3.4° (auto-centre) or 2° (default) per update. Every gate listed under
-  [Heading](#heading) that can be read over PINE passed (`+0x444` = 1, record words `+0x00` and `+0x08` zero,
-  `+0x460` = 0, `+0x320` = −1, `+0x368` = 0, `+0x455` = 0, `+0x474` = 1, the run clip's descriptor flags 0); the
-  condition that blocks it was not found then (the update's locals cannot be read without breakpoints).
-- **Why: the blocked-view latch.** A later run from the same spot (left stick 100 % up for 35 updates, then 70 %
-  up and 70 % left, then released) read `+0x458`-`+0x45f` every update. `+0x45b` was 1 for the first 19 updates,
-  while the walls held the camera at 1.85 m, and 0 after. `+0x45c` and `+0x45d` were 1 from the start and stayed 1
-  through the whole run, clearing on the second update after the player stopped (gait 0). The camera's wanted
-  position turned 0° of its own on every update (its angle about the new look-at point, before and after the
-  update). The same run with `+0x45c` and `+0x45d` written to 0 before every update: they came back while `+0x45b`
-  was 1, stayed 0 after, and once the stick went diagonal the wanted position turned **0.6-1.6° per update** of its
-  own (18-47°/s), the auto-follow rule at work. So a blocked view at the start of a run keeps auto-follow off until
-  the player stops. In the street the run starts in the open, nothing is latched, and the rule turns. Confirmed
-  (runtime).
+  eased from 13° to 30° behind it. Confirmed (runtime), run r-20261130-camera-cp1-stick-lag.
+- **Why auto-follow can stay off: the blocked-view latch.** From the start spot (left stick 100 % up for 35 updates,
+  then 70 % up and 70 % left, then released) `+0x45b` was 1 from the start through the 14th update of the run, while
+  the walls held the camera in, and 0 after. `+0x45c` and `+0x45d` were 1 from the start and stayed 1 through the run
+  until the player, slowed to a walk against a wall, was nearly stopped (update 128 of 200). The camera's wanted
+  position turned 0° of its own on every update while they were set (its angle about the new look-at point, before and
+  after the update), except −2.4° on the update `+0x45b` cleared. So a blocked view at the start of a run keeps
+  auto-follow off until the player stops. In the street the run starts in the open, nothing is latched, and the rule
+  turns. Confirmed (runtime), run r-20261130-camera-cp1-latch; the older reads that showed the rule turning once the
+  latches were written to 0 are in [How this was checked](#checked-follow).
 
 ### In the street {#street}
 
-PCSX2 2.9.94, the street saves (in `level99`'s world, [Feel comparison](feel.md)), Rembrandt, the camera read every
-update while a scripted pad played; the per-pad option bytes `0x0050b240` / `0x0050b248` were 1 (the auto-centre
-rule) and `0x0050b19c` was 1. Confirmed (runtime) unless marked:
+Traces from the street saves (in `level99`'s world, [Feel comparison](feel.md)), Rembrandt, the camera read every
+update while a scripted pad played; each bullet names its run. The per-pad option bytes `0x0050b240` / `0x0050b248`
+were 1 (the auto-centre rule) and `0x0050b19c` was 1: confirmed (runtime), run r-20261130-camera-street-band.
 
 - **Band and distance.** The leash band was **4.8-5.3 m** (`CfgFollowCamera`'s default 4.8 and + 0.5), the hard band
   as described (far edge + 0.35 m): the camera stood 5.30 m from the look-at point, 5.49 m walking and 5.65 m
-  running, at pitches of 13°, 12.6° and 11.1°.
+  running, at pitches of 13°, 12.6° and 11.1°. Confirmed (runtime), run r-20261130-camera-street-band.
 - **Auto-follow runs.** The wanted position turned about the look-at point by the auto-centre rule's rate
   (`(a − 45°) × 2.444 + 45°` per second above 22.5°, 200°/s from 90° to 100°, falling to 60°/s at 157.5°) when `a`
   is the angle between the player's new facing and the camera's view at the start of the update (its position then
-  to its look-at point): within 5°/s on average from 30° to 90°, over 656 updates of walks, runs, sprints and turns;
-  just above 22.5° it turned slightly the other way, as the rule's negative rate says. It turned while walking,
-  running, sprinting and in the air, and not while standing, during the walk and run start clips or during the
-  landing clip 436 (the gaits, [Heading](#heading)). Because the stick is turned by the camera, a stick held 90° to
-  the side makes the player run in a circle. **Which camera turns the stick** (confirmed (code)): `Pads_Update`
-  (`0x001454a8`, step 2 of [`Humans_Update`](tasks.md#humans-update), before the locomotion; the cameras update
-  last) builds the matrix from the player camera's orientation (vtable slot `+0x224`, the `+0x20` that faces the
-  aim point) as left by the previous update, stores it at `0x005ddc90 + player × 0x10`, and `Pad_Update`
-  (`0x00144fb0`) turns the stick `(x, y)` by its x and y axes and restores the stick's length (reversed while
-  `+0x455` is set). The stored quaternion is reused instead only while the follow camera's `+0x473` is 0; the
-  constructor, `Cam_Follow_Deactivate` and a stick at rest set it to 1, and only the co-op view change
+  to its look-at point); the per-update check against the turn rate it writes is below. When it turns at all
+  is set by the gaits ([Heading](#heading)); an older, wider read is in [How this was checked](#checked-follow). Because
+  the stick is turned by the camera, a stick held 90° to the side makes the player run in a circle. **Which camera turns
+  the stick** (confirmed (code)): `Pads_Update` (`0x001454a8`, step 2 of [`Humans_Update`](tasks.md#humans-update),
+  before the locomotion; the cameras update last) builds the matrix from the player camera's orientation (vtable slot
+  `+0x224`, the `+0x20` that faces the aim point) as left by the previous update, stores it at `0x005ddc90 + player ×
+  0x10`, and `Pad_Update` (`0x00144fb0`) turns the stick `(x, y)` by its x and y axes and restores the stick's length
+  (reversed while `+0x455` is set). The stored quaternion is reused instead only while the follow camera's `+0x473` is
+  0; the constructor, `Cam_Follow_Deactivate` and a stick at rest set it to 1, and only the co-op view change
   (`0x001276a0`, its third argument) can clear it. So in one-player play the stick's frame is exactly the orientation
   the auto-centre rule measures `a` from. Inferred check, with the locomotion's
   turn ([Characters](characters-locomotion.md#locomotion),
   18° limit, ease to 2.0 rad, carry 0.8; steady step = 5 × 18° × ease(`e`)): at the run's circle the original turns
   6.37° an update, so `e` = 90° − 76.6° + 6.37° = 19.8° before the step, and the rule gives 6.47° (194°/s).
-  **The circling rate** (re-measured, slot 1, stick held 90°
-  to the side for 120 updates after 30 updates straight up; rates averaged over updates 100-158):
+  **The circling rate** (slot 1, the stick held to the side for 120 updates after 30 updates straight up; rates
+  averaged over updates 100-158; confirmed (runtime), run r-20261130-camera-street-circle-walk, the walk;
+  confirmed (runtime), run r-20261130-camera-run-circle, the run; confirmed (runtime), run
+  r-20261130-camera-street-circle-diag, the diagonal):
 
   | Stick | Gait | Player's turn | Rule's turn about the look-at point | Leash drag | `a` |
   | --- | --- | --- | --- | --- | --- |
-  | 35 %, 60 % or 80 % sideways | walk, 1.63 m/s | **143°/s** | 127°/s | 16°/s | 77° |
-  | 100 % sideways | run, 7.80 m/s | **191°/s** | 122°/s | 72°/s | 72° |
-  | 70 % / 70 % (a full diagonal) | run | 61°/s | 24°/s | 42°/s | 34° |
+  | 35 % sideways | walk, 1.63 m/s | **143°/s** | 127°/s | 16°/s | 77° |
+  | 100 % sideways | run, 7.80 m/s | **196°/s** | 122°/s | 73°/s | 74° |
+  | 70 % / 70 % (a full diagonal) | gait 3, 6.92 m/s | 62°/s | 18°/s | 45°/s | 35° |
 
   "Rule's turn" is the wanted position's rotation about the **new** look-at point (what the auto-centre rule adds;
   the leash moves it only along that line), "leash drag" the rotation of the old wanted position from the old to
   the new look-at point (the target's sideways move); they add up to the camera's turn, and the player's facing
   turns with the camera, `a` steady. The 122°/s and 127°/s an earlier reading gave as the circling rate are the
-  rule's share alone: the original circles at **about 190°/s** at a run. The `a` in that table is measured to the
+  rule's share alone: the original circles at **about 195°/s** at a run. The `a` in that table is measured to the
   look-at point, which is why the rule's turn came out 3-10°/s above the formula. The rule measures `a` against the
   camera's orientation, which faces the aim point. Re-recorded (the `run_circle` scenario, with the
   orientation `+0x20`, the aim point and the turn rate `+0x360` that `0x0012d688` writes): with `a` taken from the
@@ -1013,23 +1010,29 @@ rule) and `0x0050b19c` was 1. Confirmed (runtime) unless marked:
   4.085, 3.968, 3.863, 3.770, 3.686, 3.607, 3.533, 3.462, 3.391, 3.315, 3.216, 3.0 (the far edge 0.5 more), and the
   target pitch `+0x3b4` fell by 0.4286° per update from 13° to **7°**: both over 14 updates. In the sprint the camera
   settled 4.70 m from the look-at point at a pitch of 5.2°. Both went back the same way over 14 updates, starting
-  8 updates after the run stop began (the body at about 2.5 m/s). A run (gait 4) did not change them.
+  8 updates after the run stop began (the body at about 2.5 m/s). A run (gait 4) did not change them. Confirmed
+  (runtime), run r-20261130-camera-street-band.
 - **Right stick.** Yaw at 30, 60 and 100 % to the right (raw x 189, 217, 255): 74.8, 106.7 and 150.0°/s applied to
   the wanted position from the first update, as the table above gives. Pitch up at 100 %: the target rose 85°/s to
-  the upper limit **40°** and stayed there after release.
-- **Look-at height after a climb's rise** (slot 8, the feet rising 1.28 m onto a trash can and 2.64 m onto a roof):
+  the upper limit **40°** and stayed there after release. Confirmed (runtime), run
+  r-20261130-camera-street-right-stick.
+- **Look-at height after a climb's rise** (slot 8, the feet rising 1.28 m onto a trash can and 2.69 m onto a roof):
   the look-at point moved **20 % of the way** to feet + 1.4 m per update for 4-7 updates, then covered the last
-  0.5-0.6 m in 2 updates, so the view's pitch stayed at 3.6° or more. During a jump it follows the feet directly.
-- **Fences.** Through a running fence climb (slot 7, material 30) the camera stayed 4.9-5.3 m away while the fence stood
-  between it and the player, and passed through the fence afterwards without pulling in: its collision does not see that
+  0.5-0.6 m in 2 updates, so the view's pitch stayed at 3.6° or more. Confirmed (runtime), run
+  r-20261130-camera-trashcan-climb.
+- **Fences.** Through a running fence climb (slot 7, material 30) the camera stayed 4.9-5.4 m away while the fence stood
+  between it and the player (confirmed (runtime), run r-20261130-camera-fence-climb), and passed through the fence
+  afterwards without pulling in: its collision does not see that
   fence, because every ray of the collision step excludes its material ([World collision](#collision)). Nor did the face
   that pulled Coney's camera in 0.19 m behind the player: it is not a low face but a **disabled** two-sided panel of
-  `level99`'s mesh (triangle 27, material 91, flags `0xf442`: bit 0 clear, 4.1 m wide and 2.65 m tall across the run's
-  path at `y` = 31.17), read from the save's RAM; slot 7 has 8 disabled triangles (that panel, two of material 187
-  `STOREDOOR_GLASS`, four of material 2 `GLASS`) and slot 1 none, while every triangle on the disc is enabled, so the
-  game switched them off ([Collision](collision.md#chunks), `0x0034fba0`). The main ray tests disabled triangles but
+  `level99`'s mesh (triangles 26 and 27, material 91, flags `0xf442`: bit 0 clear, 4.06 m wide and 2.65 m tall across
+  the run's path at `y` = 31.17), read from the save's RAM; slot 7 has 8 disabled triangles (that panel, two of material
+  187 `STOREDOOR_GLASS`, four of material 2 `GLASS`) and slot 1 none, while every triangle on the disc is enabled, so
+  the game switched them off ([Collision](collision.md#chunks), `0x0034fba0`). The main ray tests disabled triangles but
   recasts without them when the look-at point is within 0.5 m of the plane ([World collision](#collision)), which is the
-  case here (inferred; the panel's data and the disabled counts are confirmed (runtime), read from the saves' RAM).
+  case here (inferred from the recast rule; the panel's data and the disabled counts are confirmed (runtime), run
+  r-20261130-camera-mesh-disabled-fence, and for slot 1 confirmed (runtime), run
+  r-20261130-camera-mesh-disabled-street).
 
 ## In Coney {#coneys-implementation}
 
@@ -1085,6 +1088,25 @@ what each read showed is kept here with its method.
 - **The blocked-view latch**: slot 1, stick 100 % sideways: the rule turned 110-129°/s every update at gait 4; with
   `+0x45b` written to 1 before each of 21 updates it turned 0 on each of them, and 129°/s again on the next.
 
+- **Auto-follow in the street, the wide read** (2026-10-05, the street saves): the wanted position's turn matched
+  the auto-centre rule within 5°/s on average from 30° to 90° over 656 updates of walks, runs, sprints and turns; just
+  above 22.5° it turned slightly the other way, as the rule's negative rate says. It turned while walking, running,
+  sprinting and in the air, and not while standing, during the walk and run start clips or during the landing clip
+  436. The 2026-11-30 runs re-checked the walk and run circles only. The same read gave the walk's circling rate for
+  the stick at 60 % and 80 % as at 35 %.
+- **The look-at height in a jump**: during a jump the look-at point followed the feet directly (slot 8, 2026-10-05).
+- **Auto-follow at checkpoint 1, not seen** (2026-10-04): running at 7.8 m/s with the facing held 63-78° from the view
+  for 1.5 s, the wanted position turned only as the moving look-at point dragged it, with the auto-centre option on
+  and with `0x0050b240` written to 0 (the default rule), although every gate of [Heading](#heading) readable over PINE
+  passed (`+0x444` = 1, record words `+0x00` and `+0x08` zero, `+0x460` = 0, `+0x320` = −1, `+0x368` = 0, `+0x455` = 0,
+  `+0x474` = 1, the run clip's descriptor flags 0).
+- **The latch written to 0** (2026-10-06): the latch run from the start spot with `+0x45c` and `+0x45d` written to 0
+  before every update: they came back while `+0x45b` was 1, stayed 0 after, and once the stick went diagonal the wanted
+  position turned 0.6-1.6° per update of its own (18-47°/s), the auto-follow rule at work. The same read had `+0x45b` at
+  1 for the first 19 updates and the latches clearing on the second update after the player stopped. The 2026-11-30
+  run (r-20261130-camera-cp1-latch) did not write the latches.
+- **The run's distance at checkpoint 1** (2026-10-04): after 1.2 s of running the camera was 3.16 m from the look-at
+  point and 0.70 m above it (−12.8°); the 2026-11-30 run from the start spot read 3.02 m and 0.55 m at that time.
 - **The 40 m fall by eye**: a PCSX2 frame at 56 updates, 14 m above the street, showed the horizon and the buildings
   (the screenshot method below); the 2026-11-30 runs did not repeat it.
 

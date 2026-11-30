@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-train-shake"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "e608171b606330672839b6ba8656d8e7d9611769a4fd7c2015f71031dcd7d433"
+
+[who]
+agent = "unknown"
+type = "unknown"
+model = "unknown"
+source = "unverified"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = "train_shake"
+method = ""
+
+[values]
+updates = 3001
+missed_updates = 0
+columns = 25
+
+[hashes]
+trace_csv = "e5756abd546e1717e4bdcb7072558a6c6d131656d486be42eccf2b9e97fb830c"

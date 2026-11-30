@@ -1,0 +1,17 @@
+# level99 checkpoint 1 at the start spot (reached with the load-checkpoint recipe and attached to): standing, then the
+# left stick 100 % up for 35 updates, 70 % up and 70 % left, and let go, with the follow camera's lag, bands and the
+# blocked-view latches +0x45b-+0x45d read every update. Research: docs/research/camera-follow.md#runtime-checks.
+description = "level99 cp1 start spot: stand, run 35 updates, run diagonally, stop: the blocked-view latch and the leash"
+research = "docs/research/camera-follow.md#runtime-checks"
+input = "cp1_latch.txt"
+updates = 200
+fields = ["player", "camera", "camera_state"]
+
+[original]
+slot = 1
+patches = ["scripted-pad", "right-stick", "call-brains"]
+
+[coney]
+level = "level99"
+args = ["--checkpoint", "1"]
+wait_for_control = true

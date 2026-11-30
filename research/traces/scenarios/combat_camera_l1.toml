@@ -1,0 +1,28 @@
+# The follow camera's combat close-in (+0x46f): slot 6, L1 held facing the pedestrian for 100 updates, then let go; the
+# band's near edge eases to 2.4 m and back, the target pitch goes to 15° and stays. Research:
+# docs/research/camera-follow.md#combat-camera.
+description = "slot 6: L1 held at the pedestrian for 100 updates, then released: the combat camera on and off"
+research = "docs/research/camera-follow.md#combat-camera"
+input = "combat_camera_l1.txt"
+updates = 330
+fields = ["player", "camera"]
+
+[original]
+slot = 6
+patches = ["scripted-pad", "right-stick"]
+
+[coney]
+level = "sandbox:combat"
+args = ["--spawn", "start"]
+
+[[field]]
+name = "combat_on"                        # follow camera +0x46f, the combat close-in is on
+address = "u32(0x005d9150) + 0x46f"
+type = "u8"
+follow = true
+
+[[field]]
+name = "saved_near"                       # follow camera +0x3cc, the wanted near edge saved on entry
+address = "u32(0x005d9150) + 0x3cc"
+type = "f32"
+follow = true

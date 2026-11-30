@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-combat-l1"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "65bc88fda9ec0a1a608a098fcc1499be36ea0c53f358c547294900ec5dc856f5"
+
+[who]
+agent = "aad044662875570d8"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = "combat_camera_l1"
+method = ""
+
+[values]
+updates = 331
+missed_updates = 0
+columns = 29
+
+[hashes]
+trace_csv = "81b68415ce785236615b73931145211e7ea36a984c9d058cd3a9fd45f7456bb9"

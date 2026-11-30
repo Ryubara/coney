@@ -379,21 +379,21 @@ view-1 shake) and switch 6 on. Confirmed (code).
 **No pad rumble**: `Cam_UpdateShake` (`0x00121298`) finds the pad of slot *k* from the player list only for *k* ≥ 1
 (slot 0 keeps pad −1), so slot 0 never writes the rumble bytes. Confirmed (code).
 
-**Runtime** (confirmed (runtime), PCSX2 2.9.94, a copy of quick-save slot 6 in `level99`, player standing, the
-player camera `*(0x005d9150)` read every 33 ms). `level99`'s subway (six `dyn_s_train_med_full` cars and
-the `part_train_sound`, moved by the scene `Coney_Sub1` or `Coney_Sub2`; each run's return function schedules the
-next 30 s later) passed three times, at game times 557.4 s, 604.2 s and 650.8 s (46.6 s apart: the scene plus the
-30 s wait). Each pass:
+**Runtime** (confirmed (runtime), run r-20261130-camera-train-shake: the library state `pedestrian-grab` in
+`level99`, player standing, the player camera `*(0x005d9150)` read every update for 100 s, scenario `train_shake`).
+`level99`'s subway (six `dyn_s_train_med_full` cars and the `part_train_sound`, moved by the scene `Coney_Sub1` or
+`Coney_Sub2`; each run's return function schedules the next 30 s later) passed twice in that time, at game times 557.4 s
+and 604.1 s (46.7 s apart: the scene plus the 30 s wait). Each pass:
 
 - slot 0's level rose from 0.004 to a peak of **0.106** (the closest approach, 60 − 0.106 / 0.004237 = **35 m**) and
   fell back, with the time at 0.883-0.950 s throughout (re-armed every 5 updates); the train was within 60 m for about
   **3.2 s**, then the last level held for 0.95 s and decayed; about 4.2 s of shake in all;
 - the current amplitude followed the level within one or two updates (0.0027 on the first update at a level of
   0.0041, then 65 % of the gap each update);
-- the view offset (`+0x190`) stayed within **±0.026 m** per axis (the bound at the peak is ±0.053 m), changing every
+- the view offset (`+0x190`) stayed within **±0.027 m** per axis (the bound at the peak is ±0.053 m), changing every
   update (30 Hz);
 - `+0x1d7` was 1, switch 6 (`0x0050b1d0`) 1, and the pad's rumble bytes (`0x005dd810 + 0x40` / `+0x41`) **0 on every
-  sample**, with the pad's actuators enabled (`+0x4c` = 1). Confirmed (runtime).
+  sample**, with the pad's actuators enabled (`+0x4c` = 1). Confirmed (runtime), run r-20261130-camera-train-shake.
 
 **The other world shakes** on slot 0 (confirmed (code), the arguments at the cited calls): `PartPelhamSubway_Update`
 (`0x003da744`) and `PartLevel2Subway_Update` (`0x003d9bcc`) set a level of **0.02** for **4 s** on each view's

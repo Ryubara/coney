@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-cp1-latch"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "8d19d549d75fec6575f2d67bc6b56bece1fef83b49a79eee7c058f00460ab8ef"
+
+[who]
+agent = "unknown"
+type = "unknown"
+model = "unknown"
+source = "unverified"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "unknown"
+patches = ["call-brains", "right-stick", "scripted-pad"]
+
+[run]
+name = "cp1_latch"
+method = ""
+
+[values]
+updates = 201
+missed_updates = 0
+columns = 64
+
+[hashes]
+trace_csv = "abf934f93020aa61df9bd30f00f1b80976e6b8624c7f946294d72b8cfbcb2d08"

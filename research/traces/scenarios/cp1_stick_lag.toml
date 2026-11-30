@@ -1,0 +1,26 @@
+# level99 checkpoint 1 (reached with the load-checkpoint recipe and attached to, after cp1_latch): the player moved 2 m
+# in one write to see the camera's position lag, then the right stick 100 % right and 100 % up, with the 0.334 s hold
+# timer +0x368. Research: docs/research/camera-follow.md#runtime-checks.
+description = "level99 cp1: the player moved 2 m in one write, then the right stick right and up: position lag and stick rates"
+research = "docs/research/camera-follow.md#runtime-checks"
+input = "cp1_stick_lag.txt"
+updates = 200
+fields = ["player", "camera", "camera_state"]
+
+[original]
+slot = 1
+patches = ["scripted-pad", "right-stick", "call-brains"]
+setup = [
+  { address = "tf(player) + 0x0", type = "f32", value = "f32(tf(player)) + 2.0", frame = 10, until = 10 },
+]
+
+[coney]
+level = "level99"
+args = ["--checkpoint", "1"]
+wait_for_control = true
+
+[[field]]
+name = "stick_hold"                       # follow camera +0x368, the right stick's 0.334 s hold timer
+address = "u32(0x005d9150) + 0x368"
+type = "f32"
+follow = true

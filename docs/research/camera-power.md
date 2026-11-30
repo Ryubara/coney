@@ -431,7 +431,8 @@ The runs (each bullet names its own): the library state `pedestrian-grab` (`leve
 PoizoCiv placed 1.0 m in front and made a puppet), scenarios `power_camera`, `power_camera_ext` and `power_camera_rage`
 in `repo:research/traces/scenarios/` (circle to grab, cross held and square for the power strike, cross taps for the
 extension; L1 + R1 with the rage meter and its hold timer written full for the raging one), the player's current
-camera (`0x005d9150`) and the power camera's fields read every update:
+camera (`0x005d9150`) and the power camera's fields read every update (confirmed (runtime), run
+r-20261130-camera-power-camera, and the run each bullet names):
 
 - **The power strike 57** (`gen_grab_front_power10_p1`) started on update 67, the begin came on update 67 (mode 2,
   count 0, `0x005d9188` set), the shots and the cut on update 68: count 8, mask `0xff` (every shot clear in the open

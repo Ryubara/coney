@@ -1,0 +1,1 @@
+# No input: the player stands while the subway passes. Frames are updates of 1/30 s.

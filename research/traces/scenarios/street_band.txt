@@ -1,0 +1,7 @@
+# Standing 30 updates, a walk (stick 50 % up), a run (100 %), a sprint (L2 held), then the stick let go (the run stop)
+# and standing. Frames are updates of 1/30 s.
+30 stick left 0 50
+100 stick left 0 100
+160 press l2
+220 release l2
+220 stick left 0 0

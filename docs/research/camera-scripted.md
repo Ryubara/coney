@@ -134,10 +134,11 @@ So, with `h`, `p`, `r` the script's angles:
   `(x, y, z) = (right · (P − eye), forward · (P − eye), up · (P − eye))`, with +y the depth; the lens is on
   [The streamed world](world.md#player-camera).
 
-**Runtime check** (confirmed (runtime), PCSX2, a copy of the user's slot 10 in `level99` checkpoint 3,
-every locked camera object read from the handle table `0x006ebd38` slots `0x3c`-`0x6b`). The angles at
-`+0x200`-`+0x208` are the script's; `+0x20` equals the formula above to 5 decimals for all eight, and each
-camera made current (player 1's current-camera word `0x005d9150` pointed at it) showed its shot:
+**Runtime check** (confirmed (runtime), run r-20261130-camera-locked-level99: the library state
+`breakable-fence-flash`, `level99` checkpoint 3, every locked camera object read from the handle table `0x006ebd38`
+slots `0x3c`-`0x6b`). The angles at `+0x200`-`+0x208` are the script's; `+0x20` equals the formula above to 5 decimals
+for all eight (an older read also made each one current through player 1's current-camera word `0x005d9150` and saw
+its shot):
 
 | Camera | Position | h, p, r | fov / far | Quaternion `+0x20` (x, y, z, w) | Forward |
 | --- | --- | --- | --- | --- | --- |

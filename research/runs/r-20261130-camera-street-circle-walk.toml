@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-street-circle-walk"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "cc4bace874d9ba3977226a377ab06c8cd6a5b5aae1775a1e3b32f1856ec4144d"
+
+[who]
+agent = "aad044662875570d8"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = "street_circle_walk"
+method = ""
+
+[values]
+updates = 231
+missed_updates = 0
+columns = 69
+
+[hashes]
+trace_csv = "57ed38df376ba510d786c8b7979d1c1b42f1cbd5ba6bad8fcedb5306bceb3031"

@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-street-circle-diag"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "b2a20dff450cec3c2b56f2d73f44100c9f70c2d89630c1c95e98f644017dcee1"
+
+[who]
+agent = "aad044662875570d8"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = "street_circle_diag"
+method = ""
+
+[values]
+updates = 231
+missed_updates = 0
+columns = 69
+
+[hashes]
+trace_csv = "d0dba012ab4129cc95a20a8d26b6fa5a54e029cc88e7de0589659cebe692ac5f"
