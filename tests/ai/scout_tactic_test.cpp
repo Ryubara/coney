@@ -148,6 +148,7 @@ TEST_CASE("with no responder spawner, or the gang called on already, the spottin
 }
 
 TEST_CASE("a CallGang goal with no phone calls where the caller stands", "[ai][scout]") {
+    // Expected: stealth.md#spotted, confirmed (code)
     AiScene scene;
     Brain& caller = scene.add(Vec3{30.0F, 30.0F, 0.0F}, 0.0F);
     Level level(true, std::nullopt);
@@ -192,6 +193,7 @@ struct PostedGuard {
 
 TEST_CASE("a guard with no goal who sees an enemy fights him and runs to call the gang, with no help call",
           "[ai][scout]") {
+    // Expected: stealth.md#spotted, confirmed (code)
     PostedGuard posted;
     posted.guard->clearGoals();
     REQUIRE(posted.guard->topGoal() == nullptr);
@@ -202,6 +204,7 @@ TEST_CASE("a guard with no goal who sees an enemy fights him and runs to call th
 }
 
 TEST_CASE("a posted guard told of a sighting or an attack calls for help; a hit does not", "[ai][scout]") {
+    // Expected: stealth.md#spotted, confirmed (code)
     for (const int id : {coney::ai::kEventEnemyAdded, coney::ai::kEventAttackWarning, coney::ai::kEventDamaged}) {
         PostedGuard posted;
         // In sight for the hit: the player before him.
@@ -213,6 +216,7 @@ TEST_CASE("a posted guard told of a sighting or an attack calls for help; a hit 
 }
 
 TEST_CASE("a cuffed guard does nothing about an enemy", "[ai][scout]") {
+    // Expected: stealth.md#spotted, confirmed (code)
     PostedGuard posted;
     posted.guard->human().script().arrested = true;
     CHECK(posted.send(coney::ai::kEventEnemyAdded));
