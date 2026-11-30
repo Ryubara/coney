@@ -196,7 +196,7 @@ def test_issues_of_one_task_share_its_id_and_count_once(world: World) -> None:
     assert {model.parse_card(c.body, RULES).task for n in (10, 11, 12) for c in world.github.cards(n)} == {"big-task"}  # type: ignore[union-attr]
     parsed = parse_task_file(world.task_path("big-task").read_text(encoding="utf-8"), CONVENTIONS.tasks)
     assert parsed.issues == (10, 11, 12)
-    # Three issues of one task are one claim, so the limit less one more tasks are still within it.
+    # Three issues of one task are one claim. With it held, she may make tasks up to the limit; one more is refused.
     limit = RULES.limits.maintainer
     more = list(range(13, 13 + limit))  # the last is one over the limit
     for number in more[1:]:

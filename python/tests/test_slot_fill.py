@@ -733,7 +733,7 @@ def test_a_claim_in_the_workflow_or_studio_does_not_count_and_issues_of_one_task
     ]
     sources.ready_issues = [issue(5)]
     limit = RULES.limits.maintainer
-    assert check(scene, sources).blocked  # big + issue-3 = 2 under the limit
+    assert check(scene, sources).blocked  # two claims: big and issue 3
     sources.claims += [claimed(n) for n in range(200, 200 + limit - 3)]
     assert check(scene, sources).blocked  # one under the limit
     sources.claims.append(claimed(300))
