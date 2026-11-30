@@ -67,8 +67,9 @@ the preset distance (kept 0.5 m deep, clamped to `[min, max]`, and saved in `+0x
 recomputed from the new far edge, and the zoom step set to the next preset: **0** → near edge the minimum, step the
 default (30°); **1** → the default, step the maximum (40°); **2** → the maximum (band max − 0.5 .. max), step the
 minimum (50°). With two player cameras 0 acts as 1. The camera itself is not moved: the leash drags it into the new
-band over the next updates. Confirmed (runtime): checkpoint 1 states read 3.0 / 3.5, step 4.8, 30°; a run left to
-itself from `l99-warriors-fight-start` until lesson 1, and the street saves, read 4.8 / 5.3, step 6.6, 40°.
+band over the next updates. Confirmed (code) at `0x0011c470`; with `CfgFollowCamera`'s arguments ([Setting
+up](camera-follow.md#setting-up)) that is 3.0 / 3.5 m, step 4.8 and 30° from the set-up, and 4.8 / 5.3 m, step 6.6 and
+40° after `CamSetFollowZoom(1)`. Old PCSX2 reads saw both ([How this was checked](#checked-levels)).
 
 `CamSetFollowAngle(degrees)` (`0x0011c3b8`): snaps player 0's look-at point, then for every follow camera sets the
 target pitch to `degrees` clamped to `[+0x3b0, +0x3ac]`, turns the view to it at once (the wanted, previous and own
@@ -248,3 +249,9 @@ No open question about the helpers themselves.
 
 Which of the causes in [The door walks](#door-walks) makes Coney play the opening walk three times. Found by logging
 message 8 and the calls of `StartDoorWalk` in a Coney run of the level.
+
+## How this was checked {#checked-levels}
+
+The old PCSX2 reads of `CamSetFollowZoom`'s band predate the run records: the `level99` checkpoint 1 states read band
+3.0 / 3.5 m, step 4.8 and 30°; a run left to itself from the state `l99-warriors-fight-start` until lesson 1, and the
+street saves, read 4.8 / 5.3 m, step 6.6 and 40°.

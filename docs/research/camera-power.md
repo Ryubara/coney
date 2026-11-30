@@ -45,8 +45,8 @@ The fields are in [Fields](#power-fields).
 frame events: at its start it **begins** a sequence and **adds** up to eight camera shots placed around the attacker,
 then each **cut** jumps the view to a shot, and an **end** event (or the move ending) hands the view back. The
 player sees a hard cut to a still camera at a 50° field of view, a hard cut to the other angle on each extension
-hit that has a cut, and a hard cut back to the follow camera where it was. Confirmed (code) at the functions in
-[the table](#fn-power); confirmed (runtime) where marked ([At runtime](#power-runtime)).
+hit that has a cut, and a hard cut back to the follow camera where it was. Confirmed (code) at the functions in [the
+table](#fn-power); what was seen at runtime is in [At runtime](#power-runtime).
 
 #### The events {#power-events}
 
@@ -66,7 +66,7 @@ x to his right, y forward, z up from his feet (the transform's position in `0x00
 quaternion turns the camera's own axes (+y the view, +z up, +x right, [Axes](camera/index.md#the-base-camera-object))
 into that frame, so in the world the shot's orientation is `q_h ⊗ q_e` and its position `p_h + q_h · p_e`, with `q_h`,
 `p_h` the human's rotation and position at the begin (`CamPower_AddShot`'s quaternion products,
-`0x0013a470`-`0x0013a530`). Confirmed (code), confirmed (runtime). On the disc (the survey below) shots stand 0.3 to 6.4
+`0x0013a470`-`0x0013a530`). Confirmed (code). On the disc (the survey below) shots stand 0.3 to 6.4
 m from the human in plan (median 2.8 m), from 0.2 m below his feet to 4.4 m above them (median 0.9 m), pitched from
 straight down to 36° up (median 1° down), and look within 54° of a point 1 m above his feet (median 12°): low, close and
 aimed at the body. Every cut on the disc holds −1.0 (bits `0xbf800000`), so **every power shot is at 50°**; no event
@@ -174,7 +174,9 @@ On the first cut, `CamPower_PlaceShot` (`0x0013a818`) tests each stored shot and
   **50°**, at once (`ICamera_SetFov`), with no ease (confirmed (code));
 - unplaced is cleared: later cuts do not test the shots again, even if the human has moved.
 
-Every cut is a hard cut: the camera jumps in one update, and no blend camera (type 5) is made. Confirmed (runtime).
+Every cut is a hard cut: the camera jumps in one update, and no blend camera (type 5) is made. Confirmed (code) at
+`CamPower_CutToShot` (`0x0013a548`), which sets the shot's position and orientation itself and makes the camera current
+with `Camera_MakeActive` and 0 s.
 
 #### Holding a shot {#power-hold}
 
@@ -188,8 +190,8 @@ Every cut is a hard cut: the camera jumps in one update, and no blend camera (ty
    along the view.
 3. The **shake** (`Cam_UpdateShake`, [Shake](camera/index.md#shake)) moves that look point; only when it did is the view
    re-aimed at it (`Mat_LookAtUp` with the shot's own up axis). The camera does not track the human: the view stays
-   fixed for the whole shot. Confirmed (runtime): position and orientation unchanged to the fourth decimal across a
-   shot.
+   fixed for the whole shot. Confirmed (code) at `CamPower_Update` (`0x00139ef8`), which puts the cut's position and
+   orientation back every update.
 
 #### The end and the hand-back {#power-end}
 
@@ -198,13 +200,13 @@ When the power camera is a player's current camera it makes the saved camera cur
 was not updated while the power camera showed, so it comes back exactly where it was before the move and goes on
 from there (the follow camera's activation, [Setting up](camera-follow.md#setting-up), step 4). The power camera is
 released as soon as it stops being current (`CamPower_Deactivate` → `Camera_Release`), and the next begin makes a new
-one with no shots. Confirmed (code); confirmed (runtime).
+one with no shots. Confirmed (code).
 
 So an **extended power move** keeps the power camera only if the next part starts before the current clip reaches
 its end event; the part's own cut (`0x3a`) then swaps to the alternate shot. If the end comes first, the view is
 back on the follow camera and the next part's cut is dropped (no power camera exists); a part with a begin of its
-own (the `~2` variants below) starts a new sequence. Some parts have no cut and keep the shot. Inferred from the
-code; the kept shot and the swap confirmed (runtime).
+own (the `~2` variants below) starts a new sequence. Some parts have no cut and keep the shot. Inferred from the code at
+`0x0013a548` and `0x0013a3b0`.
 
 #### Slow motion and shake {#power-slowmo}
 

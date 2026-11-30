@@ -128,11 +128,11 @@ code at the cited addresses:
   two players, a view is kept only while its player still counts (`0x00123500`: 0 while `0x00227e60` holds for the
   human, and for one state of `0x00223b70` unless unlock 6/15 is set), so the other player gets the whole screen;
   switch 13 keeps both views. With switch 3 off both views always show. Switches 4 and 12 apply the same test to
-  the follow and rail cameras' targets.
+  the follow and rail cameras' targets. Inferred from the code at the cited addresses.
 - **Shake** (`0x00121298`): the shake amount drives the pad's rumble byte (pad record `+0x41`) in every case; the
-  random view offset is added only while switch 6 is on. Inferred, as above.
+  random view offset is added only while switch 6 is on. Inferred from the code at that address.
 - **Right stick** (`0x00129050`): returns at once while `0x0050b1b0[player]` or switch 0 (`0x0050b1b8[player]`) is
-  0, so neither the stick nor the zoom buttons act.
+  0, so neither the stick nor the zoom buttons act. Inferred from the code at that address.
 - **Look-behind** (switch 11, `0x0050b23c`, confirmed (code) at `0x0012b4b4`): passed to `0x00129050` as its eighth
   argument (forced to 0 unless the player runs or sprints, and while he is tagging:
   [The right stick](../camera-stick.md#right-stick)). With it 0 the reverse-camera button
@@ -179,8 +179,10 @@ The [switches](../../references/cameras.md#switch) sit beside them (`0x0050b1b0`
 
 ### The base camera object {#the-base-camera-object}
 
-Every camera class starts with `Cam_ICamera` (constructor `0x00120868`). Confirmed (code) at the constructor and the
-cited functions; the lens fields are also on [The streamed world](../world.md#player-camera).
+Confirmed (code) at the constructor and the functions cited, unless a line says otherwise.
+
+Every camera class starts with `Cam_ICamera` (constructor `0x00120868`); the lens fields are also on [The streamed
+world](../world.md#player-camera).
 
 | Offset | Meaning | Constructor |
 | --- | --- | --- |
@@ -271,8 +273,9 @@ engine at the cited addresses:
    0.5 s (`ScreenQueueEffect(0, 0.5)`).
 
 So the intro hands back to the follow camera with a **cut hidden by a 0.5 s fade-in**, the follow camera having been
-reset and run for 0.17 s. Confirmed (runtime): after the intro the stack index `0x0050b180` is −1, its slot 0 still
-holds the popped follow camera, and the follow camera is the current and previous camera of player 1.
+reset and run for 0.17 s. After the intro the stack index `0x0050b180` is −1 and its slot 0 still holds the popped
+follow camera: `CameraStack_Pop` (`0x00120488`) lowers the index and leaves the slot as it was. Confirmed (code); an old
+PCSX2 read saw the same ([How this was checked](#checked)).
 
 ### Blends between cameras {#blends}
 
@@ -374,7 +377,7 @@ offset), added to the follow camera's aim point, so **the view turns slightly; t
 view-1 shake) and switch 6 on. Confirmed (code).
 
 **No pad rumble**: `Cam_UpdateShake` (`0x00121298`) finds the pad of slot *k* from the player list only for *k* ≥ 1
-(slot 0 keeps pad −1), so slot 0 never writes the rumble bytes. Confirmed (code); confirmed (runtime) below.
+(slot 0 keeps pad −1), so slot 0 never writes the rumble bytes. Confirmed (code).
 
 **Runtime** (confirmed (runtime), PCSX2 2.9.94, a copy of quick-save slot 6 in `level99`, player standing, the
 player camera `*(0x005d9150)` read every 33 ms). `level99`'s subway (six `dyn_s_train_med_full` cars and
@@ -459,3 +462,5 @@ it:
 - The clubhouse walk ([At runtime in the clubhouse](../camera-levels.md#level95-runtime)) and the locked cameras' angles
   on 2026-10-07; the power camera ([At runtime](../camera-power.md#power-runtime)) on 2026-10-11; the passing train's
   shake on 2026-10-10.
+- The scene hand-back after `level99`'s intro: the stack index `0x0050b180` read −1, its slot 0 still held the popped
+  follow camera, and the follow camera was player 1's current and previous camera.

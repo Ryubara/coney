@@ -1840,7 +1840,6 @@ name = "CamPower_Deactivate"
 page = "camera-power.md#fn-power"
 role = "Power camera vtable `+0x154`, run when another camera becomes current: `Camera_Release(self, 1)` (`0x0011e440`), so the object is freed and `0x005d9188[0]` cleared; the next begin makes a new one."
 level = "confirmed-code"
-note = "confirmed (code), confirmed (runtime)"
 
 [[function]]
 address = 0x00139e40
@@ -1876,7 +1875,6 @@ name = "CamPower_End"
 page = "camera-power.md#fn-power"
 role = "Event `0x3d` and the update's end: when it is player 0's or player 1's current camera, makes the saved camera current with no blend (`Camera_MakeActive(0 s, saved)`); clears `+0x32f`; count −1."
 level = "confirmed-code"
-note = "confirmed (code), confirmed (runtime)"
 
 [[function]]
 address = 0x0013a448
@@ -1884,7 +1882,6 @@ name = "CamPower_AddShot"
 page = "camera-power.md#fn-power"
 role = "Event `0x3b`: while begun and unplaced, stores shot `slot` (0-7) in world space from the human's transform at the begin: position `+0x1e0 + 16·slot`, orientation `+0x280 + 16·slot`; count + 1."
 level = "confirmed-code"
-note = "confirmed (code), confirmed (runtime)"
 
 [[function]]
 address = 0x0013a548
@@ -1892,7 +1889,6 @@ name = "CamPower_CutToShot"
 page = "camera-power.md#fn-power"
 role = "Event `0x3a` (fov = the event's float, 50° when not above 0): the first cut chooses the shots (`0x0013a818`) and makes the camera current with no blend; every cut jumps to the current shot and swaps current and alternate. [The cut](camera-power.md#power-cut)."
 level = "confirmed-code"
-note = "confirmed (code), confirmed (runtime)"
 
 [[function]]
 address = 0x0013a818
@@ -1900,7 +1896,6 @@ name = "CamPower_PlaceShot"
 page = "camera-power.md#fn-power"
 role = "Tests every stored shot with two swept spheres (from beyond the human's head back to the shot, and from his feet to the shot); keeps the clear ones (mask `+0x32c`) and picks the current and alternate shots from a counter that turns every power move (`0x0050b2a0`). [Choosing the shots](camera-power.md#power-choice)."
 level = "confirmed-code"
-note = "confirmed (code), confirmed (runtime)"
 
 [[function]]
 address = 0x0013b118

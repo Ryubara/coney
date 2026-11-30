@@ -125,9 +125,10 @@ The far clip is 115 for this camera ([The streamed world](world.md#player-camera
 
 ### `level99`'s values {#level99-values}
 
-`CameraCreateFollow` passes the `global.lua` constants ([Scripts](scripting.md#cameras-from-lua)): minimum 3, maximum
-6.6, default 4.8, pitch 13°, field of view 65, near plane 0.1, offset (0, 0, 1.4), slow motion 0.2. Confirmed
-(runtime) in the object above.
+`CameraCreateFollow` (`global.lua:f15`) passes the `global.lua` constants its main chunk sets
+([Scripts](scripting.md#cameras-from-lua)): minimum 3, maximum 6.6, default 4.8, pitch 13°, field of view 65, near plane
+0.1, offset (0, 0, 1.4), slow motion 0.2. Confirmed (code) at `global.lua:f15`; an old PCSX2 read found them in the
+object above ([How this was checked](#checked-follow)).
 
 ## Behaviour
 
@@ -144,8 +145,7 @@ The far clip is 115 for this camera ([The streamed world](world.md#player-camera
    (`+0x39c` = the difference per second). Then the offset (`+0x210`), the near plane (slot `+0x1a4`) and the
    slow-motion factor `0x005148a0`. **Last, with one player camera, the band is moved to the minimum** (3.0-3.5 m) and
    the zoom step to the default, exactly as `CamSetFollowZoom(0)` ([Script calls](camera-levels.md#script-calls)); with
-   two, as `CamSetFollowZoom(1)`. Confirmed (code); confirmed (runtime): every checkpoint 1 state read band 3.0 / 3.5,
-   zoom step 4.8, upper pitch limit 30°.
+   two, as `CamSetFollowZoom(1)`. Confirmed (code).
 3. `CameraMakeActive(camera, seconds, ...)` (`0x0011b770` → `0x0011ee08`): with 0 seconds the camera becomes current
    at once; otherwise the blend camera (type 5, `0x0011fac8`) runs between the old and the new one
    ([Blends](camera/index.md#blends)). `CameraReset` (`0x00365a10`) then calls the camera's slot `+0x13c`. Confirmed
@@ -299,7 +299,7 @@ single-player case.
 
 The view does not face the look-at point: it faces an **aim point** `+0x240` that leads the player a little along his
 facing and rises and falls with his body, eased twice. The collision step moves it each update (`0x00130990`, at
-`0x00133320`-`0x00134290`); confirmed (code) there and confirmed (runtime) through the `fence_climb` scenario (below).
+`0x00133320`-`0x00134290`); confirmed (code) there.
 With one target that is a player (with any other target, only a 1.0 m sphere push of the old aim point, when switch
 `0x0050b1c0` is 0):
 
@@ -311,8 +311,8 @@ With one target that is a player (with any other target, only a 1.0 m sphere pus
    rear, [Combat](combat/index.md#state-flags)). A world ray (`WorldManager_RayCast` `0x0040db88`, at `0x00133604`)
    from the look-at point along `f`, `L − 0.5 × L × |f · v|` long, gives the lead point `P` = look-at + `f` × (the free
    length − 0.01). So running away from the camera the aim point is about 0.36 m ahead of the look-at point (0.375 −
-   0.01 at the default band; runtime 0.363 standing, 0.365 running). Confirmed (code); the runtime distances
-   confirmed (runtime).
+   0.01 at the default band). Confirmed (code); old PCSX2 reads of the distance are in [How this was
+   checked](#checked-follow).
 2. **Height.** With `d` = the human's body point height `+0x4e8` − 1.0 (the [body point](#body-point) `+0x4e0` is the
    hips' position in the body's frame, runtime 1.035 m standing, 0.93-1.0 running, 2.37 at the top of a fence vault,
    0.62 landing). **While the target runs or sprints** (below) this step is replaced. Otherwise: nothing (`P` stays at
@@ -378,16 +378,16 @@ this update, `P` the pushed lead point):
   last (`+0x45a`, this update's result kept at the end of the step). With any other target the push in question is
   the 1.0 m push of the old aim point. It **counts down by `dt` only while `s` > 0** (the target faster than his
   walk), so it waits while he stands.
-- **The overshoot test** (the ×2.5), confirmed (code) at `0x00133dcc`-`0x00133ec8` and confirmed (runtime) by the
-  `fall_high` trace ([Long falls](#long-fall)): the speed it compares is the **3D** speed (`sp+0x35c`, `vmul.xyz` at
-  `0x00130f90`; the `s` above uses the horizontal one, `sp+0x358`, `vmul.xy` at `0x00130f68`). With `new` = `old` +
-  (`P` − `old`) × the lag being built, it compares squared 3D distances: (|`P` − look-at|² > 10⁻⁵ or the slope latch
-  `+0x460`) and |`P` − look-at|² < |`P` − `new`|², so the lag is × 2.5 whenever this update's aim point would still be
-  farther from `P` than the look-at point is (about 0.36 m, the lead); only when that fails is the per-player record's
-  `+0x1b` read (0: × 2.5). (This page used to read the first distance as |`P` − `old`|, which made the test never hold;
-  the subtrahend at `0x00133df4` is the pointer at `sp+0x3b4`, the look-at point `+0x180`.) The ×1.25 needs the target
-  at or below walk + 18% of (run − walk), the latch bytes `+0x45b` or `+0x45d` set (`+0x458` & `0xff00ff000000`) and
-  the slope latch `+0x460`.
+- **The overshoot test** (the ×2.5), confirmed (code) at `0x00133dcc`-`0x00133ec8` (the `fall_high` trace shows it,
+  [Long falls](#long-fall)): the speed it compares is the **3D** speed (`sp+0x35c`, `vmul.xyz` at `0x00130f90`; the `s`
+  above uses the horizontal one, `sp+0x358`, `vmul.xy` at `0x00130f68`). With `new` = `old` + (`P` − `old`) × the lag
+  being built, it compares squared 3D distances: (|`P` − look-at|² > 10⁻⁵ or the slope latch `+0x460`) and |`P` −
+  look-at|² < |`P` − `new`|², so the lag is × 2.5 whenever this update's aim point would still be farther from `P` than
+  the look-at point is (about 0.36 m, the lead); only when that fails is the per-player record's `+0x1b` read (0: ×
+  2.5). (This page used to read the first distance as |`P` − `old`|, which made the test never hold; the subtrahend at
+  `0x00133df4` is the pointer at `sp+0x3b4`, the look-at point `+0x180`.) The ×1.25 needs the target at or below walk +
+  18% of (run − walk), the latch bytes `+0x45b` or `+0x45d` set (`+0x458` & `0xff00ff000000`) and the slope latch
+  `+0x460`.
 - **The blocked-wall share** replaces the lag in step 5 when the main ray's hit holds the camera (`+0x45b`), the
   camera does not aim, and the hit face is steep: |normal `z`| < **0.6** (`0x005d91cc`, steeper than 53.13°). Its
   "feet's distance in front" is the target's transform position (his feet) against the **hit face's plane**:
@@ -469,13 +469,6 @@ centre); from about 70 m the view also tilts up, to 55° at 120 m. What it never
 view stays within 15° of level and shows the horizon and the buildings (a PCSX2 frame at 56 updates, 14 m above the
 street, checked by eye). After the landing the lag eases back to 0.061 by about 140 updates.
 
-How it was done (a recipe for `coney-tools pcsx2`): the scenario's `setup` adds `rise` to the player's transform
-height (`tf(player) + 0x8`, `f32`) at frame 5, once; for a single frame, launch the scenario's patched state copy
-with `pcsx2 launch`, pause through the debug server, write the scripted pad's rest bytes (`0x005de3aa`-`0x005de3af`:
-`ff ff 80 80 80 80`), find the player's transform as the entry of the table at `0x00714b00` (0x20 each) whose
-position is the trace's first row (entry 2 in slot 1), add the height at `+0x8`, and `pcsx2_frame_advance` two
-frames per update before `pcsx2_screenshot`. Confirmed (runtime).
-
 ### Climbs {#climbs}
 
 The follow camera has no climbing mode: the climb start (`Climb_TryStart` `0x002826f0`,
@@ -534,9 +527,9 @@ The yaw rotation is done by `0x0012d688(angle)`, about the look-at point. Four r
   normalised, is the view as placed at the end of the previous update, toward the [aim point](#aim-point) `+0x240`, not
   the look-at point. The facing's y axis is used flattened but not normalised. The angle is `π/2 − atan(c / √(1 − c²))`
   of the cosine `c`, with an atan (`0x003356a0`, a range-reduced rational form) good to about 10⁻⁵° (inferred: one of
-  its constants sits in memory Ghidra cannot read). Confirmed (code); confirmed (runtime) in [In the street](#street).
-  Each update turns by `min(a, rate × dt)` (`dt` = `+0x1a0`) toward the facing. The cosine of each threshold is computed
-  with `0x004b8a70` (cosine, inferred from the thresholds' use).
+  its constants sits in memory Ghidra cannot read). Confirmed (code); the street's reads are in [In the
+  street](#street). Each update turns by `min(a, rate × dt)` (`dt` = `+0x1a0`) toward the facing. The cosine of each
+  threshold is computed with `0x004b8a70` (cosine, inferred from the thresholds' use).
 - **When either rule runs** (`0x0012ae58`, the call at `0x0012bd80`): one target (`+0x444` = 1), the target passes
   `0x00123500` (not in states `0x180050000` of record word `+0x00`), no camera flags in `+0x460 & 0xffff0000`, nothing
   watched (`+0x320` = −1), no yaw from earlier steps this update, and no camera input in the last 0.334 s (`+0x368` =
@@ -567,13 +560,12 @@ The yaw rotation is done by `0x0012d688(angle)`, about the look-at point. Four r
   `+0x380` moves 10% of the way to the allowed distance at the end of every step (`0x00134a18`). Nothing else reads it:
   the constructor zeroes it and the activation sets it to the band's near edge, so it can be left out. Confirmed (code);
   the meaning of the locals is inferred. While the player runs, the leash keeps the wanted position at the band's far
-  edge beyond what the walls allow, so the latches hold until he stops (runtime). So **one blocked update keeps
-  auto-follow off until the player stops** ([Runtime checks](#runtime-checks)). Confirmed (runtime), slot 1, stick 100 %
-  sideways: the rule turned 110-129°/s every update at gait 4; with `+0x45b` written to 1 before each of 21 updates it
-  turned 0 on each of them, and 129°/s again on the next. The gaits explain what [In the street](#street) saw: no turn
-  in the walk and run start clips (gait 0-1 while the walk start moves at 0.76 m/s, 3 in the run start's middle) or the
-  landing clip (4.23 m/s, gait 3), and a turn during the run start's first five updates and the run stop's slower
-  updates (gait 2).
+  edge beyond what the walls allow, so the latches hold until he stops (inferred from the leash, step 10). So **one
+  blocked update keeps auto-follow off until the player stops** ([Runtime checks](#runtime-checks); an old PCSX2 test
+  that wrote `+0x45b` is in [How this was checked](#checked-follow)). The gaits explain what [In the street](#street)
+  saw: no turn in the walk and run start clips (gait 0-1 while the walk start moves at 0.76 m/s, 3 in the run start's
+  middle) or the landing clip (4.23 m/s, gait 3), and a turn during the run start's first five updates and the run
+  stop's slower updates (gait 2).
 - **Keep the target in view** (`0x0012e170(factor, range)`, called with 0.25 and `+0x3fc` for the human
   `CamSetSecondary` gives, `+0x320`, and with 0.4 in one fight case): when the target's direction from the camera is
   more than `fov × factor` from the view's, the camera yaws 35% of the excess per update, at most 270°/s
@@ -600,8 +592,8 @@ The yaw rotation is done by `0x0012d688(angle)`, about the look-at point. Four r
 ### Sprint zoom {#sprint-zoom}
 
 While the player sprints, the camera pulls in to the minimum distance and lowers its target pitch to 7°, and both go
-back 250 ms after the sprint ends. Confirmed (code) at the cited addresses and confirmed (runtime) in the street save
-(slot 1, stick 100 % and L2, every field below read every update; PCSX2 2.9.94):
+back 250 ms after the sprint ends. Confirmed (code) at the cited addresses; what old PCSX2 reads of the street save
+showed follows the steps.
 
 1. **Detecting the sprint** (in the update, `0x0012b310`-`0x0012b3f4`): the target's stored gait `+0x1a8` is 5
    with no blocking record flags (`0x00223a98`) → "sprinting" this update (a local, `sp + 0x1e8`). On the first such
@@ -632,8 +624,7 @@ back 250 ms after the sprint ends. Confirmed (code) at the cited addresses and c
    = −1. The zoom step follows the band's near edge as `CamSetFollowZoom` sets it ([Script
    calls](camera-levels.md#script-calls)): at or below `min + 0.4 × (default − min)` (3.72 m) the step is the default
    (30° with one player camera), at or below `default + 0.6 × (max − default)` (5.88 m) the maximum (40°), else the
-   minimum (50°) (`0x001254f0`). Confirmed (runtime): 40° until the near edge passed 3.72 m, then 30° (sprint and
-   [combat camera](#combat-camera)).
+   minimum (50°) (`0x001254f0`). Confirmed (code).
 
 So the band moves 4.8 → 4.569 (`1.8² / 0.4667 / 30` = 0.231), 4.379, 4.221, … 3.216, then 3.0 when the timer's last
 float (about 1.5 × 10⁻⁸) makes the step reach the goal: 14 updates, the measured curve to 0.001 m; the target pitch
@@ -902,7 +893,7 @@ pitch. Confirmed (runtime).
 ### Combat camera {#combat-camera}
 
 While the player fights with a lock-on, the follow camera pulls in and frames the enemy. Confirmed (code) in the
-update at `0x0012bb00`-`0x0012bbe8`; confirmed (runtime) as noted.
+update at `0x0012bb00`-`0x0012bbe8`.
 
 - **When**: one target, the target is player 1, the player is pad-controlled (per-player `+0x1b`), and
   `0x00233c50` holds: the mode `0x00510228` is not 0 (1 by default; `CfgAutoCloseMode` sets it, no script calls it),
@@ -1074,6 +1065,26 @@ former difference: [Coney's long falls](../engine/camera.md#long-fall-coney).
 
 ### The landing update after a long fall {#q-long-fall-landing}
 
-in the last one or two updates in the air Coney's view tips up to
+In the last one or two updates in the air Coney's view tips up to
 43-68°, while the original's stays where it was ([Long falls](../engine/camera.md#long-fall-coney)). Inferred from the
 traces; what the original's follow camera does on the landing update is unread.
+
+## How this was checked {#checked-follow}
+
+The old PCSX2 reads of this page predate the run records. The claims they once backed are graded above on the code;
+what each read showed is kept here with its method.
+
+- **`level99`'s values**: PCSX2 2.9.94, `level99` checkpoint 1, the follow camera object read over PINE: the
+  `CfgFollowCamera` values of the field table, and band 3.0 / 3.5, zoom step 4.8 and upper pitch limit 30° in every
+  checkpoint 1 state.
+- **The aim point's lead**: the same reads gave 0.363 m standing and 0.365 m running between the look-at point and the
+  aim point.
+- **The blocked-view latch**: slot 1, stick 100 % sideways: the rule turned 110-129°/s every update at gait 4; with
+  `+0x45b` written to 1 before each of 21 updates it turned 0 on each of them, and 129°/s again on the next.
+
+**Several heights**, how it was done (a recipe for `coney-tools pcsx2`): the scenario's `setup` adds `rise` to the
+player's transform height (`tf(player) + 0x8`, `f32`) at frame 5, once; for a single frame, launch the scenario's
+patched state copy with `pcsx2 launch`, pause through the debug server, write the scripted pad's rest bytes
+(`0x005de3aa`-`0x005de3af`: `ff ff 80 80 80 80`), find the player's transform as the entry of the table at `0x00714b00`
+(0x20 each) whose position is the trace's first row (entry 2 in slot 1), add the height at `+0x8`, and
+`pcsx2_frame_advance` two frames per update before `pcsx2_screenshot`.
