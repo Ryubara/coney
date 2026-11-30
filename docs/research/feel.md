@@ -72,7 +72,7 @@ value or rule to change. The mechanics themselves are on [Characters](characters
 | Camera distance walking / running | 5.49 m / 5.65 m | 3.68 m / 3.85 m | (band) | (above) |
 | Camera pitch walking / running | 12.6° / 11.1° | 12.3° / 10.3° | follows from the band | |
 | **Auto-follow** (camera swings toward the facing) | **runs** whenever the player walks, runs, sprints or is in the air: the auto-centre rule, within about 5°/s for angles of 30-90° | none | missing | add the auto-centre rule (`0x00129f88`), [Camera](camera-follow.md#heading) |
-| Stick held 90° to the side | the player **runs in a circle**: camera and facing turn together at about **196°/s** running and **143°/s** walking (35-80 % stick); the auto-centre rule gives 122 and 127°/s of it, the leash's drag the rest | a wide arc, turned only by the leash (about 35°/s) | (auto-follow) | (above) |
+| Stick held 90° to the side | the player **runs in a circle**: camera and facing turn together at about **191°/s** running and **143°/s** walking (35-80 % stick); the auto-centre rule gives 122 and 127°/s of it, the leash's drag the rest | a wide arc, turned only by the leash (about 35°/s) | (auto-follow) | (above) |
 | **Sprint camera** | from the first update at the sprint gait the band moves 4.8-5.3 → **3.0-3.5** and the target pitch 13° → **7°**, both over **14 updates**; back over 14 updates once the run stop slows the body | none | missing | add the sprint zoom (values below) |
 | Camera in a sprint | 4.70 m, pitch 5.2° | 3.85 m, 9.7° | (sprint camera) | |
 | Right-stick yaw at 30 / 60 / 100 % | 74.8 / 106.7 / 150.0 °/s | the same | none | |
@@ -164,7 +164,7 @@ The fixes below are in Coney ([Characters](characters/index.md#coneys-implementa
 | Sprint camera | the timer rule: band 4.569 … 3.216, 3.0 and pitch to 7° over 14 updates; back 250 ms after the sprint | the same rule and fields; 4.70 m, 5.2° in a sprint |
 | Upper pitch limit | 40°, 30° in a sprint | the same |
 | Auto-follow | the auto-centre rule at gaits 2, 4 and 5, latched off by a blocked view until the player stops | the same; the latch clears on the second update standing |
-| Stick held 90° to the side | about 196°/s running, 143°/s walking | about 197°/s and 144°/s (Rembrandt in the sandbox) |
+| Stick held 90° to the side | about 191°/s running, 143°/s walking | about 197°/s and 144°/s (Rembrandt in the sandbox) |
 | Fence climb camera | 4.9-5.3 m throughout | every ray passes through materials 30, 122 and 107 |
 | Look-at point after a climb's rise | 20 % per update, then 2 updates | the distance limit: 20 % beyond 0.8 m, then `1 − 2 (d − 0.4)`, then all |
 | Disabled panel 0.19 m behind the player | ignored by the camera's ray | the ray's rule is in place, but Coney does not know which triangles the game disables, so the panel is enabled and still pulls the camera in |
@@ -191,7 +191,7 @@ The fixes in order of how much they change the feel:
    standing, the start clips and the landing clip without testing the clip; not from an update on which the camera's
    main ray was blocked until the player stops (the `+0x45d` latch, [Camera](camera-follow.md#runtime-checks)); held off
    0.334 s after right-stick input. Holding the stick sideways must make the player circle at about
-   196°/s running and 143°/s walking, which Coney's rule plus the leash's drag already gives.
+   190°/s running and 143°/s walking, which Coney's rule plus the leash's drag already gives.
 3. **Camera distance**: leash band = default distance and default + 0.5 (4.8-5.3 m with `CfgFollowCamera`'s 4.8),
    hard band as now; the sprint zoom (3.0-3.5 m and 7° over 14 updates, back over 14, by the timer rule of
    [Camera](camera-follow.md#sprint-zoom), starting at gait 5 and going back 250 ms after it); upper pitch limit 40°.
@@ -233,8 +233,8 @@ The fixes in order of how much they change the feel:
   the camera's rays exclude 30, 122 and 107 ([Camera](camera-follow.md#collision)).
 - **The landing update** (answered at runtime): the feet go on below the floor until an update starts 0.17 m or more
   under it, so the 0.19 m dip is real ([Characters](characters-ground.md#falling)); why 0.17 m in the code is open.
-- **The circling rate** (answered): about 196°/s running and 143°/s walking in the original, the rule's turn plus the
-  leash's drag ([Camera](camera-follow.md#street)); Coney's 197°/s matches. The 122°/s compared before was the rule's
+- **The circling rate** (answered): about 191°/s running and 143°/s walking in the original, the rule's turn plus the
+  leash's drag ([Camera](camera-follow.md#street)); Coney's 190°/s matches. The 122°/s compared before was the rule's
   share.
 - **The slow first updates** (answered): the original's start clips and run stop move the body at the clip's root
   speed from their first moving update, with no ramp ([Characters](characters-locomotion.md#locomotion)). Coney's were
