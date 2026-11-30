@@ -705,9 +705,13 @@ from `Human_Destroy` with second argument 0; his record's foe (`+0xcc`) and last
 (`0xffffffff`), so no statistic was credited and the tear-down got 0; and his brain's action queue (`+0x2e`) was
 empty (0) at the `Human_Destroy` breakpoint and at the tear-down (confirmed (runtime), run
 r-20261130-fall-credit-defeat). The run does not show why the queue was already empty at the destroy, which is before
-`Human_Destroy` calls `Human_KnockOut` (0x00230328). In any case the knock-out's `Brain_OnKnockedOut` (0x0028c3b0) runs
-`Brain_ClearActions` before the tear-down, so a fall reaches the tear-down's aborts only with an action that refused
-that clear (confirmed (code)).
+`Human_Destroy` calls `Human_KnockOut` (0x00230328). What that knock-out, `Human_KnockOut(h, 0)`, does to the queue
+before the tear-down depends on his state (confirmed (code), `0x00230328`; `Human_Destroy` calls it only for a human
+not dead, `0x100000000`): a human already knocked out (`0x40000`) is left as he is, as it returns at once; a wounded
+one (`0x10000`) is given `0x40000` but not `Brain_OnKnockedOut` (0x0028c3b0), which it skips when any bit of
+`0x100050000` is set; any other human gets `Brain_OnKnockedOut`, whose `Brain_ClearActions` (`0x0028db20`) stops at
+the first started action that refuses to abort. So the tear-down's aborts meet every action still queued on a human
+knocked out or wounded before he fell, and on any other human the action that refused the clear and those behind it.
 
 The level scripts' gang message-2 handlers are their "died" callbacks (`CP.GateCopDied`, `df.DealerDied`,
 `GS.RunnerDied`), and the scripts clear them before they delete a gang's humans (`df.CleanseFactory` sets the handler
