@@ -464,25 +464,17 @@ TEST_CASE("the disc's level80 checkpoint 4: after the attack order the Destroyer
     // listing, 4-10 targeting, 1-7 holders turned, 4-6 crew on holders; with Coney's earlier sweep 11-12, 6-9, 5-8,
     // 5-6. Each sweep had one seed with Cochise or Swan knocked down at the order.
     std::vector<AfterOrder> runs;
-    std::size_t standingAtOrder = 0;
     for (std::uint32_t seed = 0; seed < 8; ++seed) {
         INFO("--ai-seed " << seed);
         const AfterOrder run = brawlAfterOrder(*wad, seed);
         // Cochise and Swan follow and attack within 2 updates of joining the crew (the original: update 0 or 1), and
-        // are never knocked out.
-        // @coney-only stand-in: the follow check runs only when both stand at the order, as Coney's canAct
-        // (src/ai/crew.cpp) skips a knocked-down member and the original's Human_IsDownOrDead 0x00227e60 does not
-        // (ai-gangs.md); #1768 ports canAct and removes this guard.
-        if (!run.pairGrounded) {
-            ++standingAtOrder;
-            CHECK(run.followAt != 0);
-            CHECK(run.followAt <= 3);
-        }
+        // are never knocked out. One knocked down at the order gets the goal all the same: the attack tactic skips
+        // only a member Human_IsDownOrDead 0x00227e60 holds (ai::canAct(), ai-gangs.md#warrior-follow).
+        CHECK(run.followAt != 0);
+        CHECK(run.followAt <= 3);
         CHECK_FALSE(run.pairKnockedOut);
         runs.push_back(run);
     }
-    // The stand-in may skip the follow check on at most two seeds.
-    CHECK(standingAtOrder >= 6);
     // The median of the eight lies in the original's range for each count (its five PCSX2 runs,
     // scripting.md#level80-fight-timeline: 10-12 Destroyers listing one of the seven at U+300, 5-9 targeting one, 4-6
     // holders turned to a Warrior, 3-6 crew Warriors on a holder).

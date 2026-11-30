@@ -422,6 +422,29 @@ TEST_CASE("A group move gives the leader the flag and the others the leader", "[
     CHECK(level.notes[0] == std::vector<double>{static_cast<double>(gang), 8.0});
 }
 
+TEST_CASE("A group move leaves a cuffed member out", "[ai][story]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code): MoveToFlagTactic_GiveGoals (0x003174e8) skips a member
+    // Human_IsCuffed (0x00223b70) holds, as TravelPath (0x0031cce0), WalkinTall (0x0031ed40) and Wander (0x0031f410)
+    // do.
+    Level level;
+    Brain& lead = level.add({44.0F, 40.0F, 0.0F});
+    Brain& follower = level.add({46.0F, 40.0F, 0.0F});
+    Brain& cuffed = level.add({44.0F, 42.0F, 0.0F});
+    const int gang = level.scripted->gangCreate(19, "Riffs");
+    level.scripted->gangAddMember(gang, 2.0);
+    level.scripted->gangAddMember(gang, 3.0);
+    level.scripted->gangAddMember(gang, 4.0);
+    cuffed.human().script().arrested = true;
+    level.flags.add(100.0, "spot", {60.0F, 40.0F, 0.0F}, 0.0F);
+    level.call("GangSetLeader", {Value(static_cast<double>(gang)), Value(2.0)});
+    level.call("TacticMoveToFlag",
+               {Value(static_cast<double>(gang)), Value(100.0), Value(3.0), Value(), Value("Note")});
+    level.scene.brains.gangs().update(0);
+    REQUIRE(lead.findGoal(GoalType::MoveToFlag) != nullptr);
+    CHECK(follower.findGoal(GoalType::TrackHuman) != nullptr);
+    CHECK(cuffed.findGoal(GoalType::TrackHuman) == nullptr);
+}
+
 TEST_CASE("A defending gang reports the human it defends gone", "[ai][story]") {
     Level level;
     Brain& guard = level.add({44.0F, 40.0F, 0.0F});

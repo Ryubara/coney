@@ -48,10 +48,6 @@ double handleOf(const Brain* brain) { return brain != nullptr ? brain->handle() 
 // @coney-only a named test of the dead state the original reads through 0x00227eb0, with Coney's health-out stand-in
 bool dead(const Brain& brain) { return brain.human().dead() || brain.human().fighter().health().depleted(); }
 
-// Whether `brain`'s human is cuffed (Human_IsCuffed, 0x00223b70): the script's arrested state.
-// @coney-only stand-in for the cuffed flag, which Coney reads from the script's arrested state
-bool cuffed(const Brain& brain) { return brain.human().script().arrested; }
-
 // The class roles Gang_PickLeader takes before any other member: 12 and 13, the police (CharClass +0x11b).
 constexpr int kFirstLeaderRole = 12;
 constexpr int kLastLeaderRole = 13;
@@ -97,6 +93,16 @@ bool downOrDead(const Brain& brain) {
 bool humanIsDownOrDead(const Brain& brain) {
     // The mask 0x180050000 as Coney models it (Human::downOrDead()): knocked down alive and arrested members stand.
     return brain.human().downOrDead();
+}
+
+// @coney-only stand-in for the cuffed flag, which Coney reads from the script's arrested state
+bool cuffed(const Brain& brain) { return brain.human().script().arrested; }
+
+bool canAct(const Brain& brain) {
+    // The player byte the GiveGoals read beside it: a pad-driven human is never given a tactic's goal. Coney stand-in
+    // for the state word: every Coney human has its record, and the states 0x180050000 are read as
+    // Human::downOrDead() reads them (health, the held-back death, the script's flags).
+    return brain.type() != BrainType::Player && !humanIsDownOrDead(brain);
 }
 
 int Gang::countLiving(bool standingOnly) const {

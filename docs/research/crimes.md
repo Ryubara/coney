@@ -12,7 +12,7 @@ uncuff a partner, mug, tag a wall, take an item), the timed **mini-games** behin
 it costs, and how the game turns these into **crimes**, **wanted** time and police. The pieces already documented are
 linked rather than repeated: the mugging's stick game and the stereo's stick rotation are on
 [Combat: mugging](combat-throws.md#mugging) and [Combat: the stereo theft](combat-targets.md#stereo-theft); the crime
-report and the police response on [AI: crimes](ai-gangs.md#crimes) with the types in [Crime
+report and the police response on [The crime report](#crime-report) with the types in [Crime
 types](../references/crime-types.md); breakable glass and doors on [World objects](objects.md); store flags on [World
 flags](flags.md#groups); the inventory and the scores on [Inventory, unlockables and statistics](player-state.md) and [Statistics](../references/statistics.md).
 
@@ -619,7 +619,7 @@ the lesson's mugging of `PoizoCiv` is a plain mugging.
 
 The scores (crime events 4-5 to 4-7) are on [Statistics](../references/statistics.md). The mugging itself reports
 no crime; type 8 (`Mugging`) comes from scripts or from the witnesses' goals, which report a type from their own
-records ([AI: crimes](ai-gangs.md#crimes)).
+records ([The crime report](#crime-report)).
 
 ### Tagging {#tagging}
 
@@ -995,9 +995,48 @@ crew member does not have (`+0x380` = −1, which `Inventory_AddItem` ignores), 
 panel** (the player's, without notify), with item 10's pick-up sound played in 2D. So a crew member's theft pays the
 player and adds no loot item.
 
+### The crime report {#crime-report}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
+A **crime report**, `GameState_ReportCrime` (`0x0041b8b0`, given the state, a position, the type, the offender, the
+victim, a severity, a mode and a count) on the game state `0x0051489c`, is how scripts and the game raise the
+[crime types](../references/crime-types.md). The game state's crime fields: `+0x270` the crime scene, `+0x288`
+reporting on (`ReportCrime`), `+0x290` the player's last crime type, `+0x294 + type` the responders per type
+(`CfgCrimeResponders`), `+0x2dc` the Lua callback (`CfgSetCrimeCallback`), `+0x32b + type` enabled
+(`CfgEnableCrimeType`; read only for type 12, by the police brain at `0x00300910` and `0x00301770`). The wanted timer
+a report starts, the crime level and the unused severity are under [Wanted and the crime level](#wanted); what a type
+adds is under [The report by type](#report-types).
+
+1. Nothing while reporting is off. An offender in a gang of kind 1 (police) or `0x17` is ignored.
+2. With an offender: every police gang turns hostile to his gang, and his gang to them except for types 7 and 12
+   (`0x0016c3a8`); the callback runs with his gang and the type (`0x0041ae60`).
+3. The `CrimeScene` flag moves to the position when it changed.
+4. **Responders**, when `mode` is 1: `0x0016df68` (given the type, a kind and a count) queues the crime on the nearest
+   spawner of any gang in state 4 or 6 whose queue is not full ([Spawners](ai-gangs.md#spawners)); kind 1 for types
+   0, 2, 3, 5, 8, 11 and 13, kind 3 for 9; count the type's responders, or `count` itself for type 4. Types 6, 7, 10,
+   12 and 14 send none. For types 0, 2, 3 and 8 the offender's gang also notes the time (gang `+0x5f4`, the assault
+   time of [The report by type](#report-types)). Type 1 (kind 1) queues only in step 5.
+5. Type 1 acts only when the nearest store front (activity `0xe`) lies within 10 m (squared distance under 100).
+   When that store is not yet robbed, it queues its responders with a delay of `CfgBreakAndEnterDelay` and no
+   offender (`mode` 1 only), sends message `0x12` to the `strobe` nearest the store's flag when that one is within
+   6 m (squared distance under 36), and switches the store's buyers off; robbed or not, the store is then marked
+   robbed. Details: [which break-ins call the police](#break-in-police). Types 0, 2 and 8 score a statistic for a
+   player offender against a victim of brain kind 1, 4 or 5, once per victim (`Stats_AddCrime`, `0x004ed948`, on
+   `0x006fe490`).
+6. When the offender is in player 1's gang, `+0x290` takes the type unless it holds 7 or 12, and the HUD is told
+   (`0x001b2520`).
+
+Who reports: `Crime_IsHappening` (`0x0041b6e0`, the binding `CrimeIsHappening`, mode 1), `SpawnCustomCrime`
+(`0x0041b7a0`, type 4), an alarmed glass pane ([World objects](objects.md#pane)) and the code at `0x0021b290`,
+`0x0022d908`, `0x002e6668`, `0x003961d0` and `0x00394da8` (type 1), `0x00301cf8` (type 2), `0x0041bec8` (type 9), and
+`0x002a83f8` and `0x002c4360` (a type from their own records). The crime names are returned by the code that follows
+`GameState_SetHangoutOffered` (`0x0041d1b0`), which nothing calls and Ghidra's listing holds as no function; the
+numbers they go with are inferred from those types (4 `Custom`, 1 `BreakAndEnter` for the store, 9 `PrecinctAttack`).
+
 ### The report by type {#report-types}
 
-What `GameState_ReportCrime` (`0x0041b8b0`) does per type beyond [AI: crimes](ai-gangs.md#crimes), confirmed (code)
+What `GameState_ReportCrime` (`0x0041b8b0`) does per type beyond [The crime report](#crime-report), confirmed (code)
 at `0x0041b8b0`:
 
 - **Responders** are queued only when the report asks for them (`mode` 1). A custom crime (type 4) queues its own
@@ -1013,7 +1052,7 @@ at `0x0041b8b0`:
 
 A store is a set of flags ([World flags: groups](flags.md#groups)) with a store front (activity 14), browsers and
 buyers. A **break-in** (crime type 1) comes from an alarmed pane ([panes](objects.md#pane)), a lock pick that was not
-perfect, or a third abandoned pick. The report ([AI: crimes](ai-gangs.md#crimes)), confirmed (code) at `0x0041b8b0`: within
+perfect, or a third abandoned pick. The report ([The crime report](#crime-report)), confirmed (code) at `0x0041b8b0`: within
 10 m a store front not yet robbed is marked robbed (bit 16 of its group word, with bits 8-15 set to `0xff` and the
 gang bits 18-22 to 31, no gang), the store's buyers and browsers are switched off, the nearest `strobe` within 6 m
 gets message `0x12`, and responders are queued with a delay of `CfgBreakAndEnterDelay` (15, 10 or 7 by difficulty).
@@ -1033,7 +1072,7 @@ differ in the code: a break-in reaches a strobe within 6 m of the store's flag, 
 1. It looks for the nearest flag of activity `0xe` (a store front) to the report's position
    (`Flag_FindNearestByActivity`) and goes on only when one exists and lies within **10 m** (squared distance under
    100). **No store front within 10 m: no police, no strobe, nothing robbed.** The wanted timer, hostility and
-   crime callback run before this, but only with an offender (step 2 of [AI: crimes](ai-gangs.md#crimes)).
+   crime callback run before this, but only with an offender (step 2 of [The crime report](#crime-report)).
 2. Only when that store is **not yet robbed** (bit 16 of the flag's word `+0xd8` clear) and the call asked for
    responders (`mode` 1): `Responders_Queue(1, kind 1, count = CfgCrimeResponders(1) (game state +0x295), delay =
    CfgBreakAndEnterDelay (0x005148a4) seconds, the crime scene, no target, no offender)`. Then the strobe's message
@@ -1052,7 +1091,7 @@ differ in the code: a break-in reaches a strobe within 6 m of the store's flag, 
 | Reporter | Position | Offender | Mode |
 | --- | --- | --- | --- |
 | A lock pick that was not all perfect, or a third abandoned pick (`LockPick_End` `0x0022d908`, both calls; confirmed (code)) | the picker's position | **none** (`0x006ebd30`), so no wanted time, no police hostility, no callback | 1 |
-| An alarmed pane ([panes](objects.md#pane)) and the others in [AI: crimes](ai-gangs.md#crimes) | their own | their own | their own |
+| An alarmed pane ([panes](objects.md#pane)) and the others in [The crime report](#crime-report) | their own | their own | their own |
 
 So a lock-picked store door brings `CfgCrimeResponders(1)` police after `CfgBreakAndEnterDelay` seconds (15, 10 or 7
 by difficulty), from the nearest police dispatch spawner, only when the door is within 10 m of a store front that
@@ -1207,8 +1246,8 @@ difficulty of the player's `CfgWarriorClass` byte `+0x0a` less 1; the pick takes
 turning each step, cross judging and any button but cross, L1, R2, the d-pad and SELECT abandoning. Not built: the
 lock-pick animations (689, 690), the hint and the HUD dial.
 
-**Crime reports** (`repo:src/warriors/crime_reports.h`, `CrimeReports` in `GameState::player`), written from [AI:
-crimes](ai-gangs.md#crimes) and [Wanted](#wanted) (2026-10-06): `report()` follows steps 1-6 there, reaching gangs, spawners,
+**Crime reports** (`repo:src/warriors/crime_reports.h`, `CrimeReports` in `GameState::player`), written from [The crime
+report](#crime-report) and [Wanted](#wanted) (2026-10-06): `report()` follows steps 1-6 there, reaching gangs, spawners,
 stores, statistics, the script callback and the HUD through a `CrimeServices` interface the play mode implements as
 those systems arrive; `update()` clears a gang's wanted state 10 s after its last report (held while forced).
 `setSecondWanted()` starts a gang's second timer (10 s, not held by `ForceCrimeLevel`; the all-clear callback at its end

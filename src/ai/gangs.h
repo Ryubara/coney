@@ -108,6 +108,27 @@ struct GangLookups {
 /// @orig 0x00227e60 Human_IsDownOrDead (unknown)
 [[nodiscard]] bool humanIsDownOrDead(const Brain& brain);
 
+/// Whether a tactic gives `brain` its goal: the member test every tactic's GiveGoals makes before it pops a member to
+/// his goal base and pushes the tactic's goal. A human no pad drives (human `+0x1b0` = -1, Coney's brain type not
+/// Player) who is not down or dead (humanIsDownOrDead(): dying, dead, knocked out or wounded). A member knocked down
+/// alive passes, so he gets the goal from the floor. Read by the Warrior tactics (follow `0x00310f38`, attack
+/// `0x00320618`, hold `0x00313508`, steal `0x00320d30` with `0x00320df8`) and the story tactics (MoveToFlag
+/// `0x003174e8`, HanginOut `0x00311d98`, Idle `0x00314aa8`, HoldTheLine `0x00314038`, Pursue `0x00317d38`, Defend
+/// `0x00310288`, Scout `0x0031a660`). Coney stand-in: the hold and steal tactics' events that give a goal again read
+/// it too, which HoldTactic_OnEvent (`0x00313d18`) and WarriorStealTactic_OnEvent (`0x00321328`, the player byte only)
+/// do not, and so do the scout tactic's update and event, where ScoutTactic_Process (`0x0031b030`) makes no member
+/// test and ScoutTactic_OnEvent (`0x0031a818`) skips only the cuffed; HoldTheLine's Start (`0x00314038`) reads no
+/// player byte. The group move and scout GiveGoals also skip the cuffed, which their callers test beside it (cuffed()).
+/// Research: docs/research/ai-gangs.md#warrior-follow
+/// @orig 0x00227e60 Human_IsDownOrDead (unknown)
+[[nodiscard]] bool canAct(const Brain& brain);
+
+/// Whether `brain`'s human is cuffed (`Human_IsCuffed`, `0x00223b70`: state `0x20000`, with a record), a member the
+/// group move and scout tactics' GiveGoals skip beside canAct(). **Coney stand-in**: the script's arrested state stands
+/// for the state bit.
+/// Research: docs/research/ai-gangs.md#warrior-follow
+[[nodiscard]] bool cuffed(const Brain& brain);
+
 /// A gang's turf holds at most this many volume boxes (`+0x15c`, count `+0x17c`).
 inline constexpr std::size_t kTurfBoxes = 8;
 

@@ -1,0 +1,15 @@
+# Level80 checkpoint 4 for the `level80-attack-order` clips pair scenario (tools/clips/level80-attack-order.toml): the
+# `level80-brawl` steps (the player put on fCochiseSwan by the console's lua line, cross every second to skip the
+# meeting's scene, then moved to 7 m from the fight), and 15 s into the brawl the attack order through the command menu:
+# R2 held, the right stick up-left, R2 let go, as the level80 brawl disc test gives it. Frames are 1/30 s from the
+# level's first frame of play.
+1290 console lua "TeleportToFlag(player, fCochiseSwan, -1)"
+1350 tap cross
+1380 tap cross
+1410 tap cross
+1440 tap cross
+1450 console lua "Teleport(player, {-246.4, 155.2, 1.3}, 226)"
+1900 press r2
+1902 stick right -67 67
+1908 release r2
+1909 stick right 0 0

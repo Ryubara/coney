@@ -841,39 +841,10 @@ not reached from its one caller.
 
 ## Crimes and the police {#crimes}
 
-A **crime report**, `0x0041b8b0(state, pos, type, offender, victim, severity, mode, count)` on the game state
-`0x0051489c`, is how scripts and the game raise the [crime types](../references/crime-types.md). The game state's
-crime fields, confirmed (code): `+0x270` the crime scene, `+0x288` reporting on (`ReportCrime`), `+0x290` the
-player's last crime type, `+0x294 + type` the responders per type (`CfgCrimeResponders`), `+0x2dc` the Lua callback
-(`CfgSetCrimeCallback`), `+0x32b + type` enabled (`CfgEnableCrimeType`; read only for type 12, by the police brain at
-`0x00300910` and `0x00301770`). The wanted timer a report starts, the crime level and the unused severity are on
-[Crimes: wanted](crimes.md#wanted).
+### The crime report {#crime-report}
 
-1. Nothing while reporting is off. An offender in a gang of kind 1 (police) or `0x17` is ignored.
-2. With an offender: every police gang turns hostile to his gang, and his gang to them except for types 7 and 12
-   (`0x0016c3a8`); the callback runs with his gang and the type (`0x0041ae60`).
-3. The `CrimeScene` flag moves to the position when it changed.
-4. **Responders**, when `mode` is 1: `0x0016df68(type, kind, count, ...)` queues the crime on the nearest spawner of
-   any gang in state 4 or 6 ([Spawners](#spawners)); kind 1 for types 0, 2, 3, 5, 8, 11 and 13, kind 3 for 9; count
-   the type's responders, or `count` itself for type 4. Types 6, 7, 10, 12 and 14 send none. For types 0, 2, 3 and 8
-   the offender's gang also notes the time (gang `+0x5f4`, a wanted timer, inferred). Type 1 (kind 1) queues only
-   in step 5.
-5. Type 1 acts only when the nearest store front (activity `0xe`) lies within 10 m (squared distance under 100).
-   When that store is not yet robbed, it queues its responders with a delay of `CfgBreakAndEnterDelay` and no
-   offender (`mode` 1 only), sends message `0x12` to the `strobe` nearest the store's flag when that one is within
-   6 m (squared distance under 36), and switches the store's buyers off; robbed or not, the store is then marked
-   robbed. Details: [Crimes: which break-ins call the police](crimes.md#break-in-police). Types 0, 2 and 8 score a
-   statistic for a player offender against a victim of brain kind 1, 4 or 5, once per victim (`0x004ed948` on
-   `0x006fe490`; a statistic, inferred).
-6. When the offender is in player 1's gang, `+0x290` takes the type unless it holds 7 or 12, and the HUD is told
-   (`0x001b2520`).
-
-Who reports, confirmed (code): `CrimeIsHappening` (`0x0041b6e0`, mode 1), `SpawnCustomCrime` (`0x0041b7a0`, type 4),
-an alarmed glass pane ([World objects](objects.md#pane)) and the code at `0x0021b290`, `0x0022d908`, `0x002e6668`,
-`0x003961d0` and `0x00394da8` (type 1), `0x00301cf8` (type 2), `0x0041bec8` (type 9), and `0x002a83f8` and
-`0x002c4360` (a type from their own records). The crime names are a function (`0x0041d2c0`) with no callers; the
-numbers they go with are inferred from those types (4 `Custom`, 1 `BreakAndEnter` for the store, 9
-`PrecinctAttack`).
+The crime report (`GameState_ReportCrime`, `0x0041b8b0`), its game state fields, the responders it queues on [the
+spawners](#spawners) and who reports: [Crimes: the crime report](crimes.md#crime-report), confirmed (code) there.
 
 ### Warrior commands {#warrior-commands}
 
@@ -923,6 +894,8 @@ and the game itself go through one dispatcher, `0x0041c4e0(state, chief, command
    else `vandal`; 6 none. **A forced command says nothing**, and neither does a quiet one (step 2).
 
 ### The out-of-range flag {#warrior-range-flag}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
 
 `WarChief_CheckCrewInRange(state, chief, quiet, forced)` (`0x0041c338`) keeps one byte per player, game state
 `+0x414` + the chief's player index (human `+0x1b0`), that says whether his crew was out of range at the last check.
@@ -984,7 +957,13 @@ The names follow, attack, hold, scatter and wreck are read from the lines (infer
 scatter and steal tactics are of type `0x12` or above, so they own their members' goals (`+0x3c`, [Tactics](#tactics)).
 
 What each command tactic does, confirmed (code) at the addresses on [the code index](ai-code.md#tactics-code). Every
-one gives each living member that is not a player and not the chief a goal at Start, after flushing him. In a
+one gives each living member that is not a player and not the chief a goal at Start, after flushing him. "Living" is
+`Human_IsDownOrDead` (`0x00227e60`) returning 0, as for [the follow](#warrior-follow), confirmed (code) in each
+GiveGoals: follow `0x00310f38`, attack `0x00320618`, hold `0x00313508` and steal `0x00320d30` (whose
+`0x00320df8` reads the player byte); a member knocked down alive gets his goal from the floor. Confirmed (runtime),
+run r-20261130-crew-knocked-down-attack: in the level99 street, of two Warriors added to the crew one was knocked down
+with `HuMakeGrounded` (state word `0x40080000`) and one knocked out with `HuSetConscious` (`0x20040000`); at the
+attack order the knocked-down one and Ash got `FollowAndAttack` (`0x34`), the knocked-out one no goal. In a
 two-player game a Warrior of player 1's gang more than 10 m from player 1 and nearer the other player gets
 `FollowAndDefend` on that player instead. Once the chief's line ends, a random free member answers (`0x003069f0`):
 `attack_resp` (132), `scatter_resp` (159), `vandal_resp` (140) or, at a store, `steal_resp` (141); the hold answers
@@ -1078,14 +1057,24 @@ A forced dispatch still passes the checks of [Warrior commands](#warrior-command
 - **Start** (`0x003111a8`) gives the members their goals (`WarriorFollowTactic_GiveGoals` `0x00310f38`): the chief's
   formation takes slot set 9 (`0x00295dd8`); every member that is not the chief, not a player (human `+0x1b0` = −1) and
   not down is popped to his goal base, marked (`Brain_PopToGoalBase`, `Brain_MarkGoalBase`) and gets
-  **`GoalFollowPlayer(9 m, chief, mode 3)`** (`0x002de380`, type `0x32`, vtable `0x00541d70`). In a two-player game
-  a Warrior of the first player's gang more than 10 m from him whose nearest player is the other one gets
-  `FollowAndDefend` (`0x35`, `0x002bca20`) on that player instead. "Not down" is `Human_IsDownOrDead` (`0x00227e60`)
-  returning 0: the human has its record (`+0xd4`) and none of the state bits `0x180050000` (`0x100000000` dead,
-  `0x80000000` dying, `0x40000` knocked out, `0x10000` tackled; [Combat](combat/index.md#state-flags)). It does not
-  read the brain's `+0x09` (`BrDead`), the health, or knocked down (`0x80000`): a member made dead to the AI still gets
-  the follow goal. The binding `HuIsAlive` is the same test. Start also fills the gang's anim group 604 with ten idle
-  clips (`0x00169468`; End `0x00311230` undoes it).
+  **`GoalFollowPlayer(9 m, chief, mode 3)`** (`0x002de380`, type `0x32`, vtable `0x00541d70`). In a two-player game a
+  Warrior of the first player's gang over 10 m from him and nearer the other player gets `FollowAndDefend` (`0x35`,
+  `0x002bca20`) on that player instead. "Not down" is `Human_IsDownOrDead` (`0x00227e60`) returning 0: the human has its
+  record (`+0xd4`) and none of the state bits `0x180050000` (`0x100000000` dead, `0x80000000` dying, `0x40000` knocked
+  out, `0x10000` wounded, set by `Human_StartWounded` `0x0022fa78`; [Combat](combat/index.md#state-flags)), all in
+  record word `+0x00` (`0x002265f0`); a tackle's `0x10000` is in the held flags `+0x08`, so the tackled pass. It does
+  not read the brain's `+0x09` (`BrDead`), the health, or knocked down (`0x80000`): a member made dead to the AI still
+  gets it. The binding `HuIsAlive` is the same test. The story tactics' GiveGoals make it too, confirmed (code):
+  HanginOut `0x00311d98`, Idle `0x00314aa8` and Pursue `0x00317d38`; also skipping the cuffed (`Human_IsCuffed`,
+  `0x00223b70`), MoveToFlag `0x003174e8`, TravelPath `0x0031cce0`, WalkinTall `0x0031ed40`, Wander `0x0031f410` and
+  Scout `0x0031a660` (the knocked out too; its player byte read in `0x0031a728`). Confirmed (runtime) for MoveToFlag,
+  run r-20261130-crew-cuffed-move-to-flag: given `TacticMoveToFlag` in the level99 street, Ash and an added Warrior got
+  `FollowPlayer` (50), one cuffed with `HuSetArrested` none. HoldTheLine's Start `0x00314038` reads no player byte, and
+  Defend `0x00310288` reads the brain's type instead (`+0x04` not 0) and skips the knocked out too. The events giving a
+  goal again do not: `HoldTactic_OnEvent` (`0x00313d18`) holds again with no member test, `WarriorStealTactic_OnEvent`
+  (`0x00321328`) reads only the player byte, and of the scout tactic `ScoutTactic_Process` (`0x0031b030`) makes no
+  member test and `ScoutTactic_OnEvent` (`0x0031a818`) skips only the cuffed, confirmed (code). Start also fills the
+  gang's anim group 604 with ten idle clips (`0x00169468`; End `0x00311230` undoes it).
 - **Process** (`0x00311638`): done (1) when the gang has no leader; every 8 s the chief's slot set is re-picked
   (`0x00295db0`, one of two); every 1 s (0.25 s while the chief holds something, 5 ms after it clears a way for him) a
   banter check: when no member has attackers, no scene plays and no free member's human `+0x1a8` is set for 25 s, one
@@ -1463,6 +1452,17 @@ formations `repo:src/ai/formations.h`, the Warrior commands `repo:src/ai/set_com
 `repo:src/ai/boss_goals.h`. What Coney does differently and what it leaves out is on
 [AI humans: Coney's implementation](ai/index.md#in-coney); the follow's sections above say where Coney differs on it,
 and the attack on sight is below.
+
+The member test every tactic's GiveGoals makes is one function, `ai::canAct()` (`repo:src/ai/gangs.h`): no player's
+brain, and not `Human_IsDownOrDead` (`ai::humanIsDownOrDead()`, Coney's reading of the state word from the health, the
+held-back death and the script's flags). The Warrior tactics (follow, attack, hold, steal), the story tactics
+(`repo:src/ai/story_tactics.cpp`) and the scout tactic (`repo:src/ai/tactic_scout.cpp`) read it, so a Warrior knocked
+down alive at an order gets its goal (#1768; before, they skipped any human in the Grounded target state). The group
+move (MoveToFlag, TravelPath, WalkinTall, Wander) and the scout tactic also skip the cuffed (`ai::cuffed()`, the
+script's arrested state). **Coney stand-in**: the hold and steal tactics' events 19 and 22 still skip the chief and a
+member who is down, which `0x00313d18` and `0x00321328` do not; the scout tactic's update and event make the test where
+`0x0031b030` makes none and `0x0031a818` skips only the cuffed; and HoldTheLine reads the player test, which
+`0x00314038` does not.
 
 ### Attacking on sight in Coney {#aggro-in-coney}
 

@@ -331,7 +331,8 @@ class WarriorHoldTactic final : public Tactic {
     WarriorHoldTactic(double chief, ScriptServices& services);
     /// Gives the members their goals and turns.
     void start(Gang& gang) override;
-    /// Events 17, 19 and 22 (above).
+    /// Events 17, 19 and 22 (above). **Coney stand-in**: the chief and a member canAct() refuses are not held again,
+    /// where HoldTactic_OnEvent (`0x00313d18`) holds the human again with no member test.
     bool event(Gang& gang, Brain& member, const BrainEvent& event) override;
 
   private:

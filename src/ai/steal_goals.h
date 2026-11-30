@@ -278,7 +278,8 @@ class WarriorStealTactic final : public Tactic {
     /// Clears the clusters.
     /// @orig 0x00321240 WarriorStealTactic_End (unknown)
     void end(Gang& gang) override;
-    /// Events 19, 22 and 20 (above).
+    /// Events 19, 22 and 20 (above). **Coney stand-in**: the chief and a member canAct() refuses are not given the goal
+    /// again, where WarriorStealTactic_OnEvent reads only the player byte (in `0x00320df8`).
     /// @orig 0x00321328 WarriorStealTactic_OnEvent (unknown)
     bool event(Gang& gang, Brain& member, const BrainEvent& event) override;
 

@@ -1,0 +1,12 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level80 checkpoint 4, the attack order given
+# 15 s into the Destroyers' fight with Cochise and Swan, the player standing 7 m away. With this AI seed one of the two
+# is knocked down when the order moves them into the crew. For a change to who the attack tactic gives its goal to at
+# the order (docs/research/ai-gangs.md#warrior-commands) or to how the Destroyers turn on the crew after it
+# (docs/research/scripting.md#level80-after-order).
+description = "level80 checkpoint 4: the attack order 15 s into the brawl, Cochise or Swan knocked down at it"
+level = "level80"
+input = "tools/clips/level80-attack-order.txt"
+checkpoint = 4
+ai_seed = 6
+start_frame = 1870
+seconds = 10

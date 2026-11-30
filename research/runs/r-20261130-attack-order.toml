@@ -1,0 +1,31 @@
+version = 1
+id = "r-20261130-attack-order"
+date = "2026-11-30"
+kind = "recipe"
+tool = "pcsx2 recipes run"
+digest = "3897bec9f1cda2fd39c152fe93ff3ca1f6061c7ed4d0355041635cfcd854192d"
+
+[who]
+agent = "abb0fc99c29612b65"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2-c"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = "crew-command"
+method = ""
+
+[run.args]
+command = "1"
+
+[values]
+command = 1
+command_in_force = 1

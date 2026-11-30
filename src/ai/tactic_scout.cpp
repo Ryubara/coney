@@ -18,12 +18,6 @@ namespace coney::ai {
 
 namespace {
 
-// Whether `brain` is an AI member who can take orders: no player's, fightable and not on the ground.
-bool canAct(const Brain& brain) {
-    return brain.type() != BrainType::Player && Brain::fightable(brain) &&
-           brain.human().state() != human::TargetState::Grounded;
-}
-
 // Plan distance between two points.
 float planDistance(anim::Vec3 a, anim::Vec3 b) { return std::hypot(a.x - b.x, a.y - b.y); }
 
@@ -128,13 +122,18 @@ GoalStatus CallGangGoal::process(Brain& brain) {
 
 void ScoutTactic::start(Gang& gang) {
     const Brain* player = services().scripts != nullptr ? services().scripts->player() : nullptr;
+    // Each member who can act and is not cuffed (ScoutTactic_GiveGoals 0x0031a660; its knocked-out test is canAct's,
+    // and a gang with members always has the leader it asks for). Coney stand-in (#643): always the Scout goal; the
+    // PathScout goal (0x70) ScoutTactic_GiveMemberGoal (0x0031a728) gives on a tactic with a path is not built.
     for (Brain* member : gang.members()) {
-        if (canAct(*member)) {
+        if (canAct(*member) && !cuffed(*member)) {
             const human::Human& body = member->human();
             member->pushGoal(std::make_unique<ScoutGoal>(body.position(), body.heading(), call().range2,
                                                          gang.owner().scans(), player));
         }
     }
+    // Not ported (#643): the gang's idle fidget clips and its clips for 0x29c, and the first 200 ms check counted from
+    // here (update() checks at once).
 }
 
 int ScoutTactic::update(Gang& gang) {

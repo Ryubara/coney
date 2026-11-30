@@ -24,6 +24,7 @@
 #include "animation/anim_math.h"
 #include "human/human.h"
 #include "human/humans.h"
+#include "human/victim.h"
 #include "support/collision_fixtures.h"
 #include "support/fight_fixtures.h"
 #include "support/human_fixtures.h"
@@ -172,5 +173,21 @@ struct AiScene {
         }
     }
 };
+
+/// Knocks `member` down alive: hurt below 35 % of his 1400, a heavy reaction (code 0x26) from the player's side puts
+/// him on the ground with health left, as in gangs_test's counted gang; steps `scene` until he lies there (at most 60
+/// updates).
+inline void knockDown(AiScene& scene, ai::Brain& member) {
+    member.human().fighter().health().apply(1000);
+    human::IncomingHit hit;
+    hit.damage = 46;
+    hit.attackAnim = 13;
+    hit.code = 0x26;
+    hit.attacker = anim::Vec3{40.0F, 40.0F, 0.0F};
+    member.human().hit(hit);
+    for (int k = 0; k < 60 && !member.human().fighter().victim().grounded(); ++k) {
+        scene.run(1);
+    }
+}
 
 } // namespace coney::test

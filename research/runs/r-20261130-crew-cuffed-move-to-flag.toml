@@ -1,0 +1,35 @@
+version = 1
+id = "r-20261130-crew-cuffed-move-to-flag"
+date = "2026-11-30"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "492fd3ad6e8a0dfac57fc9214ee5f50d824645c0e8824da590060c707d932e1f"
+
+[who]
+agent = "a915f83141a4cc63a"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2-b"
+
+[start]
+state = "pedestrian-grab"
+patches = []
+
+[run]
+name = ""
+method = "level99 street, two Warriors spawned into the crew (spawn-crew ConeyA, ConeyB) beside Ash; HuSetArrested(ConeyB, 1) (HuIsArrested then 1); a flag 8 m ahead (AddFlag); WCEnableAutomaticSwitching(0) and TacticMoveToFlag(crew gang 1, flag, 2); the goal stacks read by crew on the next updates: the leader Rembrandt has goal 1 (MoveToFlag), Ash and ConeyA goal 50 (FollowPlayer), the cuffed ConeyB none"
+
+[values]
+coneyb_arrested = 1
+rembrandt_goal = 1
+ash_goal = 50
+conea_goal = 50
+coneyb_goals = 0
+
+[addresses]
+move_to_flag_give_goals = 0x003174e8
+human_is_cuffed = 0x00223b70

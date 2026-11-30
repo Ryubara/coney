@@ -38,12 +38,6 @@ constexpr int kJogGait = 3;
 // The distance from `a` to `b` in plan.
 float planDistance(anim::Vec3 a, anim::Vec3 b) { return std::hypot(a.x - b.x, a.y - b.y); }
 
-// Whether `brain` is an AI human's that can act: not a player's, fightable and not on the ground.
-bool canAct(const Brain& brain) {
-    return brain.type() != BrainType::Player && Brain::fightable(brain) &&
-           brain.human().state() != human::TargetState::Grounded;
-}
-
 // The held flag of a swing of what he holds, and the flags a throw clip holds.
 constexpr std::uint32_t kSwingHeldFlag = 0x800000;
 constexpr std::uint32_t kThrowHeldFlags = 0x1000010;

@@ -88,12 +88,6 @@ float distanceSquared(const Brain& brain, const Brain& other) {
 // Whether `brain` has any attacker (brain `+0x1a4`).
 bool attacked(const Brain& brain) { return !brain.attackSlots().empty(); }
 
-// Whether `brain` is an AI human's that can act: not a player's, fightable and not on the ground.
-bool canAct(const Brain& brain) {
-    return brain.type() != BrainType::Player && Brain::fightable(brain) &&
-           brain.human().state() != human::TargetState::Grounded;
-}
-
 // The nearest attacker of a member of `gang` within `reach` of `from`; null for none.
 Brain* nearestCrewAttacker(const Gang& gang, const Brain& from, float reach) {
     Brain* best = nullptr;

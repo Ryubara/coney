@@ -1,0 +1,41 @@
+version = 1
+id = "r-20261130-before-order"
+date = "2026-11-30"
+kind = "recipe"
+tool = "pcsx2 recipes run"
+digest = "8938e0ccb6f496e1ae4e547addc8a8a0547fca3fe2b5a549d01d652a5fcb7d8f"
+
+[who]
+agent = "abb0fc99c29612b65"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2-c"
+
+[start]
+state = "pedestrian-grab"
+patches = []
+
+[run]
+name = "crew"
+method = ""
+
+[values]
+war_chief = 1
+gang = 1
+gang_record = 6191424
+alert = 0
+leader_index = 2
+tactic = 7250352
+tactic_vtable = 5519552
+tactic_started = 1
+command = 0
+command_in_force = 0
+last_asked = 0
+enabled = 1
+commands_locked = 0
+menu_locked = 0
+out_of_range = 0
