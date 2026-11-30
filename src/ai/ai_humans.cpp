@@ -173,6 +173,10 @@ void AiHumans::destroy(human::Human& human) {
     if (&human == &m_player.human()) {
         return;
     }
+    // Stand-ins for Human_Destroy's first steps: Coney registers no context record on a human (+0x664) and keeps no
+    // voice line (+0x168) nor grab sound (+0x180) handle on him, so there is nothing to unregister or stop; the crew
+    // status list drops him at its next update, once his handle no longer resolves; his hat (+0x364) goes at the hats'
+    // next step.
     // What he holds goes first (Human_Destroy's held object and props, before the knock-out).
     if (m_letGo) {
         m_letGo(human);

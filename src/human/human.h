@@ -621,6 +621,8 @@ class Human final : public Holdable {
     /// (ScriptState::interrogationIcon), so both go (docs/research/characters/index.md#destroy).
     /// @orig 0x00227388 Human_RemoveOverheadIcon (unknown)
     void removeOverheadIcon() {
+        // Stand-in: the icon is no object here, so nothing is resolved nor sent message 0x15; clearing the state the
+        // renderer reads removes it, and clearing an empty one changes nothing.
         m_script.icon.clear();
         m_script.iconParam = 0;
         m_script.interrogationIcon = false;

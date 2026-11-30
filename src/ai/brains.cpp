@@ -138,6 +138,8 @@ void Brains::destroy(human::Human& human) {
     }
     // His overhead icon (+0x360) goes, dead or not (Human_RemoveOverheadIcon).
     human.removeOverheadIcon();
+    // Stand-ins: nothing burns in Coney, so no heat effect is stopped; a spawner that made him counts him off at its
+    // next update (Spawners::forgetGone()) rather than here. **Not ported** (#1402): his radar blip removed.
 }
 
 void Brains::creditDefeat(Brain& beaten, Brain* foe) {
