@@ -4,7 +4,7 @@
 from datetime import timedelta
 
 import pytest
-from claim_support import BOT, RULES, START, Clock, FakeGitHub, idle_past_deadline, make_engine
+from claim_support import BOT, MAINTAINER_LIMIT, RULES, START, Clock, FakeGitHub, idle_past_deadline, make_engine
 
 from coney_tools import issue_claim_model as model
 from coney_tools.issue_claim_engine import Engine
@@ -198,7 +198,7 @@ def test_a_blocker_must_be_finished_by_a_merged_pull_request(engine: Engine, git
     assert github.view(12).assignees == ("alice",)
 
 
-def test_a_contributor_holds_two_claims_and_a_maintainer_four(engine: Engine, github: FakeGitHub) -> None:
+def test_a_contributor_holds_two_claims_and_a_maintainer_their_limit(engine: Engine, github: FakeGitHub) -> None:
     for number in (11, 12, 13, 14):
         github.add_issue(number)
     for number in (10, 11, 12):
@@ -206,16 +206,31 @@ def test_a_contributor_holds_two_claims_and_a_maintainer_four(engine: Engine, gi
         engine.reconcile(number)
     assert github.view(10).assignees == ("alice",) and github.view(11).assignees == ("alice",)
     assert github.view(12).assignees == () and "2 open claim(s) (2 at most for a contributor)" in reasons(github, 12)
-    for number in (13, 14, 15, 16):
+    held = list(range(13, 13 + MAINTAINER_LIMIT))
+    for number in held:
         github.add_issue(number)
-    for number in (13, 14, 15, 16):
         claim(github, number, "Ryubara", association="OWNER")
         engine.reconcile(number)
-    assert [n for n in (13, 14, 15, 16) if github.view(n).assignees == ("Ryubara",)] == [13, 14, 15, 16]
-    github.add_issue(17)
-    claim(github, 17, "Ryubara", association="OWNER")
-    engine.reconcile(17)
-    assert "4 open claim(s) (4 at most for a maintainer)" in reasons(github, 17)
+    assert [n for n in held if github.view(n).assignees == ("Ryubara",)] == held
+    late = held[-1] + 1
+    github.add_issue(late)
+    claim(github, late, "Ryubara", association="OWNER")
+    engine.reconcile(late)
+    limit = f"{MAINTAINER_LIMIT} open claim(s) ({MAINTAINER_LIMIT} at most for a maintainer)"
+    assert limit in reasons(github, late)
+
+
+def test_the_maintainer_limit_is_seven_and_a_fifth_claim_goes_through(engine: Engine, github: FakeGitHub) -> None:
+    # The maintainer decision of 2026-11-30 (#1781): 7 open claims, so the fifth, sixth and seventh that the old limit
+    # of 4 refused are assigned, and only an eighth is refused.
+    assert MAINTAINER_LIMIT == 7
+    for number in range(1, 9):
+        github.add_issue(number)
+        claim(github, number, "Ryubara", association="OWNER")
+        engine.reconcile(number)
+    assert [n for n in range(1, 9) if github.view(n).assignees == ("Ryubara",)] == list(range(1, 8))
+    assert github.view(5).assignees == ("Ryubara",) and reasons(github, 5) == ""
+    assert "7 open claim(s) (7 at most for a maintainer)" in reasons(github, 8)
 
 
 def test_issues_of_one_task_count_as_one_claim(engine: Engine, github: FakeGitHub) -> None:

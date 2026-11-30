@@ -490,11 +490,13 @@ def test_a_dry_run_makes_and_posts_nothing(world: World) -> None:
 
 # --- the limits -----------------------------------------------------------------------------------------------------
 def test_a_claimant_over_the_limit_of_open_claims_cannot_start(world: World) -> None:
-    for number, task in ((20, "a"), (21, "b"), (22, "c"), (23, "d")):
-        world.claim(number, task)
-    world.ready()  # a fifth open claim: more than the 4 a maintainer may hold
+    limit = CONVENTIONS.claims.limits.maintainer
+    for number in range(20, 20 + limit):
+        world.claim(number, f"task-{number}")
+    world.ready()  # one open claim more than a maintainer may hold
     assert world.run() == 1
-    assert "holds 5 open claim(s)" in world.said() and "4 at most for a maintainer" in world.said()
+    said = world.said()
+    assert f"holds {limit + 1} open claim(s)" in said and f"{limit} at most for a maintainer" in said
     assert untouched(world)
 
 

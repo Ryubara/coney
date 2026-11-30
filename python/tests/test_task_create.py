@@ -196,15 +196,28 @@ def test_issues_of_one_task_share_its_id_and_count_once(world: World) -> None:
     assert {model.parse_card(c.body, RULES).task for n in (10, 11, 12) for c in world.github.cards(n)} == {"big-task"}  # type: ignore[union-attr]
     parsed = parse_task_file(world.task_path("big-task").read_text(encoding="utf-8"), CONVENTIONS.tasks)
     assert parsed.issues == (10, 11, 12)
-    # Three issues of one task are one claim, so three more tasks are still within the limit of four.
-    world.github.add_issue(14)
-    world.github.add_issue(15)
-    world.github.add_issue(16)
-    assert world.run(issues=(13,), name="second") == 0
-    assert world.run(issues=(14,), name="third") == 0
-    assert world.run(issues=(15,), name="fourth") == 0
-    assert world.run(issues=(16,), name="fifth") == 1
-    assert "4 open claim(s) (4 at most for a maintainer)" in world.said()
+    # Three issues of one task are one claim, so the limit less one more tasks are still within it.
+    limit = RULES.limits.maintainer
+    more = list(range(13, 13 + limit))  # the last is one over the limit
+    for number in more[1:]:
+        world.github.add_issue(number)
+    for number in more[:-1]:
+        assert world.run(issues=(number,), name=f"task-{number}") == 0
+    assert world.run(issues=(more[-1],), name="one-too-many") == 1
+    assert f"{limit} open claim(s) ({limit} at most for a maintainer)" in world.said()
+
+
+def test_a_maintainer_holding_four_claims_may_create_a_fifth(world: World) -> None:
+    # The maintainer decision of 2026-11-30 (#1781) raised the limit from 4 to 7: the fifth claim the old limit
+    # refused is made, and a dry run of it says it would be.
+    for number in range(11, 15):
+        world.github.add_issue(number)
+    for number in (10, 11, 12, 13):
+        assert world.run(issues=(number,), name=f"task-{number}") == 0
+    assert world.run(issues=(14,), name="fifth", dry_run=True) == 0
+    assert "open claim(s)" not in world.said()
+    assert world.run(issues=(14,), name="fifth") == 0
+    assert world.github.view(14).assignees == ("Ryubara",)
 
 
 # --- refusals: nothing is written -------------------------------------------------------------------------------------
