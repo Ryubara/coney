@@ -228,8 +228,9 @@ so a stealth kill out of their sight goes unnoticed; noises still carry 50 m ([D
    spawner in state 9 or 10, [Spawners](ai-gangs.md#spawners)), the enemy's gang has no call timer running (gang
    `+0x5f0` = 0) and no other caller is active (game state `+0x284`, one caller at a time): he becomes the caller and
    gets **CallGang** (`0x6e`) with radius = the tactic's range (10 m in level87; twice his brain `+0x140` for a path
-   scout or a negative range), the two call bytes, and the phone option on. The spotter is noted in brain
-   `+0x260`/`+0x264`. Nobody is listed in this step: for a sighting the [enemy scan](ai-fights.md#enemy-scan) that
+   scout or a negative range), the two call bytes, and the phone option only with the range (off, the goal looks for no
+   phone, `CallGang_FindPhone` `0x002d6130`, and he calls where he stands, confirmed (code)). The spotter is noted in
+   brain `+0x260`/`+0x264`. Nobody is listed in this step: for a sighting the [enemy scan](ai-fights.md#enemy-scan) that
    sent the `0xb` lists him after the event, confirmed (code).
 5. Without a human (a hit that does not hurt, from someone he cannot see or who is no threat): **Investigate** (`0x5e`)
    at the hitter's position (5 m, gait 2, line 13, two looks), replacing an Investigate already on top.

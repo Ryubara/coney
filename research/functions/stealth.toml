@@ -75,6 +75,11 @@ relation = "not-ported"
 issue = 643
 
 [[function.gaps]]
+what = "the call does not pass the phone option (off for a negative range): Coney's CallGang goal always looks for a phone within the radius"
+relation = "stand-in"
+issue = 643
+
+[[function.gaps]]
 what = "the cuffed test reads the script's arrested state for Human_IsCuffed"
 relation = "stand-in"
 issue = 643

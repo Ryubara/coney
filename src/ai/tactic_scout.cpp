@@ -228,6 +228,10 @@ void ScoutTactic::maybeCall(Brain& member, const Brain& enemy) {
     if (gang < 0 || (scout->secondWanted && scout->secondWanted(gang))) {
         return;
     }
+    // The radius: the call's range, else twice his melee reach. **Coney stand-in** (#643): the original also passes
+    // the phone option only with the range (off for a negative range or the tactic's +0x54 byte), and with it off the
+    // CallGang goal looks for no phone (CallGang_FindPhone, 0x002d6130) and he calls where he stands; Coney's goal
+    // always looks within the radius.
     const float radius = call().range < 0.0F ? 2.0F * member.meleeFar() : call().range;
     member.pushGoal(std::make_unique<CallGangGoal>(CallOrder{.gang = gang,
                                                              .radius = radius,
