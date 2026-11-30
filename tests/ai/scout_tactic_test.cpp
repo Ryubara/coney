@@ -100,6 +100,30 @@ TEST_CASE("TacticScout posts each guard, and a guard pushed off his post walks b
     CHECK(level.calls.empty());
 }
 
+TEST_CASE("TacticScout posts a guard knocked down alive, and not one knocked out", "[ai][scout]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x0031a660: ScoutTactic_GiveGoals skips a member who is
+    // knocked out, cuffed, or down or dead (Human_IsDownOrDead 0x00227e60, whose states hold no knocked-down bit).
+    AiScene scene;
+    scene.brains.setCollision(scene.mesh.get());
+    Brain& floored = scene.add(Vec3{20.0F, 20.0F, 0.0F}, 180.0F);
+    Brain& out = scene.add(Vec3{24.0F, 20.0F, 0.0F}, 180.0F);
+    int players = -1;
+    const int gang = makeSides(scene, {&floored, &out}, players);
+    scene.run(2);
+    // One guard takes a knock-down hit with health to spare; the script knocks the other out.
+    coney::test::knockDown(scene, floored);
+    out.human().script().knockedOut = true;
+    REQUIRE(floored.human().state() == coney::human::TargetState::Grounded);
+    REQUIRE_FALSE(floored.human().fighter().health().depleted());
+
+    Level level(true, std::nullopt);
+    const coney::ai::TacticServices services{.scripts = &scene.services, .scout = &level.services};
+    scene.brains.gangs().setTactic(gang, std::make_unique<coney::ai::ScoutTactic>(scoutCall(gang), services));
+    scene.run(1);
+    CHECK(floored.findGoal(GoalType::Scout) != nullptr);
+    CHECK(out.findGoal(GoalType::Scout) == nullptr);
+}
+
 TEST_CASE("a guard who spots the player fights him and one runs to the phone to call the gang", "[ai][scout]") {
     AiScene scene;
     scene.brains.setCollision(scene.mesh.get());
