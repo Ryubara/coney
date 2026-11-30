@@ -119,6 +119,68 @@ TEST_CASE("two upright capsules meet where their axes are the two radii apart, w
     CHECK_FALSE(coney::human::sweepCapsules(inside, Vec3{0.0F, -0.1F, 0.0F}, other).has_value());
 }
 
+TEST_CASE("a walking capsule's contact normal is the direction between the two at the start of the move",
+          "[human][contacts]") {
+    // Expected: physics-bodies.md#u11-capsule-capsule, confirmed (code); values: physics-bodies.md#u11-tests
+    const UprightCapsule other{.feet = Vec3{1.0F, 0.0F, 0.0F}, .top = 1.8F, .radius = 0.35F};
+    const UprightCapsule mover{.feet = Vec3{0.0F, 0.4F, 0.0F}, .top = 1.8F, .radius = 0.35F};
+    const auto met = coney::human::sweepCapsules(mover, Vec3{0.5F, 0.0F, 0.0F}, other);
+    REQUIRE(met.has_value());
+    if (met) {
+        CHECK(met->fraction == Approx(0.85109).margin(1e-5));
+        // Not the direction at the contact, (-0.82, 0.57).
+        CHECK(met->normal.x == Approx(-0.92848).margin(1e-5));
+        CHECK(met->normal.y == Approx(0.37139).margin(1e-5));
+        CHECK_FALSE(met->storesSlide);
+    }
+}
+
+TEST_CASE("a walking capsule tests the heights swapped: its base with the other's height", "[human][contacts]") {
+    // Expected: physics-bodies.md#u11-capsule-capsule, confirmed (code); values: physics-bodies.md#u11-tests
+    const Vec3 move{0.5F, 0.0F, 0.0F};
+    // A short mover 1.5 m up beside a tall one: their heights meet, the swapped ones ([1.5, 3.3], [0, 1.0]) do not.
+    CHECK_FALSE(
+        coney::human::sweepCapsules(UprightCapsule{.feet = Vec3{0.0F, 0.0F, 1.5F}, .top = 1.0F, .radius = 0.35F}, move,
+                                    UprightCapsule{.feet = Vec3{1.0F, 0.0F, 0.0F}, .top = 1.8F, .radius = 0.35F})
+            .has_value());
+    // A tall mover beside a short one: their heights do not meet, the swapped ones ([1.5, 2.5], [0, 1.8]) do.
+    const auto met =
+        coney::human::sweepCapsules(UprightCapsule{.feet = Vec3{0.0F, 0.0F, 1.5F}, .top = 1.8F, .radius = 0.35F}, move,
+                                    UprightCapsule{.feet = Vec3{1.0F, 0.0F, 0.0F}, .top = 1.0F, .radius = 0.35F});
+    REQUIRE(met.has_value());
+    if (met) {
+        CHECK(met->fraction == Approx(0.6).margin(1e-5));
+    }
+}
+
+TEST_CASE("a walking capsule is met at the later of the two entries, the circles' exit untested", "[human][contacts]") {
+    // Expected: physics-bodies.md#u11-capsule-capsule, confirmed (code); values: physics-bodies.md#u11-tests
+    // Across the ground they touch over [0.033, 0.5]; the heights overlap from 0.6.
+    const auto met = coney::human::sweepCapsules(
+        UprightCapsule{.feet = Vec3{-0.8F, 0.0F, -2.4F}, .top = 1.8F, .radius = 0.35F}, Vec3{3.0F, 0.0F, 1.0F},
+        UprightCapsule{.feet = Vec3{}, .top = 1.8F, .radius = 0.35F});
+    REQUIRE(met.has_value());
+    if (met) {
+        CHECK(met->fraction == Approx(0.6).margin(1e-5));
+        CHECK(met->normal.x == Approx(-1.0).margin(1e-5));
+    }
+}
+
+TEST_CASE("a capsule dropping onto another's head is met at once, pushed up and given a slide to keep",
+          "[human][contacts]") {
+    // Expected: physics-bodies.md#u11-start-case, confirmed (code); values: physics-bodies.md#u11-tests
+    const auto met = coney::human::sweepCapsules(
+        UprightCapsule{.feet = Vec3{0.3F, 0.0F, 1.7F}, .top = 1.8F, .radius = 0.35F}, Vec3{0.0F, 0.0F, -0.2F},
+        UprightCapsule{.feet = Vec3{}, .top = 1.8F, .radius = 0.35F});
+    REQUIRE(met.has_value());
+    if (met) {
+        CHECK(met->fraction == 0.0F);
+        CHECK(met->normal.z == Approx(1.0).margin(1e-5));
+        CHECK(met->slide.x == Approx(0.225).margin(1e-5));
+        CHECK(met->storesSlide);
+    }
+}
+
 TEST_CASE("a contact pushes the human met by half of the move into him, over his push weight", "[human][contacts]") {
     const Vec3 normal{0.0F, -1.0F, 0.0F};
     // 0.06 m of move, 30° off the normal: 0.052 goes in, half of it pushes him on.

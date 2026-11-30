@@ -822,8 +822,9 @@ invariants the live body list shows in PCSX2 ([BodyList_Insert](physics-bodies.m
 consistent links and the widest-body bound, on bodies the tests make. The pools and the ignore slots keep the original's
 counts and "first free" scans, and Coney lifts both: when all are taken one more is built (`shapePoolCap`,
 `ignoreSlotCap`, [Beyond the original](../engine/beyond-the-original.md)), and the engine limits preset keeps the
-original's counts. `PhysicsWorld::updateBody` hands back the update sweep's box and move; the sweep against the bodies
-is Unit 11's (#377). The overlap query's candidates answer their own shape chain, which for a human body is its capsule
+original's counts. `PhysicsWorld::updateBody` hands back the update sweep's box and move; the body pass itself
+(`PhysicsWorld::sweepBodyPass`, Unit 11) is ported, and running it there with the contacts' resolution is #1763's. The
+overlap query's candidates answer their own shape chain, which for a human body is its capsule
 alone: its bone shapes are chained apart ([The record](physics-bodies.md#u10-record)).
 
 Units 9 and 10 (issue #376): `repo:src/physics/body_pools.cpp` builds the body pools as the constructor does (60 human
@@ -833,15 +834,21 @@ set (scale step, update and broad bound, Moved, the strike switch, weapon sphere
 `Human_TestStrikes`. What the body set asks of an owner (scale, reach, held object, target, the strike and weapon
 handlers, the line of sight) goes through `HumanBodyOwners`, by owner id. The pools keep the original's counts and
 scans; Coney builds one more body when a pool is full (`bodyPoolCap`, never for the punch bag's one set). The sweep
-table holds the sphere-box pair and its mirror ([Unit 5](physics-kernels.md#unit-5)); the human pairs are Unit 11's
-(#377), and the mesh sweeps of the strike test's level steps are filled by whoever owns the level (#379). Coney's
-choices, each marked in the code: two humans at one point get no push (the PS2's `rsqrt` gives the same, IEEE
-arithmetic would give NaNs); a strike sphere whose type has no mesh sweep is skipped (the original calls the sphere's
-entry without a test). The Coney code each body kind is to replace once a level owns a world (#379): for a human and
-the punch bag, the walking sweep's `physics::Body` in `repo:src/human/human.cpp` and the strike shapes and capsule of
-`repo:src/human/strike_shapes.h` (`Human::testStrikes`); for an object, `world_objects::ObjectBodies`; for a car, the
-hit volumes of `repo:src/world_objects/car_hits.h`; for a pane, the pane test of `repo:src/world_objects/glass.h`.
-`Human::struckCapsule` is posed by `physics::poseCapsule` with a standing human's state.
+table holds the sphere-box pair and its mirror ([Unit 5](physics-kernels.md#unit-5)) and the sphere, capsule and segment
+pairs ([Unit 11](physics-bodies.md#unit-11), `repo:src/physics/shape_sweeps.h`), and the mesh sweeps of the strike
+test's level steps are filled by whoever owns the level (#379). Coney's choices, each marked in the code: two humans at
+one point get no push (the PS2's `rsqrt` gives the same, IEEE arithmetic would give NaNs); a strike sphere whose type
+has no mesh sweep is skipped (the original calls the sphere's entry without a test). The Coney code each body kind is to
+replace once a level owns a world (#379): for a human and the punch bag, the walking sweep's `physics::Body` in
+`repo:src/human/human.cpp` and the strike shapes and capsule of `repo:src/human/strike_shapes.h` (`Human::testStrikes`);
+for an object, `world_objects::ObjectBodies`; for a car, the hit volumes of `repo:src/world_objects/car_hits.h`; for a
+pane, the pane test of `repo:src/world_objects/glass.h`. `Human::struckCapsule` is posed by `physics::poseCapsule` with
+a standing human's state.
+
+Unit 11 (issue #377): what stays Coney's is listed in [Where Coney differs
+today](physics-bodies.md#u11-coney-differs); the capsule pair's start-case slide waits for the airborne pass (#102),
+humans and walls sorted in one pass is #371's, running the body pass in the world's update sweep is #1763's, and the
+mesh sweep entries the shape query asks are filled once a level owns a world (#379).
 
 A level owning a world is Unit 15's (#379). The human body's grab partner is passed in by the caller. Coney's choices, each
 marked in the code: an ownerless candidate of the filtered query has state 0 (the original calls through its null
@@ -900,8 +907,9 @@ them yet: the strike loop (issue #72, step 1) calls `physics::sweepSphereBox` wi
 - `PhysicsOverlap_BoxBox` keeps the original's wrong matrix (a maintainers' choice in
   [Open questions](#open-questions); no caller pairs two boxes).
 
-Humans meet each other as [Human contacts](#human-contacts) describes (`human::sweepCapsules` and
-`human::contactPush`, `repo:src/human/human_contacts.h`; `Human::meetHumans`). The characters' step
+Humans meet each other as [Human contacts](#human-contacts) describes (`human::sweepCapsules`, which is
+`PhysicsSweep_CapsuleCapsule` for Coney's upright capsules, and `human::contactPush`,
+`repo:src/human/human_contacts.h`; `Human::meetHumans`). The characters' step
 (`human::Humans::update`) gives every human the step's list of humans, and a walking human's sweep first meets their
 upright capsules (0.35 × scale, 2 m tall): the nearest contact stops the capsule there and the rest of the move
 slides along the other human (code 1), and, unless the mover charges, the one met gets half of the move into him over

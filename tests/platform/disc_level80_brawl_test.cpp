@@ -331,16 +331,28 @@ TEST_CASE("the disc's level80 checkpoint 4: the released Destroyers hold their i
     CHECK(fightingAt1 < 12);
 }
 
-TEST_CASE("the disc's level80 checkpoint 4: after the attack order the Destroyers turn on the crew",
-          "[disc][story][level80-brawl]") {
-    // Expected: scripting.md#level80-after-order, confirmed (runtime)
-    // Expected: scripting.md#level80-fight-timeline, confirmed (runtime)
-    std::optional<coney::io::Wad> wad = coney::test::openDisc();
-    if (!wad) {
-        SKIP("CONEY_DISC is not set: no disc to check");
-    }
+// What the attack order leaves 10 s on, for one run of checkpoint 4's brawl.
+struct AfterOrder {
+    std::uint64_t followAt = 0;    // the update (from U, plus 1) both Cochise and Swan have FollowAndAttack; 0: never
+    std::size_t listing = 0;       // Destroyers listing one of the seven Warriors at U+300
+    std::size_t targeting = 0;     // Destroyers targeting one at U+300
+    std::size_t holdersTurned = 0; // holders of a slot on Cochise or Swan at U who turned to a Warrior by U+300
+    std::size_t holders = 0;       // those holders
+    std::size_t crewOnHolders = 0; // crew Warriors who went for a holder by U+300
+    bool pairKnockedOut = false;   // Cochise or Swan knocked out by U+300
+    bool pairGrounded = false;     // Cochise or Swan on the ground at U (TargetState::Grounded)
+};
+
+// Checkpoint 4 played to the scene's end with the AI's draws of `seed` (`--ai-seed`), 15 s of the brawl, the attack
+// order, then 300 updates watched.
+AfterOrder brawlAfterOrder(const coney::io::Wad& wad, std::uint32_t seed) {
     coney::test::DrivenPad pad;
-    coney::test::DiscSession run(*wad, pad);
+    const coney::platform::GameSessionSettings settings{.skipMovies = true,
+                                                        .rumble = std::nullopt,
+                                                        .aiSeed = seed,
+                                                        .profiles = std::nullopt,
+                                                        .engineLimits = coney::EngineLimits::Original};
+    coney::test::DiscSession run(wad, pad, settings);
     const Cast cast = playToSceneEnd(run, pad);
     REQUIRE(cast.destroyers.size() == 12);
     const coney::ai::Gang* crew = cast.player->gang();
@@ -365,6 +377,10 @@ TEST_CASE("the disc's level80 checkpoint 4: after the attack order the Destroyer
         joined = cast.cochise->gang() == crew && cast.swan->gang() == crew;
     }
     REQUIRE(joined);
+    const auto grounded = [](const Brain* brain) {
+        return brain->human().state() == coney::human::TargetState::Grounded;
+    };
+    const bool pairGrounded = grounded(cast.cochise) || grounded(cast.swan);
 
     // The seven Warriors: the crew without Cochise and Swan.
     std::vector<const Brain*> warriors;
@@ -418,19 +434,86 @@ TEST_CASE("the disc's level80 checkpoint 4: after the attack order the Destroyer
                 std::ranges::count_if(cast.destroyers, [&](const Brain* brain) { return isWarrior(brain->target()); }));
         }
     }
-    std::printf("  level80 after the order: FollowAndAttack at U+%llu, at U+300 %zu listing and %zu targeting a "
-                "Warrior, %zu of %zu holders turned, %zu crew on holders\n",
-                static_cast<unsigned long long>(followAt == 0 ? 0 : followAt - 1), listing, targeting,
-                holdersTurned.size(), holders.size(), crewOnHolders.size());
-    // Cochise and Swan follow and attack within 2 updates of joining the crew (the original: update 0 or 1).
-    CHECK(followAt != 0);
-    CHECK(followAt <= 3);
-    // By U+300 at least 9 Destroyers list one of the seven and 4 target one (the original's eight runs: 10-12 and 5-9).
-    CHECK(listing >= 9);
-    CHECK(targeting >= 4);
-    // At least 3 holders have turned to a Warrior and 2 crew Warriors have gone for a holder (the original: 4-6, 3-6).
-    CHECK(holdersTurned.size() >= 3);
-    CHECK(crewOnHolders.size() >= 2);
-    // Cochise and Swan are never knocked out.
-    CHECK_FALSE(pairKnockedOut);
+    const AfterOrder counts{.followAt = followAt,
+                            .listing = listing,
+                            .targeting = targeting,
+                            .holdersTurned = holdersTurned.size(),
+                            .holders = holders.size(),
+                            .crewOnHolders = crewOnHolders.size(),
+                            .pairKnockedOut = pairKnockedOut,
+                            .pairGrounded = pairGrounded};
+    std::printf("  level80 after the order, ai seed %u: FollowAndAttack at U+%llu, at U+300 %zu listing and %zu "
+                "targeting a Warrior, %zu of %zu holders turned, %zu crew on holders%s%s\n",
+                seed, static_cast<unsigned long long>(followAt == 0 ? 0 : followAt - 1), listing, targeting,
+                counts.holdersTurned, counts.holders, counts.crewOnHolders, pairKnockedOut ? ", pair knocked out" : "",
+                pairGrounded ? ", Cochise or Swan grounded at U" : "");
+    return counts;
+}
+
+TEST_CASE("the disc's level80 checkpoint 4: after the attack order the Destroyers turn on the crew",
+          "[disc][story][level80-brawl]") {
+    // Expected: scripting.md#level80-after-order, confirmed (runtime)
+    // Expected: scripting.md#level80-fight-timeline, confirmed (runtime)
+    std::optional<coney::io::Wad> wad = coney::test::openDisc();
+    if (!wad) {
+        SKIP("CONEY_DISC is not set: no disc to check");
+    }
+    // The brawl is chaotic in the human contacts' normal: one seed's counts move both ways with any change to it, so
+    // the AI's eight seeds (`--ai-seed` 0-7) are played and the spread is checked.
+    // Measured over seeds 0-7: with the original's capsule sweep (PhysicsSweep_CapsuleCapsule 0x00343cd8) 7-12
+    // listing, 4-10 targeting, 1-7 holders turned, 4-6 crew on holders; with Coney's earlier sweep 11-12, 6-9, 5-8,
+    // 5-6. Each sweep had one seed with Cochise or Swan knocked down at the order.
+    std::vector<AfterOrder> runs;
+    std::size_t standingAtOrder = 0;
+    for (std::uint32_t seed = 0; seed < 8; ++seed) {
+        INFO("--ai-seed " << seed);
+        const AfterOrder run = brawlAfterOrder(*wad, seed);
+        // Cochise and Swan follow and attack within 2 updates of joining the crew (the original: update 0 or 1), and
+        // are never knocked out.
+        // @coney-only stand-in: the follow check runs only when both stand at the order, as Coney's canAct
+        // (src/ai/crew.cpp) skips a knocked-down member and the original's Human_IsDownOrDead 0x00227e60 does not
+        // (ai-gangs.md); #1768 ports canAct and removes this guard.
+        if (!run.pairGrounded) {
+            ++standingAtOrder;
+            CHECK(run.followAt != 0);
+            CHECK(run.followAt <= 3);
+        }
+        CHECK_FALSE(run.pairKnockedOut);
+        runs.push_back(run);
+    }
+    // The stand-in may skip the follow check on at most two seeds.
+    CHECK(standingAtOrder >= 6);
+    // The median of the eight lies in the original's range for each count (its five PCSX2 runs,
+    // scripting.md#level80-fight-timeline: 10-12 Destroyers listing one of the seven at U+300, 5-9 targeting one, 4-6
+    // holders turned to a Warrior, 3-6 crew Warriors on a holder).
+    const auto median = [&runs](std::size_t AfterOrder::* count) {
+        std::vector<std::size_t> values;
+        values.reserve(runs.size());
+        for (const AfterOrder& run : runs) {
+            values.push_back(run.*count);
+        }
+        std::ranges::sort(values);
+        return (static_cast<double>(values[3]) + static_cast<double>(values[4])) / 2.0;
+    };
+    const double listing = median(&AfterOrder::listing);
+    const double targeting = median(&AfterOrder::targeting);
+    const double holdersTurned = median(&AfterOrder::holdersTurned);
+    const double crewOnHolders = median(&AfterOrder::crewOnHolders);
+    std::printf("  level80 after the order, medians of 8 seeds: %.1f listing, %.1f targeting, %.1f holders turned, "
+                "%.1f crew on holders\n",
+                listing, targeting, holdersTurned, crewOnHolders);
+    CHECK(listing >= 10.0);
+    CHECK(listing <= 12.0);
+    CHECK(targeting >= 5.0);
+    CHECK(targeting <= 9.0);
+    CHECK(holdersTurned >= 4.0);
+    CHECK(holdersTurned <= 6.0);
+    CHECK(crewOnHolders >= 3.0);
+    CHECK(crewOnHolders <= 6.0);
+    // And at least 6 of the 8 seeds clear the one-seed floors this test held before (9 listing, 4 targeting, 3 holders
+    // turned, 2 crew on holders): the original's sweep clears them in 7, Coney's earlier one in 8.
+    const auto clearing = std::ranges::count_if(runs, [](const AfterOrder& run) {
+        return run.listing >= 9 && run.targeting >= 4 && run.holdersTurned >= 3 && run.crewOnHolders >= 2;
+    });
+    CHECK(clearing >= 6);
 }

@@ -322,6 +322,8 @@ add_executable(coney_tests
     physics/overlaps_test.cpp
     physics/sphere_box_sweep_test.cpp
     physics/shapes_test.cpp
+    physics/shape_sweeps_test.cpp
+    physics/collide_shape_test.cpp
     physics/physics_world_test.cpp
     physics/body_pools_test.cpp
     physics/human_body_test.cpp

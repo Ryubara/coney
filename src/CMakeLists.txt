@@ -159,6 +159,7 @@ add_library(coney_core STATIC
     physics/segment_kernels.cpp
     physics/sphere_box_sweep.cpp
     physics/shapes.cpp
+    physics/shape_sweeps.cpp
     physics/physics_world.cpp
     physics/body_pools.cpp
     physics/human_body.cpp

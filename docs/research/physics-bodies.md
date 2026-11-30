@@ -2596,11 +2596,36 @@ Bits not read here: `0x80`, `0x100`, `0x200` (the overlap query's) do nothing in
 
 ### Where Coney differs today {#u11-coney-differs}
 
-`human::sweepCapsules` (`src/human/human_contacts.h`) against `PhysicsSweep_CapsuleCapsule`, each confirmed (code)
-on the original's side: (1) Coney's normal is taken at the contact, the original's at the start; (2) Coney tests the
-mover's swept height range against the other's, the original intersects times with the heights swapped and takes
-`max(t0, lo)` without checking the circle exit; (3) Coney has no descending start case (normal up, slide, flags 2);
-(4) Coney resolves humans before walls, the original sorts both. The start case across the ground already agrees.
+`human::sweepCapsules` (`repo:src/human/human_contacts.h`) is `PhysicsSweep_CapsuleCapsule` for Coney's upright
+capsules: the normal taken at the start, the heights tested swapped with `max(t0, lo)` and no check of the circle exit,
+and the descending start case (normal up, slide, flags 2) are the original's, each pinned by a test in
+`repo:tests/human/human_contacts_test.cpp`. What is still Coney's, each confirmed (code) on the original's side at the
+cited addresses, with the issue that ports it in [Coney's implementation](physics.md#coneys-implementation):
+
+- **The start case's slide is returned, not used.** `Human::meetHumans` never sees a falling capsule: an airborne
+  human meets no human in Coney, and a walking move has no z. So the slide (`CapsuleContact::slide`, `storesSlide`)
+  waits for the airborne pass.
+- **Humans before walls**: Coney resolves the humans' contacts before the walls', where the original sorts both by
+  fraction. The world's update sweep does not run the body pass yet ([PhysicsBody_Update](#u7-update), step 4): its
+  contacts are resolved by `PhysicsBody_ResolveContacts`, which in Coney works on the walking sweep's `physics::Body`,
+  not on the world's bodies.
+- **The shape query's level part asks for one contact**: the world's mesh sweep entries (`PhysicsWorld::meshSweep`)
+  answer one contact, the strikes' kind, where the original asks the type's mesh sweep for up to 50 less the bodies'
+  count. No entry is filled until a level owns a world; a marked stand-in.
+- **A zero vector's unit is (0, 0, 0)**, where the EE gives `0 × FLT_MAX`; a marked Coney choice. It is reached only
+  by a zero move in the sphere-segment pair (a zero normal) and never by the capsule pair, whose only zero normal
+  source is replaced by the start case's (0, 0, 1).
+- **The segment entries keep the slot's leftovers**, as the original does, rather than writing fraction 0 and flags 0:
+  Coney's contact slots are reused like the original's stack slots, and the one caller that moves a segment does not
+  read them.
+- The table entry type takes the other body's type mask, the one body field a pair reads; a strike's sweeps pass 0,
+  which only the capsule pair would read and no strike reaches (its shapes are spheres and segments).
+
+Read again against the disassembly, confirmed (code): both root kernels compute the discriminant as
+`(2b)·(2b) − (a·c)·4` (`0x00349268`, `0x003498c0`), not `(2b)² − (4c)·a` as written above, a difference of rounding
+only; `Sweep_IntervalOverlap` divides by `v` in the overlapping cases but multiplies by `1/v` in the two separated ones
+(`0x0034a8d0`-`0x0034a948`); `PhysicsSweep_CapsuleCapsule` takes `lo` when it equals `t0` (`0x0034402c`), the same
+value.
 
 ### Test ideas {#u11-tests}
 

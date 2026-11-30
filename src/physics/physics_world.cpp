@@ -15,6 +15,7 @@
 #include "core/assert.h"
 #include "physics/contact.h"
 #include "physics/overlaps.h"
+#include "physics/shape_sweeps.h"
 #include "physics/shapes.h"
 #include "physics/sphere_box_sweep.h"
 
@@ -87,21 +88,56 @@ bool sweepEntry(Contact& contact, const Shape& own, const Shape& other, Vec3 mov
     return Sweep(contact, std::get<A>(own), std::get<B>(other), move);
 }
 
-// The sweep table's entries Coney has: a sphere against a box and its mirror (docs/research/physics-kernels.md#unit-5);
-// the human pairs are Unit 11's (#377).
+// The capsule pair's entry, the one that reads the other body's type mask.
+// @coney-only the sweep table's entries, filled by the world's constructor (Unit 15, #379)
+bool capsuleSweepEntry(Contact& contact, const Shape& own, const Shape& other, Vec3 move, std::uint32_t otherTypeMask) {
+    return sweepCapsuleCapsule(contact, std::get<Capsule>(own), std::get<Capsule>(other), move, otherTypeMask);
+}
+
+// The sweep table's entries Coney has: a sphere against a box and its mirror (docs/research/physics-kernels.md#unit-5)
+// and the sphere, capsule and segment pairs (docs/research/physics-bodies.md#unit-11); the capsule against a box is
+// Unit 12's.
 // @coney-only the sweep table as the IPhysics constructor fills it (Unit 15, #379)
 std::array<std::array<PhysicsWorld::SweepTest, 5>, 5> defaultSweeps() {
     std::array<std::array<PhysicsWorld::SweepTest, 5>, 5> table{};
-    table.at(static_cast<std::size_t>(ShapeType::Sphere)).at(static_cast<std::size_t>(ShapeType::Box)) =
-        sweepEntry<Sphere, Box, sweepSphereBox>;
-    table.at(static_cast<std::size_t>(ShapeType::Box)).at(static_cast<std::size_t>(ShapeType::Sphere)) =
-        sweepEntry<Box, Sphere, sweepBoxSphere>;
+    auto at = [&table](ShapeType own, ShapeType other) -> PhysicsWorld::SweepTest& {
+        return table.at(static_cast<std::size_t>(own)).at(static_cast<std::size_t>(other));
+    };
+    at(ShapeType::Sphere, ShapeType::Box) = sweepEntry<Sphere, Box, sweepSphereBox>;
+    at(ShapeType::Box, ShapeType::Sphere) = sweepEntry<Box, Sphere, sweepBoxSphere>;
+    at(ShapeType::Sphere, ShapeType::Sphere) = sweepEntry<Sphere, Sphere, sweepSphereSphere>;
+    at(ShapeType::Sphere, ShapeType::Capsule) = sweepEntry<Sphere, Capsule, sweepSphereCapsule>;
+    at(ShapeType::Sphere, ShapeType::Segment) = sweepEntry<Sphere, Segment, sweepSphereSegment>;
+    at(ShapeType::Capsule, ShapeType::Sphere) = sweepEntry<Capsule, Sphere, sweepCapsuleSphere>;
+    at(ShapeType::Capsule, ShapeType::Capsule) = capsuleSweepEntry;
+    at(ShapeType::Capsule, ShapeType::Segment) = sweepEntry<Capsule, Segment, sweepCapsuleSegment>;
+    at(ShapeType::Segment, ShapeType::Sphere) = sweepEntry<Segment, Sphere, sweepSegmentSphere>;
+    at(ShapeType::Segment, ShapeType::Capsule) = sweepEntry<Segment, Capsule, sweepSegmentCapsule>;
+    at(ShapeType::Segment, ShapeType::Segment) = sweepEntry<Segment, Segment, sweepSegmentSegment>;
     return table;
 }
 
 // The index of a ShapeType in the tables.
 // @coney-only table indexing
 std::size_t index(ShapeType type) { return static_cast<std::size_t>(type); }
+
+// The body pass's masks and bits (docs/research/physics-bodies.md#u11-body-pass).
+constexpr std::uint32_t kPassObjectMask = 0x2;    // a mover that is not a human: BLOCKOBJECTS
+constexpr std::uint32_t kPassWalkMask = 0x4;      // a walking human: BLOCKHUMANS
+constexpr std::uint32_t kPassJumpMask = 0x44;     // airborne or holding: BLOCKHUMANS and JUMPTARGET
+constexpr std::uint32_t kPassChargeBit = 0x20;    // a charging capsule (shape flag 2): CHARGETARGET
+constexpr std::uint32_t kPassRunBit = 0x40000;    // above gait 3: RUNTARGET
+constexpr std::int32_t kPassRunGait = 3;          // the gait the run bit needs more than
+constexpr std::uint32_t kPassPlayerBit = 0x80000; // shifted left by the player's number
+
+// The owner and shape words of a body sweep's contact as ids, beside the pointers insertSorted() writes.
+// @coney-only the ids Coney's contacts carry next to the original's pointers
+void markBodyContact(Contact& contact, OwnerId own, ShapeId ownShape, OwnerId other, ShapeId otherShape) {
+    contact.halves[0].ownerId = own;
+    contact.halves[0].shapeId = ownShape;
+    contact.halves[1].ownerId = other;
+    contact.halves[1].shapeId = otherShape;
+}
 
 } // namespace
 
@@ -213,8 +249,8 @@ std::optional<UpdateSweep> PhysicsWorld::updateBody(BodyId id, const ShapeOwner&
     if ((b.flags & (kBodyFlagSweepBodies | kBodyFlagAlwaysUpdate)) != (kBodyFlagSweepBodies | kBodyFlagAlwaysUpdate)) {
         return std::nullopt;
     }
-    // 3. Stand-in: the update sweep's box, the new bound grown forward by the first shape's move. The sweep against
-    // the bodies and the resolution of its contacts are Unit 11's (#377): the caller is handed the box and the move.
+    // 3. Stand-in: the update sweep's box, the new bound grown forward by the first shape's move. Running the body
+    // pass (sweepBodyPass) and resolving its contacts is #1763's: the caller is handed the box and the move.
     const ShapeRecord& swept = shape(first);
     const Vec3 at = shapePosition(swept);
     const Vec3 move{at.x - swept.previous.x, at.y - swept.previous.y, at.z - swept.previous.z};
@@ -484,6 +520,142 @@ std::size_t PhysicsWorld::overlapShape(std::vector<Contact>& out, const OverlapQ
         found += mesh(q.meshLow, q.meshHigh, out, q.max - found, node, q.body);
     }
     return found;
+}
+
+std::size_t PhysicsWorld::collideShape(std::vector<Contact>& out, const CollideQuery& q, Vec3 move) {
+    const ShapeRecord& own = shape(q.shape);
+    const WorldBody& me = body(q.body);
+    // 1. The box: the shape's bound or the given box, grown by the move.
+    Aabb box{};
+    if ((q.options & kCollideGivenBox) != 0) {
+        box = q.box;
+    } else {
+        computeBounds(box, q.shape);
+    }
+    growByMove(box, move);
+    ContactList list;
+    // The next free slot of the pass's contacts; a slot a test missed in is reused with what that test wrote.
+    auto nextSlot = [&list]() -> Contact& {
+        if (list.pool.size() <= list.sorted.size()) {
+            list.pool.emplace_back();
+        }
+        return list.pool.at(list.sorted.size());
+    };
+    if ((q.options & kCollideBodies) != 0) {
+        // 2. The candidates, from the querying body, with the filters the options switch on.
+        BodyFilter filter;
+        filter.ignored = (q.options & kCollideIgnoredOwner) != 0 ? q.ignored : kNoOwner;
+        filter.typeMask = (q.options & kCollideTypeMask) != 0 ? q.typeMask : 0xffffffffU;
+        filter.flagMask = (q.options & kCollideRequiredFlags) != 0 ? q.requiredFlags : 0U;
+        filter.excludedFlags = (q.options & kCollideExcludedFlags) != 0 ? q.excludedFlags : 0U;
+        filter.excludedState = (q.options & kCollideExcludedState) != 0 ? q.excludedState : 0U;
+        filter.stateOf = q.stateOf;
+        if ((q.options & kCollideKeep) != 0) {
+            filter.keep = q.keep;
+        }
+        std::vector<BodyId> candidates;
+        std::ignore = queryBoxFiltered(candidates, q.body, box, q.body, filter);
+        // 3. Each candidate, unless of the same non-zero group or refused by the querying owner (no option bit):
+        // every enabled shape with a sweep entry is tried and every hit inserted.
+        for (const BodyId c : candidates) {
+            const WorldBody& other = body(c);
+            if (other.group != 0 && other.group == me.group) {
+                continue;
+            }
+            // Coney's choice: with no answer to ask, the querying owner accepts every candidate.
+            if (q.accepts && !q.accepts(me.owner, other.owner)) {
+                continue;
+            }
+            for (ShapeId s = other.firstShape; s != kNoShape; s = shape(s).next) {
+                const ShapeRecord& theirs = shape(s);
+                if ((theirs.flags & kShapeEnabled) == 0) {
+                    continue;
+                }
+                const SweepTest& test = m_sweeps.at(index(typeOf(own.posed))).at(index(typeOf(theirs.posed)));
+                if (!test) {
+                    continue;
+                }
+                Contact& slot = nextSlot();
+                if (test(slot, own.posed, theirs.posed, move, other.typeMask)) {
+                    slot.triangle.reset();
+                    insertSorted(slot, list.sorted, ownerPointer(me.owner), ownerPointer(other.owner), true);
+                    markBodyContact(slot, me.owner, q.shape, other.owner, s);
+                }
+            }
+        }
+    }
+    // 4. The level, its contacts sorted in with the bodies' (a body's first at an equal fraction), owner and shape 0.
+    const MeshSweep& mesh = m_meshSweeps.at(index(typeOf(own.posed)));
+    if ((q.options & kCollideMesh) != 0 && mesh) {
+        // stand-in: the world's mesh sweep entry answers one contact (the strikes' kind), where the original asks the
+        // type's mesh sweep for up to 50 less the bodies' count; the entries are filled by Unit 15 (#379).
+        Contact& slot = nextSlot();
+        if (mesh(slot, own, move, box, q.body, q.options, q.meshLow, q.meshHigh)) {
+            insertSorted(slot, list.sorted, ownerPointer(me.owner), nullptr, false);
+            markBodyContact(slot, me.owner, q.shape, kNoOwner, kNoShape);
+        }
+    }
+    // 5. The nearest `max`, in sorted order.
+    const std::size_t found = std::min<std::size_t>(list.sorted.size(), q.max);
+    for (std::size_t i = 0; i < found; ++i) {
+        out.push_back(*list.sorted.at(i));
+    }
+    return found;
+}
+
+void PhysicsWorld::sweepBodyPass(const Aabb& box, BodyId id, ShapeId shapeId, Vec3 move, const BodyPassAsk& ask,
+                                 ContactList& list) {
+    const WorldBody& me = body(id);
+    const ShapeRecord& own = shape(shapeId);
+    // 1. The mask: the layers the mover meets (docs/research/physics.md#layers).
+    std::uint32_t mask = kPassObjectMask;
+    if ((me.typeMask & kTypeHuman) != 0) {
+        mask = (ask.airborne || ask.holding) ? kPassJumpMask : kPassWalkMask;
+        if ((own.flags & kShapeFlag2) != 0) {
+            mask |= kPassChargeBit;
+        }
+        if (ask.gait > kPassRunGait) {
+            mask |= kPassRunBit;
+        }
+        if (ask.player != -1) {
+            mask |= kPassPlayerBit << (static_cast<std::uint32_t>(ask.player) & 0x1fU);
+        }
+    }
+    // 2. The candidates, from the mover's own place in the list, its owner dropped.
+    std::vector<BodyId> candidates;
+    std::ignore = queryBox(candidates, box, id, me.owner, 0xffffffffU, mask);
+    // 3. Each candidate, unless of the same non-zero group or refused by the mover's owner: the first enabled shape of
+    // its chain that hits gives its one contact.
+    for (const BodyId c : candidates) {
+        const WorldBody& other = body(c);
+        if (other.group != 0 && other.group == me.group) {
+            continue;
+        }
+        // Coney's choice: with no answer to ask, the mover's owner accepts every candidate.
+        if (ask.accepts && !ask.accepts(me.owner, other.owner)) {
+            continue;
+        }
+        for (ShapeId s = other.firstShape; s != kNoShape; s = shape(s).next) {
+            const ShapeRecord& theirs = shape(s);
+            if ((theirs.flags & kShapeEnabled) == 0) {
+                continue;
+            }
+            const SweepTest& test = m_sweeps.at(index(typeOf(own.posed))).at(index(typeOf(theirs.posed)));
+            if (!test) {
+                continue;
+            }
+            if (list.pool.size() <= list.sorted.size()) {
+                list.pool.emplace_back();
+            }
+            Contact& slot = list.pool.at(list.sorted.size());
+            if (test(slot, own.posed, theirs.posed, move, other.typeMask)) {
+                slot.triangle.reset();
+                insertSorted(slot, list.sorted, ownerPointer(me.owner), ownerPointer(other.owner), true);
+                markBodyContact(slot, me.owner, shapeId, other.owner, s);
+                break;
+            }
+        }
+    }
 }
 
 void PhysicsWorld::refreshBound() {
