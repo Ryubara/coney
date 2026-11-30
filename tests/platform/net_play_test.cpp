@@ -501,6 +501,95 @@ TEST_CASE("a guest with no pad plugged in leaves the host's port 2 unplugged", "
     CHECK_FALSE(games.hostSees[1].connected);
 }
 
+// Two games in test mode's lockstep (addNetPlayHooks()), whose host can stall as a process the machine's load starves:
+// the guest steps only when NetPlay::takeHostStep() lets it, and its pad is a script of its own steps, as an input
+// script's frames are.
+struct LockstepGames : TwoGames {
+    std::uint64_t guestFrame = 0;   // the guest's own steps, the frames its script counts
+    std::uint64_t pressFrom = 0;    // the guest holds cross from this step of its own
+    std::uint64_t pressTo = 0;      // to this one, not included
+    std::size_t hostCrossSteps = 0; // the host's steps that played cross on port 2
+
+    // One frame of each game: the host's step unless it stalls, then the guest's if the host lets it.
+    void step(bool hostStalls) {
+        if (!hostStalls) {
+            host.advance(kStepNs);
+            host.beforeStep();
+            hostSees = hostInput.sample(frame++);
+            hostCrossSteps += (hostSees[1].buttons & coney::pad::kCross) != 0 ? 1 : 0;
+            host.afterStep();
+        }
+        if (guest.takeHostStep()) {
+            const bool pressing = guestFrame >= pressFrom && guestFrame < pressTo;
+            guestPads.samples[0] = padWith(pressing ? coney::pad::kCross : 0);
+            guest.advance(kStepNs);
+            guest.beforeStep();
+            guestSees = guestInput.sample(guestFrame++);
+            guest.afterStep();
+        }
+    }
+};
+
+// Expected: Coney's own (docs/guides/multiplayer.md#two-processes: in test mode a guest steps once for each of the
+// host's steps, so no step of its pad is ever skipped by the host's input buffer)
+TEST_CASE("in test mode a joined guest steps only after the host has, so a host that stalls loses none of its presses",
+          "[net][net_play][lockstep]") {
+    LockstepGames games;
+    games.connect();
+    games.pressFrom = games.guestFrame + 20; // twenty of the guest's steps on, for twenty steps
+    games.pressTo = games.pressFrom + 20;
+    for (int i = 0; i < 10; ++i) {
+        games.step(false);
+    }
+    // The host stalls for two seconds: a guest running on would send sixty steps, which the host's input buffer
+    // would skip but the last few of when it came back, the press with them.
+    for (int i = 0; i < 60; ++i) {
+        games.step(true);
+    }
+    for (int i = 0; i < 60; ++i) {
+        games.step(false);
+    }
+    CHECK(games.guestFrame >= games.pressTo);
+    CHECK(games.hostCrossSteps == 20);
+}
+
+// Expected: Coney's own (docs/guides/multiplayer.md#two-processes; NetClient's time-out counts its steps)
+TEST_CASE("a guest that waits for a stalled host's next step counts none of the wait toward its time-out",
+          "[net][net_play][lockstep]") {
+    LockstepGames games;
+    games.connect();
+    // The host stalls: the guest takes the host's steps that have come, then waits.
+    for (int i = 0; i < 10; ++i) {
+        games.step(true);
+    }
+    // Longer than the client's time-out of 300 steps: waiting is not stepping.
+    int waits = 0;
+    for (int i = 0; i < 400; ++i) {
+        waits += games.guest.takeHostStep() ? 0 : 1;
+    }
+    CHECK(waits == 400);
+    CHECK(games.guest.status().role == NetRole::Client);
+    games.step(false);
+    CHECK(games.guest.takeHostStep());
+}
+
+// Expected: Coney's own (docs/guides/multiplayer.md#levels: the host holds its steps, sending no snapshot, while a
+// guest loads its level, so a guest that waited for one then would never load it)
+TEST_CASE("a guest that is not joined, or loads the host's level, never waits for the host",
+          "[net][net_play][lockstep]") {
+    LockstepGames games;
+    CHECK(games.guest.takeHostStep()); // offline
+    games.connect();
+    games.host.loadLevel("level2", 1);
+    games.step(false);
+    games.step(false);
+    REQUIRE(games.guest.takeLevelOrder().has_value());
+    // The host holds and sends no snapshot to a loading guest; the guest steps on through its load.
+    for (int i = 0; i < 10; ++i) {
+        CHECK(games.guest.takeHostStep());
+    }
+}
+
 // Expected: frontend.md#pad-record, confirmed (code)
 TEST_CASE("a host takes one remote player, as the console has two pad ports", "[net][net_play]") {
     // Expected: docs/guides/multiplayer.md#player-two (one remote player, on pad port 2)

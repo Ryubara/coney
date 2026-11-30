@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <cstdint>
 #include <expected>
 #include <functional>
 #include <memory>
@@ -90,8 +91,10 @@ void printGameSummary(GameSession& session, AudioOutput* audio, const audio::Obj
 /// each step passes a fixed step's time, so a run is the same every time. A test-mode run with a session from the
 /// command line (`session`) still waits for each frame to take a real 1/30 s: the other game is another process, which
 /// steps on its own, and without the wait one game would end its run before the other had joined. It stays one step a
-/// frame (docs/guides/multiplayer.md#two-processes).
-void addNetPlayHooks(FrameHooks& hooks, NetPlay& net, NetGame& game, bool realTime, bool session);
+/// frame (docs/guides/multiplayer.md#two-processes). `stallMs` (`--net-stall`, test mode with a session only): the
+/// host waits that long before its first frame with a guest joined, receiving nothing, as a starved process would.
+void addNetPlayHooks(FrameHooks& hooks, NetPlay& net, NetGame& game, bool realTime, bool session,
+                     std::optional<std::uint32_t> stallMs = std::nullopt);
 
 /// A network session's levels in the main loop (docs/guides/multiplayer.md#levels), after addNetPlayHooks(): `levels`
 /// looks at the game each step once network play has received, and `modes`' step gate holds a step the loading

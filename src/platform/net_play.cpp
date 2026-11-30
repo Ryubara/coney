@@ -392,6 +392,8 @@ PortSamples NetPlay::pads(const PortSamples& local) {
 
 std::uint32_t NetPlay::clockSpeedPercent() const { return m_client ? m_client->clockSpeedPercent() : 100; }
 
+bool NetPlay::takeHostStep() { return true; }
+
 net::NetStatus NetPlay::status() const {
     net::NetStatus status;
     if (m_wire) {

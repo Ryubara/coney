@@ -4,13 +4,15 @@
 // and compares the digests they write.
 //
 //   net_pair_check pair    --coney EXE --work DIR --host-script FILE --guest-script FILE --frames N --guest-frames N
-//                          [--guest-after TEXT] [--barrier] [-- ARGS...]
+//                          [--guest-after TEXT] [--barrier] [--host-stall MS] [-- ARGS...]
 //   net_pair_check offline --coney EXE --work DIR --host-script FILE --frames N [-- ARGS...]
 //
 // `pair` starts a headless host on a free port of 127.0.0.1 and, once it says it is hosting, a headless guest that
 // joins it, each with its input script; then replays the host's session record headless with no session. It checks
 // that every snapshot the guest decoded has the digest of what the host's snapshot left it holding, that the host
-// played the guest's pad on port 2, and that the replay gives the host's digest on every step. With --guest-after the
+// played each button the guest's script presses on port 2, and that the replay gives the host's digest on every step.
+// With --host-stall the host stops MS milliseconds once the guest has joined (`--net-stall`), as a process the
+// machine's load starves, and the guest's presses must still all be played. With --guest-after the
 // guest starts only once the host has also printed TEXT (a level's first frame of play). With --barrier the guest takes
 // ARGS too, so its game loads the host's level, and the host's loading barrier holds its steps until the guest plays it
 // (docs/guides/multiplayer.md#levels): the check then also asks for held steps in the session record, which the replay
@@ -29,6 +31,7 @@
 #include <SDL3/SDL_timer.h>
 
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -64,6 +67,7 @@ struct Args {
     std::string frames;
     std::string guestFrames;
     std::string guestAfter;         // the host's output to wait for before the guest starts; empty: its hosting line
+    std::string hostStall;          // --host-stall: the host's `--net-stall` milliseconds; empty: none
     bool barrier = false;           // --barrier: the guest loads the level too, and the host holds for it
     std::vector<std::string> extra; // after `--`: the host's runs, and the guest's with --barrier
 };
@@ -82,8 +86,9 @@ std::optional<Args> parseArgs(int argc, char** argv) {
     Args args;
     args.mode = argv[1];
     std::map<std::string_view, std::string*> values{
-        {"--coney", &args.coney},   {"--host-script", &args.hostScript},   {"--guest-script", &args.guestScript},
-        {"--frames", &args.frames}, {"--guest-frames", &args.guestFrames}, {"--guest-after", &args.guestAfter},
+        {"--coney", &args.coney},          {"--host-script", &args.hostScript},   {"--guest-script", &args.guestScript},
+        {"--frames", &args.frames},        {"--guest-frames", &args.guestFrames}, {"--guest-after", &args.guestAfter},
+        {"--host-stall", &args.hostStall},
     };
     std::string work;
     values.emplace("--work", &work);
@@ -300,10 +305,13 @@ int checkPair(const Args& args) {
     if (!args.guestAfter.empty()) {
         watches.push_back(args.guestAfter);
     }
-    Run host(args.coney,
-             hostRun(args, {"--host", "127.0.0.1:0", "--net-name", "Host", "--digest", hostDigest.string(),
-                            "--digest-net", hostNet.string(), "--net-record", record.string()}),
-             "host", watches);
+    std::vector<std::string> hosting{"--host",       "127.0.0.1:0",       "--net-name",   "Host",
+                                     "--digest",     hostDigest.string(), "--digest-net", hostNet.string(),
+                                     "--net-record", record.string()};
+    if (!args.hostStall.empty()) {
+        hosting.insert(hosting.end(), {"--net-stall", args.hostStall});
+    }
+    Run host(args.coney, hostRun(args, std::move(hosting)), "host", watches);
     if (!host.waitFor(0)) {
         host.finish();
         say("FAIL: the host never said it was hosting");
@@ -354,22 +362,42 @@ int checkPair(const Args& args) {
         ok = false;
     }
 
-    // The host played the guest's pad on port 2: some recorded step holds a button.
+    // The host played the guest's pad on port 2: each button the guest's script presses is held on some recorded step.
+    // A press is held for a second, longer than the host's input buffer lets the guest's steps pile up, so only a
+    // guest that ran ahead of a stalled host could lose one (docs/guides/multiplayer.md#two-processes).
+    const auto guestEvents = coney::loadInputScript(args.guestScript);
+    if (!guestEvents) {
+        say(std::format("FAIL: {}", guestEvents.error().message));
+        return 1;
+    }
+    std::uint16_t scripted = 0;
+    for (const coney::InputEvent& event : *guestEvents) {
+        if (event.port == 0 &&
+            (event.action == coney::InputEvent::Action::Press || event.action == coney::InputEvent::Action::Tap)) {
+            scripted |= event.buttons;
+        }
+    }
     std::ifstream recordFile(record);
     std::size_t pressed = 0;
+    std::uint16_t played = 0;
     std::size_t events = 0;
     std::size_t held = 0;
     for (std::string text; std::getline(recordFile, text);) {
         if (const auto line = coney::net::parseRecordLine(text); line) {
-            pressed += line->kind == coney::net::RecordLine::Kind::Pad && line->pad.connected && line->pad.buttons != 0;
+            const bool pad = line->kind == coney::net::RecordLine::Kind::Pad && line->pad.connected;
+            pressed += pad && line->pad.buttons != 0;
+            played |= pad ? line->pad.buttons : std::uint16_t{0};
             events += line->kind == coney::net::RecordLine::Kind::Event;
             held += line->kind == coney::net::RecordLine::Kind::Hold;
         }
     }
-    say(std::format("record: {} steps with a button held on port 2, {} events, {} steps held for the guest's load",
-                    pressed, events, held));
-    if (pressed == 0) {
-        say("FAIL: the host never played the guest's buttons on port 2");
+    say(std::format("record: {} steps with a button held on port 2, {} of the {} buttons the guest's script presses, "
+                    "{} events, {} steps held for the guest's load",
+                    pressed, std::popcount(static_cast<std::uint16_t>(played & scripted)), std::popcount(scripted),
+                    events, held));
+    if ((played & scripted) != scripted) {
+        say(std::format("FAIL: the host never played buttons {:04x} of the guest's script on port 2",
+                        scripted & ~played & 0xffff));
         ok = false;
     }
     if (args.barrier && held == 0) {
@@ -453,7 +481,7 @@ int main(int argc, char** argv) {
     const std::optional<Args> args = parseArgs(argc, argv);
     if (!args) {
         std::fputs("usage: net_pair_check pair|offline --coney EXE --work DIR --host-script FILE [--guest-script FILE] "
-                   "--frames N [--guest-frames N] [--guest-after TEXT] [--barrier] [-- ARGS...]\n",
+                   "--frames N [--guest-frames N] [--guest-after TEXT] [--barrier] [--host-stall MS] [-- ARGS...]\n",
                    stderr);
         return 2;
     }

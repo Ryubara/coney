@@ -794,7 +794,8 @@ endif()
 # the games have no humans, so the digests cover the pads and the snapshots' plumbing; the disc-backed pair below
 # plays level99 with its humans. Each run's frames are paced at 30 a second for the whole run when --host or --join
 # is given, so the host's 600 frames take twenty seconds, ample for a guest started under load to join and play its
-# script.
+# script; and a joined guest steps only after the host has (test mode's lockstep), so the host stalled for three
+# seconds after the join (--host-stall), as the machine's load can stall it, still plays every press of the guest's.
 # The digest's options are the debug build's (main.cpp), so the release-only build has none of these.
 if(CONEY_DEBUG_TOOLS)
     add_executable(net_pair_check support/net_pair_check.cpp)
@@ -805,7 +806,7 @@ if(CONEY_DEBUG_TOOLS)
     add_test(NAME coney.net.two_processes
              COMMAND net_pair_check pair --coney $<TARGET_FILE:coney> --work ${CMAKE_CURRENT_BINARY_DIR}/net_pair
                      --host-script ${_net_host_script} --guest-script ${_net_guest_script} --frames 600
-                     --guest-frames 200)
+                     --guest-frames 200 --host-stall 3000)
     add_test(NAME coney.net.offline_unchanged
              COMMAND net_pair_check offline --coney $<TARGET_FILE:coney> --work ${CMAKE_CURRENT_BINARY_DIR}/net_offline
                      --host-script ${_net_host_script} --frames 300)

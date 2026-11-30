@@ -295,6 +295,10 @@ struct Options {
     /// `--net-replay FILE`: play a `--net-record` file's pads on port 2, with no session, so the run gives the recorded
     /// host's digests again. Makes the run test mode; cannot be combined with netHost or netJoin.
     std::optional<std::string> netReplayFile;
+    /// `--net-stall MS`: hosting in test mode, the host waits MS milliseconds of real time (1 to 10000) before the
+    /// first step after a guest joins, receiving nothing, as a process the machine's load starves: the two-process
+    /// check's test of test mode's lockstep (docs/guides/multiplayer.md#two-processes). Requires netHost.
+    std::optional<std::uint32_t> netStallMs;
     // 4-byte-aligned: ints and structs of floats or ints.
     /// Stop after this many frames; unset means run until the window closes. Tests and CI use it. A frame here is
     /// one fixed 1/30 s step and one render: `--frames` puts Coney in test mode (isTestMode()).

@@ -83,6 +83,13 @@ class NetPlay final {
     /// (net::NetClient::clockSpeedPercent()), a little fast or slow so its input commands reach the host as early as
     /// the host wants them; else 100. The main loop multiplies the debug menus' time scale by it.
     [[nodiscard]] std::uint32_t clockSpeedPercent() const;
+    /// Test mode's lockstep (addNetPlayHooks(), docs/guides/multiplayer.md#two-processes): whether this game may run
+    /// its next step. Joined to a host and in its level, it may once for each snapshot the host has sent since (one a
+    /// host step), so its steps, and the pad each sends, never run ahead of the host's: a host the machine stalls finds
+    /// no backlog its input buffer would skip. It takes everything that has arrived first (NetClient::drain(), which
+    /// counts no step toward a time-out) and true takes one of the host's steps. Always true when not joined, while
+    /// this game loads the host's level (the host holds then and sends none) and when hosting.
+    [[nodiscard]] bool takeHostStep();
     /// Hosting: the humans of the host's game this step (net::GameHumans::humans()), which afterStep() sends each
     /// joined player as a snapshot. The game hands them over once a step, before afterStep(); the last ones given are
     /// sent while no new ones come (the game paused, or between levels with none).

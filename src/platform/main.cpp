@@ -1518,7 +1518,8 @@ int main(int argc, char** argv) {
         };
     }
     // Network play receives before each step and sends after it.
-    coney::platform::addNetPlayHooks(hooks, netPlay, netGame, pacer.has_value(), options->netHost || options->netJoin);
+    coney::platform::addNetPlayHooks(hooks, netPlay, netGame, pacer.has_value(), options->netHost || options->netJoin,
+                                     options->netStallMs);
     // The time controls hold steps (pause, a scale below 1x), and so does the loading barrier; a held step still reads
     // the pads for the menus, and the frame still renders the game's last step.
     coney::platform::addNetLevelHooks(hooks, modes, netLevels, netGame,
