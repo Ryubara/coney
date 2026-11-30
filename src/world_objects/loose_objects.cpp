@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <iterator>
 
+#include "world_objects/melee_weapons.h"
 #include "world_objects/props.h"
 
 // Research: docs/research/physics.md#settle, docs/research/physics.md#movers, docs/research/objects.md#throws,
@@ -331,25 +332,36 @@ void LooseObjects::update(LooseObject& object, const RayTest& ray, std::optional
     }
 }
 
+// The world object's contact handler for a loose object's move: the wear, the break, the impact, the settle and the
+// bounce, in its order.
+// @orig 0x00394050 WorldObject_OnContact (unknown)
 void LooseObjects::contact(LooseObject& object, anim::Vec3 point, const RayContact& contact, float dt,
                            std::optional<LooseImpact>& impact) {
     const anim::Vec3 n = anim::normalise(contact.normal);
     const bool floor = !contact.body && n.z > kFloorNormalZ;
-    // The contact vector +0xb0: the normal × the speed into the surface × the update's length.
+    // The contact vector +0xb0: the normal × the speed into the surface × the update's length (negative when it
+    // moves away from the surface, as the original leaves it).
     const float speed = anim::length(object.velocity);
-    object.contactVector = anim::scale(n, std::max(0.0F, -anim::dot(object.velocity, n)) * dt);
+    object.contactVector = anim::scale(n, -anim::dot(object.velocity, n) * dt);
     // Moved back to kBackOff in front of the surface.
     const float reach = object.shape.reach(object.rotation, anim::scale(n, -1.0F));
     const anim::Vec3 centre = anim::add(point, anim::scale(n, reach + kBackOff));
     object.position = anim::subtract(centre, turnBy(object.rotation, object.shape.centre));
-    // The wear first (OverheadWeapon_ContactDamage): an overhead_weapon or a guitar on every contact, any other object
-    // on a throw's first, its body flag 1 then going, so it wears once per throw; a flying object's second counter
-    // goes first.
-    // @orig 0x003932c8 OverheadWeapon_ContactDamage (unknown)
-    if (object.thrown || object.wearsAlways) {
+    // The wear first, as contactWear() decides it for a loose object: the other side a glass pane, a human or none
+    // (the level mesh), its body flag 1 and its last holder (+0x11c, the thrower) given; a flying object's second
+    // counter goes first. wearsAlways stands for both of the class and material tests, which contactWear() joins.
+    const ContactWear wear = contactWear(ContactWearInput{.overheadWeapon = object.wearsAlways,
+                                                          .otherGlassPane = contact.glassPane,
+                                                          .throwFlag = object.thrown,
+                                                          .lastHolder = object.thrower != 0,
+                                                          .otherHuman = contact.human != 0,
+                                                          .otherNone = !contact.body});
+    if (wear.wears) {
         takeHit(object.counter, object.secondCounter, -1, false, true);
     }
-    object.thrown = false;
+    if (wear.clearsThrowFlag) {
+        object.thrown = false;
+    }
     // A counter at 0 breaks it (WorldObject_Break): no bounce, its velocity and spin zero.
     if (object.counter == 0 || object.secondCounter == 0) {
         object.broken = true;
@@ -365,6 +377,7 @@ void LooseObjects::contact(LooseObject& object, anim::Vec3 point, const RayConta
     // @orig 0x003939a8 WorldObject_OnImpact (unknown)
     if (!contact.body) {
         impact = LooseImpact{.point = point, .contact = contact, .speed = speed, .index = object.impacts};
+        // Coney stand-in: +0x13c is counted per flight, not kept with the object between flights.
         ++object.impacts;
         object.landing = true;
     }
@@ -377,8 +390,9 @@ void LooseObjects::contact(LooseObject& object, anim::Vec3 point, const RayConta
         object.grounded = true;
         return;
     }
-    // The first floor contact starts a settle onto the nearest face the type allows, while a slot is free.
-    if (floor && !object.settling && (object.axisMask & kSettleAxesMask) != 0 && settlesInUse() < kSettleSlots) {
+    // The first floor contact starts a settle onto the nearest face the type allows, while a slot is free; any bit of
+    // the axis byte starts it (a byte with no axis bit settles onto the turn it has).
+    if (floor && !object.settling && object.axisMask != 0 && settlesInUse() < kSettleSlots) {
         object.settle = SettleTurn{.start = object.rotation,
                                    .end = settleTarget(object.rotation, n, object.axisMask),
                                    .t = 0.0F,
@@ -386,12 +400,12 @@ void LooseObjects::contact(LooseObject& object, anim::Vec3 point, const RayConta
         object.settling = true;
         object.angularVelocity = {};
     }
-    // Answer 2 (0x20002 on a floor): the velocity bounces off the normal with the type's restitution.
+    // Answer 2 (0x20002 on a floor): the velocity bounces off the normal with the type's restitution e: its part d
+    // along the normal goes when it is into the surface, and e × d goes whatever its sign (so (1 + e) × d into it).
     // @orig 0x0033d8f0 PhysicsVec_Bounce (physics.cpp)
     const float into = anim::dot(object.velocity, n);
-    if (into < 0.0F) {
-        object.velocity = anim::subtract(object.velocity, anim::scale(n, (1.0F + object.restitution) * into));
-    }
+    const float taken = into < 0.0F ? (1.0F + object.restitution) * into : object.restitution * into;
+    object.velocity = anim::subtract(object.velocity, anim::scale(n, taken));
     // On a floor the move keeps the mesh's contact scale: the velocity scaled by it, its z only when upward.
     if (floor) {
         object.velocity.x *= kMeshContactScale;

@@ -230,8 +230,13 @@ name = "PhysicsVec_Bounce"
 page = "physics-bodies.md#u3-bounce"
 level = "confirmed-code"
 note = "the level is from [physics.md#original-structure](physics.md#original-structure)"
-coney = "src/physics/body_sweep.h:bounce"
-status = "legacy"
+coney = "src/world_objects/loose_objects.cpp:LooseObjects::contact"
+status = "compared"
+
+[[function.gaps]]
+what = "the body sweep's own port, physics::bounce (src/physics/body_sweep.h), carries the tag too and is not compared yet"
+relation = "stand-in"
+issue = 711
 
 [[function]]
 address = 0x0033d9d8
@@ -1120,7 +1125,22 @@ role = "the world object's contact handler (vtable `0x005453a0` `+0xfc`)"
 level = "confirmed-code"
 note = "confirmed (code); role inferred"
 coney = "src/world_objects/loose_objects.h:LooseObjects::contact"
-status = "legacy"
+status = "compared"
+
+[[function.gaps]]
+what = "ThrownObject_HitHumanTest's kinds 0x1d and 0x22 and the stuck knife's answer 0x40000 are not built; the hit itself is the play mode's flyingHitHuman"
+relation = "stand-in"
+issue = 711
+
+[[function.gaps]]
+what = "the contacts with cars (their sounds, noise and crimes) and a held object's paths (its body calls, the drop on flag 0x20000, answers 0 and 5)"
+relation = "not-ported"
+issue = 711
+
+[[function.gaps]]
+what = "the contacts with other world objects and panes (ThrownObject_OnContact), and a holder looking for a pickup after a pane"
+relation = "not-ported"
+issue = 712
 
 [[function]]
 address = 0x00395a10

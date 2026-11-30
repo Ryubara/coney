@@ -486,6 +486,7 @@ TEST_CASE("an object that survives a human's contact bounces off and does not me
     // pass through the human it met from then on, so he is met once.
     ObjectType crate = brickType();
     crate.className = "simple_object";
+    crate.axis = 0; // No settle: it stays in flight, bouncing.
     crate.value = 3;
     LooseObjects objects;
     objects.start(2, Vec3{0, 0, 1.2F}, {}, LooseObjects::Kind::of(crate), Vec3{10.0F, 0, 0}, {}, kThrowerHandle);
@@ -500,4 +501,42 @@ TEST_CASE("an object that survives a human's contact bounces off and does not me
         }
     }
     CHECK(hits == 1);
+}
+
+TEST_CASE("a thrown object does not wear against a glass pane and keeps its throw flag for its next contact",
+          "[world_objects][physics][throw]") {
+    // Expected: objects.md#throws, confirmed (code) at 0x003932c8 (its fourth argument is Object_AsGlassPane of the
+    // other side, 0x00394050): a loose object never wears against a pane.
+    ObjectType crate = brickType();
+    crate.className = "simple_object";
+    crate.axis = 0; // No settle: it stays in flight, bouncing.
+    crate.value = 2;
+    constexpr double kThrower = 228;
+    // A pane standing at y = 0.5, met from the side the throw comes from, then the floor at z = 0.
+    const auto paneThenFloor = [](Vec3 origin, Vec3 direction, float length) -> std::optional<RayContact> {
+        if (origin.y < 0.5F && direction.y > 0.0F) {
+            const float distance = (0.5F - origin.y) / direction.y;
+            if (distance <= length) {
+                return RayContact{.distance = distance, .normal = {0, -1, 0}, .body = true, .glassPane = true};
+            }
+        }
+        return floorRay(origin, direction, length);
+    };
+    LooseObjects objects;
+    objects.start(1, Vec3{0, 0, 1.0F}, {}, LooseObjects::Kind::of(crate), Vec3{0.0F, 6.0F, 0.0F}, {}, kThrower);
+    // Stepped until it bounces back off the pane: nothing spent, the flag kept.
+    for (int i = 0; i < 30 && objects.find(1) != nullptr && objects.find(1)->velocity.y > 0.0F; ++i) {
+        objects.step(paneThenFloor);
+    }
+    REQUIRE(objects.find(1) != nullptr);
+    CHECK(objects.find(1)->velocity.y < 0.0F);
+    CHECK(objects.find(1)->counter == 2);
+    CHECK(objects.find(1)->thrown);
+    // The floor then wears it once, and its thrower's contact clears the flag.
+    for (int i = 0; i < 60 && objects.find(1) != nullptr && objects.find(1)->thrown; ++i) {
+        objects.step(paneThenFloor);
+    }
+    REQUIRE(objects.find(1) != nullptr);
+    CHECK(objects.find(1)->counter == 1);
+    CHECK_FALSE(objects.find(1)->thrown);
 }

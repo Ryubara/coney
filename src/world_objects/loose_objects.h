@@ -82,6 +82,8 @@ struct RayContact {
     bool body = false;
     std::uint8_t material = 0;
     double human = 0; ///< The human whose body it was, by script handle; 0 for none.
+    /// The body was a glass pane's (`Object_AsGlassPane`), which a contact never wears against.
+    bool glassPane = false;
 };
 
 /// The test a loose object's move asks for: the first surface along the ray from `origin` in the unit direction
