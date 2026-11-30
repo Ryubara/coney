@@ -108,6 +108,7 @@ add_library(coney_core STATIC
     gamemodes/mission_failed_mode.cpp
     gamemodes/movie_player.cpp
     gamemodes/pause_mode.cpp
+    gamemodes/destroy_let_go.cpp
     gamemodes/play_level_cast.cpp
     gamemodes/play_level_hats.cpp
     gamemodes/play_level_held.cpp
@@ -444,6 +445,7 @@ target_sources(coney_core PRIVATE
     ai/steal_goals.cpp
     ai/destroy_goal.cpp
     ai/dealer_goal.cpp
+    ai/defeat.cpp
     ai/engage_goals.cpp
     ai/melee_goal.cpp
     ai/pedestrian_goal.cpp

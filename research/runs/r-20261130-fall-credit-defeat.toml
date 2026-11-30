@@ -1,0 +1,42 @@
+version = 1
+id = "r-20261130-fall-credit-defeat"
+date = "2026-11-30"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "e8b6cef3f14fbcaa69a82e9efc82284d465048015f56c75c3907b35292237204"
+
+[who]
+agent = "a77a8b27d04448de6"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2-c"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "r-20261122-fall-out-of-world's fall: PoizoCiv (level99 street, brain type 4) moved to z -300 by its transform; breakpoints on Human_Destroy, Human_CreditDefeat (a0 = the human) and Brain_TearDown (a0 = his brain); at each the arguments, the record's foe (+0xcc) and last hitter (+0xd0) and the brain's action count (+0x2e) read"
+
+[values]
+destroy_second_argument = 0
+credit_defeat_calls = 1
+record_foe = -1
+record_last_hitter = -1
+brain_type = 4
+actions_at_destroy = 0
+actions_at_teardown = 0
+teardown_second_argument = 0
+spawner_slot = -1
+
+[addresses]
+human = 0x00641350
+record = 0x0065a6c0
+brain = 0x006d56e0
+destroy_caller_ra = 0x002495ac
+teardown_caller_ra = 0x0023089c

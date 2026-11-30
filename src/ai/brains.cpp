@@ -116,20 +116,47 @@ void Brains::destroy(human::Human& human) {
     if (brain == nullptr) {
         return;
     }
-    // Knocked out unless down or dead already (Human_KnockOut): the bit first, so his gang counts him down when it
-    // hears event 18 about his foe (Brain_OnKnockedOut, his brain cleared first). **Coney's choice**: Coney keeps no
-    // dead bit, so down or dead (Human::downOrDead()) stands for it.
-    if (human.downOrDead()) {
-        return;
+    // A human not dead is knocked out and credited; a dead one, whose defeat was credited when he went down, is not.
+    if (!human.dead()) {
+        // Stand-in: the foe is the brain's target he had, for the record's foe (Human_GetFoe, record +0xcc), which
+        // Coney does not keep; one knocked out already dropped his target then, so his defeat has no foe.
+        Brain* foe = brain->target();
+        // Knocked out unless down or dead already (Human_KnockOut does nothing for one knocked out): the bit first, so
+        // his gang counts him down when it hears event 18 about his foe (Brain_OnKnockedOut, his brain cleared first).
+        // **Coney's choice**: down or dead (Human::downOrDead()) stands for the knock-out's own test.
+        if (!human.downOrDead()) {
+            human.script().knockedOut = true;
+            human.loseBlockHumans();
+            human.endSlowMotion();
+            brain->setDownReported(true);
+            foe = brain->knockOut();
+            static_cast<void>(deliverEvent(*brain, BrainEvent{.id = kEventDown, .other = foe}));
+        }
+        creditDefeat(*brain, foe);
+        // Stand-in: no dead bit is set nor the knock-out cleared, and Coney keeps no flag table (0x00715390): he leaves
+        // the world at the step's end (ai::AiHumans::destroy()), and nothing reads them before.
     }
-    // Stand-in: event 18's foe is the brain's target he had, for the record's foe (Human_GetFoe, record +0xcc),
-    // which Coney does not keep.
-    human.script().knockedOut = true;
-    human.loseBlockHumans();
-    human.endSlowMotion();
-    brain->setDownReported(true);
-    Brain* foe = brain->knockOut();
-    static_cast<void>(deliverEvent(*brain, BrainEvent{.id = kEventDown, .other = foe}));
+    // His overhead icon (+0x360) goes, dead or not (Human_RemoveOverheadIcon).
+    human.removeOverheadIcon();
+    // Stand-ins: nothing burns in Coney, so no heat effect is stopped; a spawner that made him counts him off at its
+    // next update (Spawners::forgetGone()) rather than here. **Not ported** (#1402): his radar blip removed.
+}
+
+void Brains::creditDefeat(Brain& beaten, Brain* foe) {
+    // His line stopped, his interrogation failed and the foe player's statistics: the game's part.
+    if (m_defeatHook) {
+        m_defeatHook(beaten, foe);
+    }
+    // Brain_TearDown: his brain cleared and stopped, then out of his gang, which his brain still names, so event 2
+    // about the foe reaches his own message-2 handler, his gang's (with the members left) and its tactic (a member
+    // died), then his brain. Stand-in: with no foe the original passes the object that last hit him (record +0xd0),
+    // which Coney does not keep. Stand-in too: the event is not followed by the spawner slot test (below).
+    beaten.tearDown();
+    m_gangs.leave(beaten);
+    static_cast<void>(deliverEvent(beaten, BrainEvent{.id = kGangMessageHeadcount, .other = foe}));
+    // Stand-in for GangSpawner_OnHumanGone: a spawner counts him off at its next update, once his handle no longer
+    // names a living human (Spawners::forgetGone()). **Not ported** (#1402): his radar blip removed.
+    beaten.human().removeOverheadIcon();
 }
 
 Brain* Brains::find(const human::Human& human) {

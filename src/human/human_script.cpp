@@ -60,8 +60,9 @@ void Human::heal(bool full) {
     const int maximum = health.maximum();
     health.set(full ? maximum : std::min(health.value() + (maximum >> 1), maximum));
     heal();
-    // Not ported: the linked object's release (#1640) and the glow colour (+0x644) zeroed, as no Coney human has one
-    // (#1718).
+    // Coney stand-in: no linked object (+0x358) is released, as Coney links no object to a human
+    // (docs/research/characters-script.md#coneys-implementation). Not ported: the glow colour (+0x644) zeroed, as no
+    // Coney human has one (#1718).
 }
 
 void Human::setNormalMode(bool full) {

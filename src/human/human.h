@@ -616,6 +616,17 @@ class Human final : public Holdable {
     [[nodiscard]] bool dead() const { return m_dead; }
     /// Sets dead() (the characters' step makes him so, docs/research/characters-ground.md#taken-away).
     void setDead(bool dead) { m_dead = dead; }
+    /// The icon over his head goes (human `+0x360`, sent message `0x15` and cleared): the original keeps one icon
+    /// there, which Coney keeps as a script's spinning icon (ScriptState::icon) and the interrogation's
+    /// (ScriptState::interrogationIcon), so both go (docs/research/characters/index.md#destroy).
+    /// @orig 0x00227388 Human_RemoveOverheadIcon (unknown)
+    void removeOverheadIcon() {
+        // Stand-in: the icon is no object here, so nothing is resolved nor sent message 0x15; clearing the state the
+        // renderer reads removes it, and clearing an empty one changes nothing.
+        m_script.icon.clear();
+        m_script.iconParam = 0;
+        m_script.interrogationIcon = false;
+    }
     /// Takes him away (record state `0x200000000`, as a fall out of the world does: outOfWorld()): the characters'
     /// step fades him out and destroys him.
     void takeAway() { m_outOfWorld = true; }

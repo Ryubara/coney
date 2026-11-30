@@ -92,6 +92,31 @@ class ScriptedHumans final : public script::HumanBindingHost {
     using PlayerHuman = std::function<std::optional<double>(int slot)>;
     /// Sets the players' list; an empty one has no players, so an arrest counts nothing.
     void setPlayerHuman(PlayerHuman query) { m_playerHuman = std::move(query); }
+    /// What the defeat's statistics read beyond the brains: the `CfgChar` category (`+0x11b`) of a character class
+    /// (nothing for none) and the game mode (game state `+0x158`, `GetGameMode`: 0 in the story).
+    struct DefeatLookups {
+        std::function<std::optional<int>(int characterClass)> category;
+        std::function<std::uint32_t()> gameMode;
+    };
+    /// Sets the defeat's lookups; with none, no class has a category and the game mode is 0.
+    void setDefeatLookups(DefeatLookups lookups) { m_defeatLookups = std::move(lookups); }
+    /// The sound's cut of a beaten human's line, forced (`Human_StopSpeech(h, 1)`).
+    using SpeechStop = std::function<void(double human)>;
+    /// Sets the defeat's speech cut; with none (no sound), nothing is cut.
+    void setSpeechStop(SpeechStop stop) { m_speechStop = std::move(stop); }
+    /// The scripts' and statistics' part of `beaten`'s defeat by `foe` (null for none), as `Human_CreditDefeat` runs it
+    /// before tearing his brain down: his line is cut, forced (setSpeechStop()), then an interrogable human's
+    /// interrogation fails (succeedInterrogation() with no mugger and false), then a foe who is a player
+    /// (setPlayerHuman()) is credited the events ai::defeatStats() gives for the beaten human's brain type and class
+    /// (setStats(), setDefeatLookups()). Research: docs/research/characters/index.md#credit-defeat
+    /// @orig 0x00230740 Human_CreditDefeat (unknown)
+    void creditDefeat(Brain& beaten, const Brain* foe);
+    /// The interrogation of `victim` ends (`Interrogation_Succeed`): while it is his overhead icon, the interrogation's
+    /// icon goes (Human::removeOverheadIcon()); his callback, when he has one, is called with him, the `mugger`'s
+    /// handle (NilHandle for none) and `ok` (Lua 4's false is nil, so a failure passes two arguments); then the
+    /// callback and the four lines are cleared, so it ends once. Research: docs/research/crimes.md#interrogation
+    /// @orig 0x00226168 Interrogation_Succeed (unknown)
+    void succeedInterrogation(Brain& victim, const Brain* mugger, bool ok);
     void setPushable(double human, bool pushable) override;
     void setMoney(double human, int dollars) override;
     /// Kept with a 100 % chance (`+0x278` = 100).
@@ -245,8 +270,10 @@ class ScriptedHumans final : public script::HumanBindingHost {
     PlayerHuman m_playerHuman;      // setPlayerHuman()
     TagStart m_tagStart;
     TagBlank m_tagBlank;
-    HeldKind m_heldKind; // setHeldKind()
-    HeldDrop m_heldDrop; // setHeldDrop()
+    HeldKind m_heldKind;           // setHeldKind()
+    HeldDrop m_heldDrop;           // setHeldDrop()
+    DefeatLookups m_defeatLookups; // setDefeatLookups()
+    SpeechStop m_speechStop;       // setSpeechStop()
 };
 
 } // namespace coney::ai

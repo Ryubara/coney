@@ -138,9 +138,14 @@ coney = "src/ai/brains.h:Brains::destroy"
 status = "compared"
 
 [[function.gaps]]
-what = "only the knock-out with its event 18 and the removal are ported: the crew status tag, sounds, linked and held objects, props and gear, the defeat's statistics and event 2, the overhead icon, radar, heat effect, spawner and the player's record, panel and list are not"
+what = "the radar blip removed"
 relation = "not-ported"
-issue = 1640
+issue = 1402
+
+[[function.gaps]]
+what = "the crew list entry, the hat, the carried prop and the spawner go at their next update; no context action, voice line, grab sound, linked object, flag table or heat effect is kept; the player branch is never reached (a fallen player is put back)"
+relation = "stand-in"
+question = "characters/index.md#q-destroy-stand-ins"
 
 [[function]]
 address = 0x0021cda8
@@ -553,6 +558,15 @@ relation = "stand-in"
 question = "characters-ground.md#q-landing-inputs"
 
 [[function]]
+address = 0x00227388
+name = "Human_RemoveOverheadIcon"
+page = "characters/index.md#destroy"
+role = "the overhead icon `+0x360` sent message `0x15` and its handle cleared"
+level = "confirmed-code"
+coney = "src/human/human.h:Human::removeOverheadIcon"
+status = "compared"
+
+[[function]]
 address = 0x00228258
 name = "Human_IsBusy"
 page = "characters-classes.md#power-class-bytes"
@@ -718,6 +732,25 @@ role = "When hidden (0x200000), not running and with a target, clears the hidden
 level = "confirmed-code"
 coney = "src/human/human.h:Human::leaveHiding"
 status = "legacy"
+
+[[function]]
+address = 0x00230740
+name = "Human_CreditDefeat"
+page = "characters/index.md#credit-defeat"
+role = "a beaten human's end: speech stopped, interrogation failed, the foe player's statistics by brain type, the brain torn down with event 2, radar blip and overhead icon removed"
+level = "confirmed-code"
+coney = "src/ai/brains.h:Brains::creditDefeat"
+status = "compared"
+
+[[function.gaps]]
+what = "the radar blip removed"
+relation = "not-ported"
+issue = 1402
+
+[[function.gaps]]
+what = "with no foe, the object that last hit him (record +0xd0) passed to the tear-down: Coney keeps none"
+relation = "stand-in"
+question = "characters/index.md#q-defeat-foe"
 
 [[function]]
 address = 0x00231b60

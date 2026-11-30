@@ -16,11 +16,13 @@
 
 #include "ai/brain.h"
 #include "ai/brains.h"
+#include "ai/defeat.h"
 #include "ai/gangs.h"
 #include "ai/route_planner.h"
 #include "ai/scripted_brains.h"
 #include "ai/scripted_goals.h"
 #include "animation/anim_math.h"
+#include "characters/character_class.h"
 #include "core/crowd_limits.h"
 #include "human/human.h"
 #include "human/human_flags.h"
@@ -309,6 +311,57 @@ void ScriptedHumans::countArrestHarmony(const Brain& brain) const {
             return;
         }
     }
+}
+
+void ScriptedHumans::creditDefeat(Brain& beaten, const Brain* foe) {
+    // His line is cut first, forced (Human_StopSpeech(h, 1)).
+    if (m_speechStop) {
+        m_speechStop(beaten.handle());
+    }
+    // An interrogable human's interrogation fails, with no mugger.
+    if (!beaten.human().script().interrogationCallback.empty()) {
+        succeedInterrogation(beaten, nullptr, false);
+    }
+    // A foe who is a player (a human with a player slot) is credited; any other foe, or none, is not.
+    if (m_stats == nullptr || foe == nullptr || !m_playerHuman) {
+        return;
+    }
+    std::optional<int> slot;
+    for (int player = 0; player < PlayerStats::kPlayers && !slot; ++player) {
+        if (m_playerHuman(player) == foe->handle()) {
+            slot = player;
+        }
+    }
+    if (!slot) {
+        return;
+    }
+    // The class's category (CharClass_Get(+0xcc), byte +0x11b) and the game mode (game state +0x158).
+    std::optional<int> category;
+    if (m_defeatLookups.category && beaten.characterClass() >= 0) {
+        category = m_defeatLookups.category(characters::characterClassOf(beaten.characterClass()).id);
+    }
+    const std::uint32_t mode = m_defeatLookups.gameMode ? m_defeatLookups.gameMode() : 0;
+    for (const DefeatStat& stat : defeatStats(beaten.type(), category, mode)) {
+        m_stats->add(*slot, static_cast<std::size_t>(stat.category), stat.event, 1);
+    }
+}
+
+void ScriptedHumans::succeedInterrogation(Brain& victim, const Brain* mugger, bool ok) {
+    human::ScriptState& script = victim.human().script();
+    // Stand-in: Coney keeps the interrogation's icon apart from the spinning icon, so its flag stands for "the overhead
+    // icon is the interrogation's" (type 0x2a033cab).
+    if (script.interrogationIcon) {
+        victim.human().removeOverheadIcon();
+    }
+    // The callback with the victim, the mugger and the outcome; Lua 4's false is nil, so a failure passes two.
+    if (!script.interrogationCallback.empty()) {
+        const double other = mugger != nullptr ? mugger->handle() : kNilHandle;
+        const std::array<double, 3> args{victim.handle(), other, 1.0};
+        static_cast<void>(
+            m_scripted->call(script.interrogationCallback, std::span<const double>(args).first(ok ? 3 : 2)));
+    }
+    script.interrogationCallback.clear();
+    script.interrogationLines = {};
 }
 
 void ScriptedHumans::setPushable(double human, bool pushable) {

@@ -24,6 +24,7 @@
 #include "characters/character_choice.h"
 #include "characters/character_types.h"
 #include "core/engine_limits.h"
+#include "gamemodes/destroy_let_go.h"
 #include "gamemodes/play_level_simulation.h"
 #include "human/human.h"
 #include "human/player.h"
@@ -82,6 +83,15 @@ void PlayLevelSimulation::makeCast(const ScriptedCast& cast, const ai::AiConfig&
     cast.scripted->setRemover([this](ai::Brain& brain) { m_ai->remove(brain.human()); });
     // A human the characters' step destroys (a fall out of the world) is forgotten by the scripts too.
     m_ai->setDestroyed([scripted = cast.scripted](ai::Brain& brain) { scripted->humanDestroyed(brain); });
+    // What he holds goes first: his held object dropped from the hand (dropHeld()) and destroyed, his carried props
+    // released, whose object goes at the props' next step.
+    m_ai->setLetGo([this](human::Human& human) {
+        coney::letGoOnDestroy(human, m_records, [this, &human](double held) {
+            if (m_pickups != nullptr) {
+                dropHeld(human, held);
+            }
+        });
+    });
     // HuSwitchPlayer hands the pad to a team-mate; the human left behind fights as its class's brain. Outside level99
     // a kind-0 gang's human may take over too.
     cast.scripted->setSwitcher(

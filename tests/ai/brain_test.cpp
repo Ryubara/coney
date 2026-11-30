@@ -100,6 +100,21 @@ class LoggingAction final : public coney::ai::Action {
     bool m_refuses;
 };
 
+// An action that counts the aborts it is asked for and answers each with `answer`.
+class AbortCountingAction final : public coney::ai::Action {
+  public:
+    AbortCountingAction(int& aborts, bool answer) : Action(0), m_aborts(&aborts), m_answer(answer) {}
+    coney::ai::ActionStatus update(Brain& /*brain*/) override { return coney::ai::ActionStatus::Running; }
+    bool abort(Brain& /*brain*/) override {
+        ++*m_aborts;
+        return m_answer;
+    }
+
+  private:
+    int* m_aborts;
+    bool m_answer;
+};
+
 // A 30-damage S1 from a human standing at (40, 40), with the range flags `flags`.
 coney::human::IncomingHit strikeFromFront(std::uint16_t flags) {
     coney::human::IncomingHit hit;
@@ -282,6 +297,26 @@ TEST_CASE("the stack holds ten goals and the queue eight actions; a refused abor
     // Clearing frees from the front and stops at the action that refuses (an attack under way is never cut).
     CHECK_FALSE(brain.clearActions());
     CHECK(brain.actionCount() == coney::ai::kActionQueueSize);
+}
+
+TEST_CASE("a brain torn down asks its started action to abort before freeing it, and frees the actions never started "
+          "unasked",
+          "[ai][destroy]") {
+    // Expected: characters/index.md#credit-defeat, confirmed (code) at 0x0028c4f8 (Brain_TearDown pops every action
+    // with Brain_PopAction(brain, 0)), 0x0028da60 and 0x002f9de0 (Action_AbortAndDestroy calls a started action's
+    // abort, vtable +0x1c, before destroying it; one never started is destroyed unasked)
+    Scene scene;
+    Brain& brain = scene.add({45.0F, 40.0F, 0.0F}, 0.0F, BrainType::Gang);
+    int startedAborts = 0;
+    int waitingAborts = 0;
+    REQUIRE(brain.queueAction(std::make_unique<AbortCountingAction>(startedAborts, true)));
+    brain.update(stepMs(1));
+    REQUIRE(brain.queueAction(std::make_unique<AbortCountingAction>(waitingAborts, true)));
+
+    brain.tearDown();
+    CHECK(startedAborts == 1);
+    CHECK(waitingAborts == 0);
+    CHECK(brain.actionCount() == 0);
 }
 
 TEST_CASE("an action's delay counts down against the time of the brain's last update", "[ai]") {

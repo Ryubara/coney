@@ -179,6 +179,15 @@ relation = "stand-in"
 question = "gang-records.md#q-unkept-fields"
 
 [[function]]
+address = 0x001664d8
+name = "Gang_RemoveMember"
+page = "characters/index.md#credit-defeat"
+role = "a member leaves the gang's list: the spawner's count when asked, the leader cleared, popped to his goal base under a tactic, event 0x16 offered"
+level = "confirmed-code"
+coney = "src/ai/gangs.h:Gangs::leave"
+status = "compared"
+
+[[function]]
 address = 0x00166708
 name = "Gang_CachePlayerInfo"
 page = "ai-gangs.md#original-structure"
@@ -1340,6 +1349,20 @@ status = "compared"
 what = "a human knocked out while wounded still hears event 0x12"
 relation = "not-ported"
 issue = 685
+
+[[function]]
+address = 0x0028c4f8
+name = "Brain_TearDown"
+page = "characters/index.md#credit-defeat"
+role = "a defeated human's brain: goals, actions, enemies and target cleared, out of the gang, event 2 about the foe, the spawner told"
+level = "confirmed-code"
+coney = "src/ai/brain.h:Brain::tearDown"
+status = "compared"
+
+[[function.gaps]]
+what = "the spawner told at once (GangSpawner_OnHumanGone): Coney's spawners count him off at their next update"
+relation = "stand-in"
+question = "characters/index.md#q-destroy-stand-ins"
 
 [[function]]
 address = 0x0028c5d8

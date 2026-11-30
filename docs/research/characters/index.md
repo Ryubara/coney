@@ -4,46 +4,47 @@ system: characters
 owns:
   files: ["Human/Human.cpp"]
   functions: [
-    "0x00217a70", "0x00217dd8", "0x00217ec8", "0x00217f08", "0x00218008", "0x00219238", "0x00219320", "0x00219a28",
-    "0x00219ad0", "0x0021ada0", "0x0021ada8", "0x0021adb0", "0x0021adf8", "0x0021b048", "0x0021b0b8", "0x0021b100",
-    "0x0021b148", "0x0021b1f0", "0x0021b228", "0x0021c080", "0x0021c418", "0x0021c7c8", "0x0021cb78", "0x0021cce8",
-    "0x0021cda8", "0x0021cf20", "0x0021cf80", "0x0021d080", "0x0021d0e0", "0x0021d118", "0x0021d310", "0x0021d530",
-    "0x0021d550", "0x0021d570", "0x0021d848", "0x0021d880", "0x0021d928", "0x0021de48", "0x0021e3a8", "0x0021e940",
-    "0x0021ec30", "0x0021ec38", "0x0021ed28", "0x0021ede0", "0x0021ee50", "0x0021ee88", "0x0021efb0", "0x0021f058",
-    "0x0021f0a0", "0x0021f1d0", "0x0021f208", "0x0021f290", "0x0021f410", "0x0021f548", "0x0021f700", "0x00220360",
-    "0x00220430", "0x002207d0", "0x002208f0", "0x00221080", "0x00221a00", "0x00221aa0", "0x00221c20", "0x00221dd8",
-    "0x002221b0", "0x00222370", "0x00222508", "0x002226e0", "0x00222710", "0x00222868", "0x00222908", "0x00222980",
-    "0x00222a48", "0x00222ad8", "0x00222e40", "0x00222e60", "0x00222e80", "0x00222f48", "0x00223280", "0x00223348",
-    "0x002233a8", "0x002233c8", "0x002233e8", "0x00223400", "0x00223720", "0x00223790", "0x002238e0", "0x00223900",
-    "0x00223940", "0x00223960", "0x002239a0", "0x002239c0", "0x00223a00", "0x00223b98", "0x00223bc0", "0x00223c30",
-    "0x00223c50", "0x00223d38", "0x00223e48", "0x00223e78", "0x00223f58", "0x00224080", "0x002240e8", "0x00224ea0",
-    "0x00224ec8", "0x00224fd0", "0x00225030", "0x002250a0", "0x00225200", "0x00225390", "0x00225500", "0x002256a0",
-    "0x00225998", "0x00225f58", "0x00225fc8", "0x002262f0", "0x002265d0", "0x00226620", "0x00226688", "0x002266d8",
-    "0x002267c8", "0x002267e8", "0x00226910", "0x00226950", "0x00226978", "0x00226998", "0x002269d8", "0x00226a00",
-    "0x00226a20", "0x00226aa0", "0x00226af8", "0x00226e20", "0x00226ea8", "0x00226ee8", "0x00227010", "0x00227060",
-    "0x002270d0", "0x002271c0", "0x00227408", "0x00227428", "0x002274a0", "0x00227738", "0x002278a8", "0x00227a38",
-    "0x00227a60", "0x00227b78", "0x00227c28", "0x00227c48", "0x00227c68", "0x00227c88", "0x00227e18", "0x00227fb8",
-    "0x00228000", "0x00228028", "0x00228070", "0x00228090", "0x002280b0", "0x002280d0", "0x002280f0", "0x00228118",
-    "0x00228140", "0x00228188", "0x002281d8", "0x002282d8", "0x00228360", "0x002283a8", "0x002283c8", "0x002283e8",
-    "0x00228408", "0x00228448", "0x00228468", "0x00228500", "0x00228520", "0x00228540", "0x00228630", "0x00228658",
-    "0x00228680", "0x002286a0", "0x00228730", "0x002287e0", "0x00228818", "0x00228830", "0x00228848", "0x002288c0",
-    "0x00228a70", "0x00228ad8", "0x00228ca8", "0x00228cc0", "0x00228e68", "0x00228ed0", "0x00228f08", "0x00229110",
-    "0x002294c8", "0x00229550", "0x00229570", "0x00229620", "0x002296c0", "0x00229770", "0x00229820", "0x002298b8",
-    "0x00229aa8", "0x0022a980", "0x0022aa78", "0x0022aae8", "0x0022ae30", "0x0022c618", "0x0022d2d8", "0x0022d310",
-    "0x0022d348", "0x0022d380", "0x0022dd08", "0x0022f3c8", "0x0022f4f8", "0x0022f9e0", "0x0022fa78", "0x0022fc00",
-    "0x0022fce8", "0x0022fe10", "0x0022fe48", "0x0022fed0", "0x002300c0", "0x002301f0", "0x002302a8", "0x00230598",
-    "0x002306e8", "0x00230740", "0x00231ac8", "0x00231b60", "0x00231bd8", "0x00231c20", "0x00231c58", "0x002320a0",
-    "0x002323d0", "0x00232430", "0x00232538", "0x00232b78", "0x00233830", "0x00233890", "0x00233b08", "0x00233c40",
-    "0x00233d60", "0x0023b838", "0x0023bc80", "0x0023bcf0", "0x0023bd78", "0x0023be98", "0x0023cd30", "0x0023ceb8",
-    "0x0023cf00", "0x0023cf70", "0x0023d630", "0x0023d660", "0x0023dc50", "0x0023e7e0", "0x0023f9d0", "0x0023fb00",
-    "0x0023fea8", "0x00240800", "0x00240850", "0x00240890", "0x00242ce0", "0x002432b0", "0x00243360", "0x00243420",
-    "0x002445f8", "0x00244620", "0x00244640", "0x002446a8", "0x002446b0", "0x00247a08", "0x00247a50", "0x00247fc0",
-    "0x00248110", "0x002482e0", "0x00248428", "0x00248980", "0x00249050", "0x00249108", "0x00249b98", "0x00249bf8",
-    "0x0024b190", "0x0024b3d8", "0x0024bf78", "0x0024bfa0", "0x0024bfc0", "0x0024c1a0", "0x0024c560", "0x0024c7b0",
-    "0x0024cac8", "0x0024cbb0", "0x0024cd30", "0x0024ce40", "0x0024cef0", "0x0024d340", "0x0024d420", "0x0024e1f8",
-    "0x0024e478", "0x0024e608", "0x00250398", "0x00250b10", "0x00250bb8", "0x00250db0", "0x00250e00", "0x00250e48",
-    "0x00252108", "0x00252ae0", "0x00252b08", "0x00252c28", "0x00255540", "0x00255cf8", "0x0025fcb0", "0x00358428",
-    "0x004197a8", "0x00419a68", "0x00419e10", "0x0041a9c0", "0x0041cf78", "0x0041d428", "0x0041d890", "0x0041ddb8",
+    "0x001664d8", "0x00217a70", "0x00217dd8", "0x00217ec8", "0x00217f08", "0x00218008", "0x00219238", "0x00219320",
+    "0x00219a28", "0x00219ad0", "0x0021ada0", "0x0021ada8", "0x0021adb0", "0x0021adf8", "0x0021b048", "0x0021b0b8",
+    "0x0021b100", "0x0021b148", "0x0021b1f0", "0x0021b228", "0x0021c080", "0x0021c418", "0x0021c7c8", "0x0021cb78",
+    "0x0021cce8", "0x0021cda8", "0x0021cf20", "0x0021cf80", "0x0021d080", "0x0021d0e0", "0x0021d118", "0x0021d310",
+    "0x0021d530", "0x0021d550", "0x0021d570", "0x0021d848", "0x0021d880", "0x0021d928", "0x0021de48", "0x0021e3a8",
+    "0x0021e940", "0x0021ec30", "0x0021ec38", "0x0021ed28", "0x0021ede0", "0x0021ee50", "0x0021ee88", "0x0021efb0",
+    "0x0021f058", "0x0021f0a0", "0x0021f1d0", "0x0021f208", "0x0021f290", "0x0021f410", "0x0021f548", "0x0021f700",
+    "0x00220360", "0x00220430", "0x002207d0", "0x002208f0", "0x00221080", "0x00221a00", "0x00221aa0", "0x00221c20",
+    "0x00221dd8", "0x002221b0", "0x00222370", "0x00222508", "0x002226e0", "0x00222710", "0x00222868", "0x00222908",
+    "0x00222980", "0x00222a48", "0x00222ad8", "0x00222e40", "0x00222e60", "0x00222e80", "0x00222f48", "0x00223280",
+    "0x00223348", "0x002233a8", "0x002233c8", "0x002233e8", "0x00223400", "0x00223720", "0x00223790", "0x002238e0",
+    "0x00223900", "0x00223940", "0x00223960", "0x002239a0", "0x002239c0", "0x00223a00", "0x00223b98", "0x00223bc0",
+    "0x00223c30", "0x00223c50", "0x00223d38", "0x00223e48", "0x00223e78", "0x00223f58", "0x00224080", "0x002240e8",
+    "0x00224ea0", "0x00224ec8", "0x00224fd0", "0x00225030", "0x002250a0", "0x00225200", "0x00225390", "0x00225500",
+    "0x002256a0", "0x00225998", "0x00225f58", "0x00225fc8", "0x002262f0", "0x002265d0", "0x00226620", "0x00226688",
+    "0x002266d8", "0x002267c8", "0x002267e8", "0x00226910", "0x00226950", "0x00226978", "0x00226998", "0x002269d8",
+    "0x00226a00", "0x00226a20", "0x00226aa0", "0x00226af8", "0x00226e20", "0x00226ea8", "0x00226ee8", "0x00227010",
+    "0x00227060", "0x002270d0", "0x002271c0", "0x00227388", "0x00227408", "0x00227428", "0x002274a0", "0x00227738",
+    "0x002278a8", "0x00227a38", "0x00227a60", "0x00227b78", "0x00227c28", "0x00227c48", "0x00227c68", "0x00227c88",
+    "0x00227e18", "0x00227fb8", "0x00228000", "0x00228028", "0x00228070", "0x00228090", "0x002280b0", "0x002280d0",
+    "0x002280f0", "0x00228118", "0x00228140", "0x00228188", "0x002281d8", "0x002282d8", "0x00228360", "0x002283a8",
+    "0x002283c8", "0x002283e8", "0x00228408", "0x00228448", "0x00228468", "0x00228500", "0x00228520", "0x00228540",
+    "0x00228630", "0x00228658", "0x00228680", "0x002286a0", "0x00228730", "0x002287e0", "0x00228818", "0x00228830",
+    "0x00228848", "0x002288c0", "0x00228a70", "0x00228ad8", "0x00228ca8", "0x00228cc0", "0x00228e68", "0x00228ed0",
+    "0x00228f08", "0x00229110", "0x002294c8", "0x00229550", "0x00229570", "0x00229620", "0x002296c0", "0x00229770",
+    "0x00229820", "0x002298b8", "0x00229aa8", "0x0022a980", "0x0022aa78", "0x0022aae8", "0x0022ae30", "0x0022c618",
+    "0x0022d2d8", "0x0022d310", "0x0022d348", "0x0022d380", "0x0022dd08", "0x0022f3c8", "0x0022f4f8", "0x0022f9e0",
+    "0x0022fa78", "0x0022fc00", "0x0022fce8", "0x0022fe10", "0x0022fe48", "0x0022fed0", "0x002300c0", "0x002301f0",
+    "0x002302a8", "0x00230598", "0x002306e8", "0x00230740", "0x00231ac8", "0x00231b60", "0x00231bd8", "0x00231c20",
+    "0x00231c58", "0x002320a0", "0x002323d0", "0x00232430", "0x00232538", "0x00232b78", "0x00233830", "0x00233890",
+    "0x00233b08", "0x00233c40", "0x00233d60", "0x0023b838", "0x0023bc80", "0x0023bcf0", "0x0023bd78", "0x0023be98",
+    "0x0023cd30", "0x0023ceb8", "0x0023cf00", "0x0023cf70", "0x0023d630", "0x0023d660", "0x0023dc50", "0x0023e7e0",
+    "0x0023f9d0", "0x0023fb00", "0x0023fea8", "0x00240800", "0x00240850", "0x00240890", "0x00242ce0", "0x002432b0",
+    "0x00243360", "0x00243420", "0x002445f8", "0x00244620", "0x00244640", "0x002446a8", "0x002446b0", "0x00247a08",
+    "0x00247a50", "0x00247fc0", "0x00248110", "0x002482e0", "0x00248428", "0x00248980", "0x00249050", "0x00249108",
+    "0x00249b98", "0x00249bf8", "0x0024b190", "0x0024b3d8", "0x0024bf78", "0x0024bfa0", "0x0024bfc0", "0x0024c1a0",
+    "0x0024c560", "0x0024c7b0", "0x0024cac8", "0x0024cbb0", "0x0024cd30", "0x0024ce40", "0x0024cef0", "0x0024d340",
+    "0x0024d420", "0x0024e1f8", "0x0024e478", "0x0024e608", "0x00250398", "0x00250b10", "0x00250bb8", "0x00250db0",
+    "0x00250e00", "0x00250e48", "0x00252108", "0x00252ae0", "0x00252b08", "0x00252c28", "0x00255540", "0x00255cf8",
+    "0x0025fcb0", "0x0028c4f8", "0x00358428", "0x004197a8", "0x00419a68", "0x00419e10", "0x0041a9c0", "0x0041cf78",
+    "0x0041d428", "0x0041d890", "0x0041ddb8",
   ]
 ---
 # Characters (humans)
@@ -619,22 +620,39 @@ for (`SetDynamicAnimation`) go the same way into the slots at `+0x3c8`. Confirme
 
 Confirmed (code) at the cited addresses unless a line says otherwise.
 
-`Human_Destroy(human, fromGangCleanup)` (`0x0021c7c8`) removes a human **at once**, inside the call; nothing is
-deferred to a later update. Confirmed (code); in order:
+`Human_Destroy(human, unloading)` (`0x0021c7c8`) removes a human **at once**, inside the call; nothing is deferred to
+a later update. Confirmed (code); in order:
 
-1. Its vtable `+0x12c` (not traced); for a non-player of a kind-0 gang that is down or dead, its entry in a HUD list
-   of eight (HUD `+0x10`, `0x001a07f0`) is removed.
-2. Two effect handles (`+0x168`, `+0x180`) are stopped; the object at `+0x364` is destroyed (vtable `+0x4c`).
-3. With `fromGangCleanup` (0 from `GangDelete`): its gang's message handlers cleared and the gang's tactic told.
-4. **The held object** (`+0x338`) is dropped and then **destroyed** (vtable `+0x4c`, as `ObjDestroy`), so a weapon in
-   the hand does not stay on the ground; the two bone objects `+0x348` / `+0x34c` are destroyed; for a player, the
-   objects its per-panel record holds are destroyed; the object at `+0x358` is let go with a 120 s lifetime.
-5. A human that still has its instance is knocked out first (`Human_KnockOut`) and marked.
+1. Its context action is unregistered (vtable `+0x12c`, `Human_UnregisterContextAction` `0x00240850`, which clears
+   `+0x664`). For an AI human (player slot `+0x1b0` -1) of a kind-0 gang (the Warriors) who is knocked out
+   (`0x00227dd8`) or cuffed (`0x00223b70`), his entry in the [crew status list](../hud-functions-parts.md#crew-status) is
+   removed (`HUD_TagRemoveHuman` `0x001b39a0`, `CrewStatus_Remove` `0x001a07f0`).
+2. His voice line (`+0x168`, `Human_PlayVoiceAt` `0x0021ee88`) and his grab sound (`+0x180`, `0x0021b148`) are stopped
+   when they still play (`Sound_Stop` `0x00110318`); the object at `+0x364` (the hat `Human_SpawnHat` makes,
+   `0x0024bfc0`) is destroyed (its vtable `+0x4c`).
+3. With `unloading` set: his gang's message handlers are cleared (`Gang_ClearMsgHandlers` `0x001647e0`), its tactic
+   stopped when it has one (`Gang_StopTactic` `0x001655e0`), and his interrogation callback `+0x5a0` and mug callback
+   `+0x5a4` zeroed. Only `Humans_DestroyAll` (`0x002323d0`, the level's unload) passes 1 (`li a1, 1` at `0x002323f4`);
+   the characters' step (`0x002495a8`), `Gang_Destroy` (`0x00164790`), `Gang_ClearBums` (`0x0016b950`) and
+   `Gm_InGame_Enter` (`0x0015d074`) pass 0. An earlier reading of this step called it `HuDelete`'s path and gave
+   `GangDelete` the 1.
+4. **The held object** (`+0x338`), when it is a world object (`Object_AsWorldObject` `0x00395f38`), is dropped
+   (`Human_DropHeld` `0x00257f38`) and then **destroyed** (its vtable `+0x4c`), so a weapon in the hand does not stay
+   on the ground. Then `Human_ReleaseCarriedProps` (`0x0024ce40`: a held kind-`0x27` object dropped unless he is
+   throwing, the carried prop `+0x348` destroyed and `+0x348` / `+0x34c` emptied), `Player_RemoveGear` (`0x0024d340`:
+   for a player, the two pairs of gear objects his player state holds destroyed and emptied) and
+   `Human_ReleaseLinkedObject` (`0x0024ca40`: the object at `+0x358` given a 120 s respawn timer and let go).
+5. A human with a record (`+0xd4`) who is **not dead** (`0x100000000`) is knocked out (`Human_KnockOut` `0x00230328`,
+   which does nothing for one knocked out already), **credited** ([The defeat's credit](#credit-defeat)), made dead
+   with the knock-out bit `0x40000` cleared, and his slot's word in the flag table `0x00715390` zeroed. A dead human
+   gets none of it.
 6. The [spinning icon](../characters-appearance.md#spinning-icon) (`+0x360`) is sent message `0x15` and the handle
-   cleared (`Human_RemoveOverheadIcon`, `0x00227388`, confirmed (code)).
+   cleared (`Human_RemoveOverheadIcon`, `0x00227388`, confirmed (code)), for every human.
 7. **Radar**: a blip of the human is removed from both radars (HUD `+0x15d0` and `+0x3f10`, `HUD_RadarRemoveHandle`,
-   `0x001b2b58`, confirmed (code), [HUD](../hud.md)).
-8. A spawner that made it is told (`GangSpawner_OnHumanGone`); the instance is released (`Human_ReleaseInstance`,
+   `0x001b2b58`, confirmed (code), [HUD](../hud.md)); his heat distortion is stopped (`Human_StopHeatEffect`
+   `0x0021adb0`).
+8. A spawner that made it is told (`GangSpawner_OnHumanGone` `0x001672a8`, while his brain's spawner slot `+0x210` is
+   not negative: the credit's tear-down has told it already and set -2); the instance is released (`Human_ReleaseInstance`,
    `0x00217dd8`, confirmed (code)); its script handlers and its brain are cleared.
 9. **A player**: the per-panel record is reset, the **HUD panel detached** (`HUD_DetachPlayer`, `0x001b22f0`, confirmed
    (code)) and `+0x380` = -1; `+0x1b1` = 0; its **pad freed** (`+0x42` = -1) and it is **removed from the player list**
@@ -645,6 +663,60 @@ deferred to a later update. Confirmed (code); in order:
 It does **not** take the human off the camera target list (the list holds handles, and a freed one no longer
 resolves: inferred from `0x00122248`), and it does not choose a new player: destroying the only player leaves the
 list empty. `HuDelete` is a different path ([HuDelete](../../references/bindings/character.md#hudelete)).
+
+### The defeat's credit {#credit-defeat}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
+`Human_CreditDefeat(human)` (`0x00230740`) is what a beaten human's side of a fight ends with. Its two callers are
+`Human_OnHealthOut` (`0x002674c0`, the health run out) and `Human_Destroy` (step 5 above, a human destroyed while not
+dead). In order:
+
+1. His speech line is stopped, forced (`Human_StopSpeech(h, 1)`, `0x0021ec38`, [Sound](../sound.md#speech-cut-in)).
+2. While his interrogation callback `+0x5a0` is set, the interrogation ends with no mugger and a failure
+   (`Interrogation_Succeed(h, 0, 0)`, `0x00226168`): the interrogation icon is removed when it is the overhead icon
+   (type `0x2a033cab`), the callback is called with (him, an invalid handle, false), and the callback and the four
+   lines are cleared, so it runs once ([Interrogation](../crimes.md#interrogation)).
+3. His foe: the record's foe `+0xcc` (`Human_GetFoe` `0x002267a0`), or with none the world object that last hit him
+   (record `+0xd0`, `Human_GetLastHitObject` `0x00228658`). When the foe is a human with a player slot (`+0x1b0` not
+   -1), that player's [statistics](../player-state.md#statistics) are credited by the beaten human's brain type (`+0x04`):
+   - type 2 (gang soldiers): combat event 7 (`Stats_AddCombat`); and in game mode 0 (game state `+0x158`, the story)
+     with a class whose `CfgChar` category (`+0x11b`) is 13 (the bosses and big fighters), mission event 1
+     (`Stats_AddMission`);
+   - type 1 (cops): crime event 4 (`Stats_AddCrime`);
+   - types 4 and 5 (civilians, dealers): crime event 2;
+   - any other type (the players, the Warriors, type 6): nothing.
+4. His brain is **torn down** (`Brain_TearDown` `0x0028c4f8`, with the foe or the object): the reaction goal ended, the
+   goals cleared, the actions popped from the front while any is left (`Brain_PopAction(brain, 0)`, `0x0028da60`), each
+   through `Action_AbortAndDestroy` (`0x002f9de0`), which asks an action that has started to abort first (its vtable
+   `+0x1c`) and frees one never started unasked (one that refused would stay at the front, `Brain_PopAction` returning
+   0, and the loop would ask it again), the enemies cleared (which also stops the brain), the target dropped; he leaves
+   his gang (`Gang_RemoveMember(gang, him, 0)` `0x001664d8`: no longer its leader, out of its list, popped to his goal
+   base under a tactic, and event `0x16` offered with the count left and 0); then he is sent **event 2** about the foe
+   through his own event function (`Human_OnEvent` `0x0021d480`): his own message-2 handler, his gang's (his brain
+   still names the gang: `Gang_RemoveMember` does not clear brain `+0x20c`; `Gang_OnEvent` `0x00164c20` passes the
+   gang's handler him, the foe and the gang's living count, `Gang_CountLiving(gang, 0)`, which no longer holds him),
+   the gang's tactic while the gang has members (the attack tactic's `TacMemberDied` callback), then his brain. Last,
+   a spawner that made him is told (`GangSpawner_OnHumanGone`) and his spawner slot set to -2.
+5. His radar blip is removed (`HUD_RadarRemoveHandle`) and his overhead icon (`Human_RemoveOverheadIcon`).
+
+At runtime, for a pedestrian (brain type 4) who fell out of the world with no fight: `Human_CreditDefeat` ran once,
+from `Human_Destroy` with second argument 0; his record's foe (`+0xcc`) and last hitter (`+0xd0`) were both none
+(`0xffffffff`), so no statistic was credited and the tear-down got 0; and his brain's action queue (`+0x2e`) was
+empty (0) at the `Human_Destroy` breakpoint and at the tear-down (confirmed (runtime), run
+r-20261130-fall-credit-defeat). The run does not show why the queue was already empty at the destroy, which is before
+`Human_Destroy` calls `Human_KnockOut` (0x00230328). What that knock-out, `Human_KnockOut(h, 0)`, does to the queue
+before the tear-down depends on his state (confirmed (code), `0x00230328`; `Human_Destroy` calls it only for a human
+not dead, `0x100000000`): a human already knocked out (`0x40000`) is left as he is, as it returns at once; a wounded
+one (`0x10000`) is given `0x40000` but not `Brain_OnKnockedOut` (0x0028c3b0), which it skips when any bit of
+`0x100050000` is set; any other human gets `Brain_OnKnockedOut`, whose `Brain_ClearActions` (`0x0028db20`) stops at
+the first started action that refuses to abort. So the tear-down's aborts meet every action still queued on a human
+knocked out or wounded before he fell, and on any other human the action that refused the clear and those behind it.
+
+The level scripts' gang message-2 handlers are their "died" callbacks (`CP.GateCopDied`, `df.DealerDied`,
+`GS.RunnerDied`), and the scripts clear them before they delete a gang's humans (`df.CleanseFactory` sets the handler
+to nil, then calls `HuDelete`), since a delete reaches this credit through `Human_Destroy` (inferred from the scripts:
+`scratch/lua`, the factory and pool-hall scripts).
 
 ### The characters' update {#update}
 
@@ -698,6 +770,20 @@ locomotion and the follow camera ([Camera](../camera.md#coneys-implementation)):
   render](../../guides/conventions.md#update-and-render)). A disc test (`[frame_rate]`) plays both scripts at 30, 60,
   144, 240 and 1000 frames a second and with irregular frames and checks the player, the camera and the streaming come
   out bit for bit as in lockstep.
+- **A destroyed human** ([Destroying a human](#destroy), [The defeat's credit](#credit-defeat)): the credit runs from
+  `ai::Brains::destroy()` only ([In Coney](../characters-ground.md#coneys-implementation), Out of the world). **Not
+  ported** ([#685](issue:685)): `Human_OnHealthOut`'s call, so a human whose health runs out is not credited, stays in
+  his gang until he is deleted and sends no event 2: the scripts' gang message-2 handlers run only for a human
+  destroyed while not dead. The tear-down asks a started action to abort before freeing it, as `Brain_PopAction`
+  does; **Coney's choice**: one that refuses is freed all the same, where the original's loop would ask it again.
+  What he holds goes first through `letGoOnDestroy()` (`src/gamemodes/destroy_let_go.h`), his line is cut by
+  `ai::ScriptedHumans::creditDefeat()` through the speech cut the gameplay mode sets (`setSpeechStop()`). **Gap**:
+  Coney's `HuDelete` (`ai::ScriptedBrains::humanDelete()`) removes the human at once, where the original's (`Human_Delete`,
+  `0x00233ef0`) only sets the take-away bit `0x200000000`, clears his foe and his own script handlers, so the human
+  fades out and `Human_Destroy` runs on him (confirmed (code); [Falling out of the world](../characters-ground.md#out-of-world),
+  step 3). So a living gang member a script deletes gets no knock-out (no event 18 to his gang's handler), no credit
+  (no failed interrogation, no event 2 to his gang's "died" handler, no leaving the gang with its event `0x16`), and
+  drops no held object; no statistic is lost, as his foe is cleared. ([#1772](issue:1772))
 - **Names**: `@orig` names for addresses the research describes but does not name (such as `Human_SnapToGround`,
   `GaitBlend_Advance`, `PhysicsBody_PushOutOfWalls`) are Coney's.
 
@@ -710,6 +796,29 @@ locomotion and the follow camera ([Camera](../camera.md#coneys-implementation)):
 
 - **The rest of the human**: the 0x180 record (the 0x2f0 record is the brain, [AI](../ai/index.md#brain)), the state
   flags tested by `0x002265f0` / `0x00226660`, and `Human_MakePlayer`'s steps.
+
+### What a destruction leaves to a later update {#q-destroy-stand-ins}
+
+`Human_Destroy` removes the human's crew status entry, his hat (`+0x364`), his carried prop (`+0x348`) and his spawner
+count at once ([Destroying a human](#destroy), steps 1, 2, 4 and 8); Coney's crew list, hats, props and spawners drop
+him at their next update, once his handle no longer names a living human, and it keeps no context record, voice line,
+grab sound, linked object (`+0x358`), heat effect or flag table (`0x00715390`) on a human to clear. Open: whether any
+of the later removals can be seen or counted in the update between (a crew entry drawn one more frame, a spawner
+making one more fighter). How to answer: in PCSX2, drop a crew member or a spawner's fighter below the world (run
+r-20261122-fall-out-of-world's method) and read the crew list (`CrewStatus`, HUD `+0x600840`) and the spawner's alive
+count (gang `+0x69c` for his slot) on the frame of `Human_Destroy` and the next; then compare with Coney's
+`level80-fall` scenario.
+
+### The foe of a destroyed human {#q-defeat-foe}
+
+`Human_CreditDefeat` credits the record's foe (`+0xcc`, `Human_GetFoe` `0x002267a0`) and, with none, passes the object
+that last hit him (record `+0xd0`) to the tear-down ([The defeat's credit](#credit-defeat)). Coney keeps neither: the
+brain's target stands for the foe, and with none no object is passed. Open: how often the two differ for a human who
+falls out of the world (a knock-out drops the target; what it does to the record's foe is not traced). How to answer:
+in PCSX2, at the breakpoint on `Human_CreditDefeat` (`0x00230740`) for a fallen human, read record `+0xcc` and `+0xd0`
+and the target that `Human_DropTarget` (`0x00226f70`) clears, and compare. Partly answered: for a pedestrian who fell
+with no fight both were none, as Coney's brain target is (confirmed (runtime), run r-20261130-fall-credit-defeat); a
+human who falls in a fight, with a foe, is still to be read.
 
 ## How this was checked
 
