@@ -91,7 +91,7 @@ is inferred from position (no stub lies between its anchor `0x003864e0` and `Str
 | --- | --- | --- | --- |
 | `0x003868d0` | `SortByKeyAscending(items, n)` | `qsort` of 8-byte `{item, float key}` pairs, smallest key first (comparator `0x00386860`): "the nearest wins" in the targeting code (22 callers) | confirmed (code) |
 | `0x003868f8` | `SortByKeyDescending(items, n)` | the same, largest key first (comparator `0x00386898`); used by `Human_TeleportNear` | confirmed (code) |
-| `0x00386920` | `SortRecordsByKey(items, n)` | the same order on 32-byte records with the key at `+0x04` (`Player_PickTarget`) | confirmed (code) |
+| `0x00386920` | `SortRecordsByKey(items, n)` | the same comparator on 32-byte records, keyed by their float at `+0x04`: in the car pass's records (`CarManager_FindTarget` `0x0038e860`) that is the aim point's y, not the squared distance at `+0x14`, so the car aimed at the lowest y comes first (`Player_PickTarget`) | confirmed (code) |
 | `0x00386950` | `KeyList_Contains(items, n, item)` | whether any 8-byte pair's first word is `item` (`Brain_ScanEnemies`) | confirmed (code) |
 | `0x003865d8` | `Points_Cluster(radius, points, n, callback)` | sorts pointers to points by x then y (comparator `0x003867f0`) and groups each point with those within `radius` of the group's first point (an x-window, then the squared distance), calling `callback(group, count)` per group; `0x00320c68` clusters a zone's live objects within 1 m | confirmed (code) |
 | `0x00386798` | `Heading_RelativeTo(object, point)` | the heading from the object's position to the point minus the object's own heading (`0x00335f48` of its transform `+0x10`), wrapped to 0-2π (`0x00335d08`) | confirmed (code); argument roles inferred |

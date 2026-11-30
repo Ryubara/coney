@@ -203,7 +203,9 @@ Combatant* nearestFightable(const FighterInput& input, float along, float reach,
 // The nearest of `input.objects` of `kind` between `nearest` and `reach` metres that `accepts` takes, or null: one
 // object list's search with its filter, up to 32 filed, then the sort by distance and its first. The lists skip what
 // lies nearer than record `+0xd8` (`nearest`: 0 for the pick and the attack search, the attack's reach for the
-// charge's and the dive's).
+// charge's and the dive's). The pick's car pass is keyed by its aim point's y, not by distance: `SortRecordsByKey`
+// `0x00386920` sorts the 32-byte records of `CarManager_FindTarget` `0x0038e860` by their float at `+0x04`, the aim
+// point's y (the squared distance at `+0x14` is not read), so of cars the one aimed at the lowest y comes first.
 // @orig 0x0027a6c0 Player_PickTarget (unknown)
 // @orig 0x0027a4b0 Player_FindAttackTarget (unknown)
 // @orig 0x0027b058 Attack_FindNearestInReach (unknown)
@@ -219,8 +221,8 @@ const ObjectTarget* nearestObject(const FighterInput& input, ObjectKind kind, fl
         // object-distance-3d), until the object attack's approach is built (combat-targets.md#searches-coney).
         const anim::Vec3 to = anim::subtract(object.point, input.position);
         const float distance = std::hypot(to.x, to.y);
-        if (distance >= nearest && distance <= reach &&
-            !listed.add(&object, combat::targetKey(input.position, object.point))) {
+        const float key = kind == ObjectKind::Car ? object.point.y : combat::targetKey(input.position, object.point);
+        if (distance >= nearest && distance <= reach && !listed.add(&object, key)) {
             break;
         }
     }

@@ -190,6 +190,8 @@ template <typename T, std::size_t Capacity> class KeyedList {
     [[nodiscard]] std::size_t size() const { return m_size; }
 
     /// Sorts the entries with sortByKeyAscending() and returns the first one's item, or `none` when nothing is filed.
+    /// Called once per search, after the last add(): it sorts in place, and from 7 entries sorting a sorted list again
+    /// can put another of equal keys first, which the original's searches (one sort each) never do.
     [[nodiscard]] T first(T none) {
         if (m_size == 0) {
             return none;

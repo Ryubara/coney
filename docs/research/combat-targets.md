@@ -1101,14 +1101,18 @@ order, and sort each list with `SortByKeyAscending` `0x003868d0`, the library's 
 `0x00433fd8`) with the comparator `Cmp_KeyAscending` `0x00386860`, which answers 0 for equal keys; every search of this
 page sorts so (`Player_PickTarget` `0x0027a6c0`, `Player_FindAttackTarget` `0x0027a4b0`, `Attack_FindNearestInReach`
 `0x0027b058`, `Player_PickThrowTarget` `0x0027ad80`, `Player_FindSnapTarget` `0x0027aa38`, `Player_FindCounterTarget`
-`0x0027ac30` and `Player_FindNearestEnemy` `0x0027b1a0`, the object passes of the first four too, and the pick's car
-pass with `SortRecordsByKey` `0x00386920`, the same `qsort` and comparator over larger records): confirmed (code) at
-those addresses. Below 7 entries that `qsort` sorts by insertion and moves an entry back only past a greater key, so of
-two candidates at the same distance the earlier in the list stays first and is taken: confirmed (code) at `0x00433fd8`,
-and confirmed (runtime), run r-20261128-sort-equal-keys (three entries keyed 2, 1, 1 came back with the two equal keys
-in their order, whichever came first). From 7 entries it partitions around a median and is not stable, so which of
-equals comes first depends on the rest of the list: inferred from the same code, and confirmed (runtime) in the same
-run, where of eight entries with seven equal keys the last of them came first.
+`0x0027ac30` and `Player_FindNearestEnemy` `0x0027b1a0`, and the object passes of the first four too): confirmed (code)
+at those addresses. The pick's car pass sorts with `SortRecordsByKey` `0x00386920`, the same `qsort` and comparator over
+the 32-byte records `CarManager_FindTarget` `0x0038e860` files, but its key is not the distance: the comparator reads
+the float at `+0x04`, and those records hold the aim point at `+0x00` (so `+0x04` is its y), the car at `+0x10` and the
+squared box distance at `+0x14`, which the sort never reads; so of two cars the pass takes the one whose aim point has
+the lowest y, not the nearer: confirmed (code) at `0x00386920`, `0x00386860` and `0x0038e860`. Below 7 entries that
+`qsort` sorts by insertion and moves an entry back only past a greater key, so of two candidates at the same distance
+the earlier in the list stays first and is taken: confirmed (code) at `0x00433fd8`, and confirmed (runtime), run
+r-20261128-sort-equal-keys (three entries keyed 2, 1, 1 came back with the two equal keys in their order, whichever came
+first). From 7 entries it partitions around a median and is not stable, so which of equals comes first depends on the
+rest of the list: inferred from the same code, and confirmed (runtime) in the same run, where of eight entries with
+seven equal keys the last of them came first.
 
 **The list each search sorts** (issue #1742). Each of those searches hands its list function a list of 32 entries
 (`0x20`), and the list functions (`Humans_FindInRange` `0x00227598`, `ObjectList_FindInRange` `0x0039ab20`,
@@ -1121,15 +1125,15 @@ decides how the sort orders equal keys. Coney does the same (`coney::KeyedList`,
 search, and Coney's own stand-ins for searches it has not ported (the tandem's, `Fighter::tandemTarget()`, standing in
 for the pick and grab searches, which sort so, and the forward check `Fighter::inFront()`) file the candidates their
 filters take, in the grid's slot order, keyed by the squared distance across the ground (the ground measure is the
-stand-in of #1396), up to 32, and take the first of `coney::sortByKeyAscending()` ([The library
-sort](ai-code.md#library-sort)). Below 7 a tie falls to the earlier slot; from 7 to the entry the original's partition
-puts first; and in a crowd only the first 32 the search takes are ever candidates. Coney keeps the 32, crowds past the
-original's 60 humans included, because gameplay inside the range depends on it (of 60 humans more than 32 may pass a
-search, and the cap then decides the pick) and no crowd rule past 60 is written for it
-([The original's fixed limits](../guides/conventions.md#original-limits)). Tests: the tie cases of
-`repo:tests/human/target_passes_test.cpp`, `repo:tests/combat/grab_test.cpp` (both with seven, eight and 33
-candidates), `repo:tests/core/bsd_qsort_test.cpp`, `repo:tests/human/human_tandem_test.cpp` and, through the
-characters' step with the grid, `repo:tests/human/humans_test.cpp`.
+stand-in of #1396; the pick's car pass by its aim point's y, as above), up to 32, and take the first of
+`coney::sortByKeyAscending()` ([The library sort](ai-code.md#library-sort)). Below 7 a tie falls to the earlier slot;
+from 7 to the entry the original's partition puts first; and in a crowd only the first 32 the search takes are ever
+candidates. Coney keeps the 32, crowds past the original's 60 humans included, because gameplay inside the range depends
+on it (of 60 humans more than 32 may pass a search, and the cap then decides the pick) and no crowd rule past 60 is
+written for it ([The original's fixed limits](../guides/conventions.md#original-limits)). Tests: the tie cases of
+`repo:tests/human/target_passes_test.cpp`, `repo:tests/combat/grab_test.cpp` (both with seven, eight and 33 candidates),
+`repo:tests/core/bsd_qsort_test.cpp`, `repo:tests/human/human_tandem_test.cpp` and, through the characters' step with
+the grid, `repo:tests/human/humans_test.cpp`.
 
 Where Coney still differs (stand-ins, each marked at the code):
 
