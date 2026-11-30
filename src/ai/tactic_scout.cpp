@@ -219,6 +219,8 @@ bool ScoutTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
     return true;
 }
 
+// The call step of the scout event (its melee goal is given first).
+// @orig 0x0031a818 ScoutTactic_OnEvent (unknown)
 void ScoutTactic::maybeCall(Brain& member, const Brain& enemy) {
     ScoutServices* scout = services().scout;
     if (scout == nullptr || !scout->responderReady || !scout->responderReady() || scout->callerActive) {
