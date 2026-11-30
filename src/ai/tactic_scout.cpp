@@ -18,12 +18,6 @@ namespace coney::ai {
 
 namespace {
 
-// Whether `brain` is an AI member who can take orders: no player's, fightable and not on the ground.
-bool canAct(const Brain& brain) {
-    return brain.type() != BrainType::Player && Brain::fightable(brain) &&
-           brain.human().state() != human::TargetState::Grounded;
-}
-
 // Plan distance between two points.
 float planDistance(anim::Vec3 a, anim::Vec3 b) { return std::hypot(a.x - b.x, a.y - b.y); }
 

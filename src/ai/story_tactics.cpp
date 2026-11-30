@@ -89,7 +89,7 @@ std::optional<anim::Vec3> flagPoint(FlagServices* flags, double handle) {
 // Gives each AI member of `gang` that can act an idle goal: it holds its place.
 void holdPlaces(Gang& gang) {
     for (Brain* member : gang.members()) {
-        if (takesTacticGoals(*member)) {
+        if (canAct(*member)) {
             member->pushTacticGoal(std::make_unique<IdleGoal>());
         }
     }
@@ -169,7 +169,7 @@ void GroupMoveTactic::start(Gang& gang) {
         return;
     }
     for (Brain* member : gang.members()) {
-        if (member != lead && takesTacticGoals(*member)) {
+        if (member != lead && canAct(*member)) {
             static_cast<void>(goalTrackHuman(*member, *services().scripts, *services().formations, m_leader, follow));
         }
     }
@@ -219,7 +219,7 @@ void StationTactic::start(Gang& gang) {
     case TacticKind::UseFlag: {
         const bool hangOut = order.kind == TacticKind::HanginOut;
         for (Brain* member : gang.members()) {
-            if (!takesTacticGoals(*member)) {
+            if (!canAct(*member)) {
                 continue;
             }
             if (hangOut && !order.options.at(script::kTacticAware)) {
@@ -298,7 +298,7 @@ void DefendTactic::start(Gang& gang) {
         return;
     }
     for (Brain* member : gang.members()) {
-        if (takesTacticGoals(*member) && member->handle() != call().flags.at(0)) {
+        if (canAct(*member) && member->handle() != call().flags.at(0)) {
             // On top of his own goals (DefendTactic_GiveGoals pops to the base and marks it again).
             member->popToGoalBase();
             member->markGoalBase();
@@ -335,7 +335,7 @@ void HoldTheLineTactic::start(Gang& gang) {
     const auto defenders = static_cast<std::size_t>(std::floor(std::min(length, members * kDefenderShare)));
     std::size_t placed = 0;
     for (Brain* member : gang.members()) {
-        if (!takesTacticGoals(*member)) {
+        if (!canAct(*member)) {
             continue;
         }
         member->pushTacticGoal(std::make_unique<IdleGoal>());
@@ -372,7 +372,7 @@ void PursueTactic::start(Gang& gang) {
         return;
     }
     for (Brain* member : gang.members()) {
-        if (takesTacticGoals(*member)) {
+        if (canAct(*member)) {
             member->addEnemy(*leader);
             member->setTarget(leader);
             giveMelee(*member);

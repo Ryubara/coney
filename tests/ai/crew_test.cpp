@@ -573,9 +573,10 @@ TEST_CASE("the attack tactic gives each AI member FollowAndAttack, and he fights
 
 TEST_CASE("the crew tactics give their goal to a Warrior knocked down alive, and none to one knocked out",
           "[ai][crew]") {
-    // Research: docs/research/ai-gangs.md#warrior-follow. Every GiveGoals skips a member only when Human_IsDownOrDead
-    // (0x00227e60) holds: states 0x180050000, which hold no knocked-down bit (0x80000). WarriorAttackTactic_GiveGoals
-    // 0x00320618 and WarriorFollowTactic_GiveGoals 0x00310f38.
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x00227e60, and ai-gangs.md#warrior-range-flag,
+    // confirmed (runtime), run r-20261130-crew-knocked-down-attack. Every GiveGoals skips a member only when
+    // Human_IsDownOrDead (0x00227e60) holds: states 0x180050000, which hold no knocked-down bit (0x80000).
+    // WarriorAttackTactic_GiveGoals 0x00320618 and WarriorFollowTactic_GiveGoals 0x00310f38.
     AiScene scene;
     std::vector<Brain*> members;
     const int gang = makeCrew(scene, 2, 3.0F, members);

@@ -469,7 +469,7 @@ TEST_CASE("the disc's level80 checkpoint 4: after the attack order the Destroyer
         const AfterOrder run = brawlAfterOrder(*wad, seed);
         // Cochise and Swan follow and attack within 2 updates of joining the crew (the original: update 0 or 1), and
         // are never knocked out. One knocked down at the order gets the goal all the same: the attack tactic skips
-        // only a member Human_IsDownOrDead 0x00227e60 holds (ai::takesTacticGoals(), ai-gangs.md#warrior-follow).
+        // only a member Human_IsDownOrDead 0x00227e60 holds (ai::canAct(), ai-gangs.md#warrior-follow).
         CHECK(run.followAt != 0);
         CHECK(run.followAt <= 3);
         CHECK_FALSE(run.pairKnockedOut);

@@ -99,7 +99,7 @@ bool humanIsDownOrDead(const Brain& brain) {
     return brain.human().downOrDead();
 }
 
-bool takesTacticGoals(const Brain& brain) {
+bool canAct(const Brain& brain) {
     // The player byte the GiveGoals read beside it: a pad-driven human is never given a tactic's goal. Coney stand-in
     // for the state word: every Coney human has its record, and the states 0x180050000 are read as
     // Human::downOrDead() reads them (health, the held-back death, the script's flags).

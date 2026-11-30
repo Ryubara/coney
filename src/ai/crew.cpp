@@ -378,7 +378,7 @@ void WarriorFollowTactic::start(Gang& gang) {
         formation->setSlotCount(kFollowSlots, kFollowSlots, gang.owner().nowMs());
     }
     for (Brain* member : gang.members()) {
-        if (member != chief && takesTacticGoals(*member)) {
+        if (member != chief && canAct(*member)) {
             follow(*member, kTacticMode);
         }
     }
@@ -549,7 +549,7 @@ void WarriorAttackTactic::start(Gang& gang) {
         return;
     }
     for (Brain* member : gang.members()) {
-        if (member == chief || !takesTacticGoals(*member)) {
+        if (member == chief || !canAct(*member)) {
             continue;
         }
         member->flush();
@@ -654,7 +654,7 @@ void WarriorHoldTactic::start(Gang& gang) {
     const bool enemies = gangHasEnemy(gang);
     int turn = 0;
     for (Brain* member : gang.members()) {
-        if (member == chief || !takesTacticGoals(*member)) {
+        if (member == chief || !canAct(*member)) {
             continue;
         }
         hold(*member);
@@ -669,9 +669,7 @@ void WarriorHoldTactic::start(Gang& gang) {
 bool WarriorHoldTactic::event(Gang& /*gang*/, Brain& member, const BrainEvent& event) {
     const bool again = (event.id == kEventHoldAgain && event.other == nullptr) || event.id == kEventRegoal ||
                        (event.id == kEventGoalsAgain && event.value == 1);
-    // Coney stand-in: HoldTactic_OnEvent (0x00313d18) holds the member again without GiveGoals' member test or the
-    // chief's; Coney keeps both until the event paths are ported (ai-gangs.md#warrior-follow).
-    if (!again || member.handle() == m_chief || !takesTacticGoals(member)) {
+    if (!again || member.handle() == m_chief || !canAct(member)) {
         return false;
     }
     hold(member);

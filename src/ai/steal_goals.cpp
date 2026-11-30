@@ -479,7 +479,7 @@ void WarriorStealTactic::start(Gang& gang) {
     pickStore(*chief);
     m_nextCheckMs = gang.owner().nowMs() + kStealStoreCheckMs;
     for (Brain* member : gang.members()) {
-        if (member != chief && takesTacticGoals(*member)) {
+        if (member != chief && canAct(*member)) {
             member->flush();
             giveGoal(*member);
         }
@@ -504,9 +504,7 @@ bool WarriorStealTactic::event(Gang& /*gang*/, Brain& member, const BrainEvent& 
         return true;
     }
     const bool again = event.id == kEventRegoal || (event.id == kEventGoalsAgain && event.value == 1);
-    // Coney stand-in: WarriorStealTactic_OnEvent (0x00321328) reads only the player byte (in GiveMemberGoal), not the
-    // down-or-dead test or the chief; Coney keeps both until the event paths are ported (ai-gangs.md#warrior-follow).
-    if (!again || member.handle() == m_chief || !takesTacticGoals(member)) {
+    if (!again || member.handle() == m_chief || !canAct(member)) {
         return false;
     }
     giveGoal(member);

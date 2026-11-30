@@ -995,6 +995,45 @@ crew member does not have (`+0x380` = −1, which `Inventory_AddItem` ignores), 
 panel** (the player's, without notify), with item 10's pick-up sound played in 2D. So a crew member's theft pays the
 player and adds no loot item.
 
+### The crime report {#crime-report}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
+A **crime report**, `GameState_ReportCrime` (`0x0041b8b0`, given the state, a position, the type, the offender, the
+victim, a severity, a mode and a count) on the game state `0x0051489c`, is how scripts and the game raise the
+[crime types](../references/crime-types.md). The game state's crime fields: `+0x270` the crime scene, `+0x288`
+reporting on (`ReportCrime`), `+0x290` the player's last crime type, `+0x294 + type` the responders per type
+(`CfgCrimeResponders`), `+0x2dc` the Lua callback (`CfgSetCrimeCallback`), `+0x32b + type` enabled
+(`CfgEnableCrimeType`; read only for type 12, by the police brain at `0x00300910` and `0x00301770`). The wanted timer
+a report starts, the crime level and the unused severity are under [Wanted and the crime level](#wanted); what a type
+adds is under [The report by type](#report-types).
+
+1. Nothing while reporting is off. An offender in a gang of kind 1 (police) or `0x17` is ignored.
+2. With an offender: every police gang turns hostile to his gang, and his gang to them except for types 7 and 12
+   (`0x0016c3a8`); the callback runs with his gang and the type (`0x0041ae60`).
+3. The `CrimeScene` flag moves to the position when it changed.
+4. **Responders**, when `mode` is 1: `0x0016df68` (given the type, a kind and a count) queues the crime on the nearest
+   spawner of any gang in state 4 or 6 ([Spawners](ai-gangs.md#spawners)); kind 1 for types 0, 2, 3, 5, 8, 11 and 13,
+   kind 3 for 9; count the type's responders, or `count` itself for type 4. Types 6, 7, 10, 12 and 14 send none. For
+   types 0, 2, 3 and 8 the offender's gang also notes the time (gang `+0x5f4`, the assault time of
+   [The report by type](#report-types)). Type 1 (kind 1) queues only in step 5.
+5. Type 1 acts only when the nearest store front (activity `0xe`) lies within 10 m (squared distance under 100).
+   When that store is not yet robbed, it queues its responders with a delay of `CfgBreakAndEnterDelay` and no
+   offender (`mode` 1 only), sends message `0x12` to the `strobe` nearest the store's flag when that one is within
+   6 m (squared distance under 36), and switches the store's buyers off; robbed or not, the store is then marked
+   robbed. Details: [which break-ins call the police](#break-in-police). Types 0, 2 and 8 score a statistic for a
+   player offender against a victim of brain kind 1, 4 or 5, once per victim (`Stats_AddCrime`, `0x004ed948`, on
+   `0x006fe490`).
+6. When the offender is in player 1's gang, `+0x290` takes the type unless it holds 7 or 12, and the HUD is told
+   (`0x001b2520`).
+
+Who reports: `Crime_IsHappening` (`0x0041b6e0`, the binding `CrimeIsHappening`, mode 1), `SpawnCustomCrime`
+(`0x0041b7a0`, type 4), an alarmed glass pane ([World objects](objects.md#pane)) and the code at `0x0021b290`,
+`0x0022d908`, `0x002e6668`, `0x003961d0` and `0x00394da8` (type 1), `0x00301cf8` (type 2), `0x0041bec8` (type 9), and
+`0x002a83f8` and `0x002c4360` (a type from their own records). The crime names are returned by the code that follows
+`GameState_SetHangoutOffered` (`0x0041d1b0`), which nothing calls and Ghidra's listing holds as no function; the
+numbers they go with are inferred from those types (4 `Custom`, 1 `BreakAndEnter` for the store, 9 `PrecinctAttack`).
+
 ### The report by type {#report-types}
 
 What `GameState_ReportCrime` (`0x0041b8b0`) does per type beyond [AI: crimes](ai-gangs.md#crimes), confirmed (code)
