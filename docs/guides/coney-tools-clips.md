@@ -160,6 +160,14 @@ cuffs him beside the player; triangle starts the uncuff and L1 and R1, held thre
 frame 866. Where a change to what the freed human gets ([Uncuffing](../research/crimes.md#uncuffing)) shows: whether
 he is brought round, and the crew status list's portrait of a downed Warrior.
 
+`level80-attack-order-stance` is the scenario for the crew's shared target: at level80's checkpoint 4 the developer
+console's `lua` puts Cleon beside the Destroyers once Cochise and Swan's scene is skipped, the first attack order starts
+the fight, and the fight stance locks him onto the Destroyer who comes for him, L1 never held. Follow at frame 1628
+calls the crew off and the attack order at frame 1668 is given from that lock-on; the clip starts at frame 1640. Where
+a change to whom the order shares with the crew
+([Who goes for whom](../research/gang-fights.md#targets), rule 4) shows: the Warriors who all turn on Cleon's man, or
+spread over the nearest Destroyers.
+
 `level87-spray-restart` is the scenario for the tag spray's clips: from level87's checkpoint 1 the input script skips the
 opening scene, puts the player at the first tag's spot with the developer console's `lua` (`TeleportToFlag` to the flag
 the chapter's script keeps for it), sprays with triangle, and once the stick game is live pushes the stick off the pattern,

@@ -1,0 +1,26 @@
+# Level80 checkpoint 4 for the `level80-attack-order-stance` clips pair scenario
+# (tools/clips/level80-attack-order-stance.toml): once the checkpoint plays, the developer console's lua line puts
+# player 1 on fCochiseSwan, inside the meeting's volume, which starts Cochise and Swan's scene; cross every second
+# skips it. A second lua line then puts Cleon at the south-east corner of the Destroyers' block. The first attack
+# order (R2 with the right stick up-left, frames 1500-1508) starts the fight, and the fight stance locks Cleon onto
+# the Destroyer who comes for him, L1 never held. The follow order (the stick up, a little left of 128, frames
+# 1620-1628) calls the crew off, and the second attack order (frames 1660-1668) is the one the scenario is for: given
+# from the stance's lock-on. Frames are 1/30 s from the level's first frame of play.
+1290 console lua "TeleportToFlag(player, fCochiseSwan, -1)"
+1350 tap cross
+1380 tap cross
+1410 tap cross
+1440 tap cross
+1450 console lua "Teleport(player, {-245.2, 149.2, 1.3}, 42)"
+1500 press r2
+1502 stick right -67 67
+1508 release r2
+1509 stick right 0 0
+1620 press r2
+1622 stick right -10 100
+1628 release r2
+1629 stick right 0 0
+1660 press r2
+1662 stick right -67 67
+1668 release r2
+1669 stick right 0 0

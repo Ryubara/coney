@@ -1,0 +1,12 @@
+# A `clips pair` scenario (docs/guides/coney-tools-clips.md#clips-pair): level80 checkpoint 4, the attack order given
+# by a chief the fight stance has locked onto a Destroyer without L1. The input script skips Cochise and Swan's scene,
+# puts Cleon beside the Destroyers' block with the developer console's lua and gives the attack order, which starts
+# the fight; once the stance has locked him onto the Destroyer he fights, it calls the crew off with follow and gives
+# the attack order again from the menu (R2, the right stick up-left), L1 never held. For a change to the crew's
+# shared target (docs/research/gang-fights.md#targets rule 4): whom the crew runs at after the second order.
+description = "level80 checkpoint 4: the attack order from a chief in the fight stance's lock-on, L1 not held"
+level = "level80"
+input = "tools/clips/level80-attack-order-stance.txt"
+checkpoint = 4
+start_frame = 1640
+seconds = 10
