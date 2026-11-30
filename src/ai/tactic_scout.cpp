@@ -166,9 +166,18 @@ bool ScoutTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
     if (member.human().script().arrested) {
         return true;
     }
-    // Who: the human in the event; nothing for a member who cannot act, a friend or no one. **Not ported** (#643):
-    // Brain_MayEngage, a member who may not engage him doing nothing.
+    // Who: the human in the event. A hit names the hitter when it hurts (`+0x11`), with no sight test; one that does
+    // not hurt names him only when he is a threat in sight. **Coney stand-in**: only the line of sight is tested
+    // (Brain_IsThreat is not built).
     Brain* who = event.other;
+    if (event.id == kEventDamaged && !event.hurt && who != nullptr && !member.hasLineOfSight(*who)) {
+        // No one: the original would investigate the hit (InvestigateGoal, 5 m at the hitter) when he has no goal,
+        // his post or 0x5e or 0x1d on top, and do nothing else. **Coney stand-in** (#643): the investigation is not
+        // built, so nothing.
+        return true;
+    }
+    // Nothing for a member who cannot act, a friend or no one. **Not ported** (#643): Brain_MayEngage, a member who
+    // may not engage him doing nothing.
     if (who == nullptr || !canAct(member) || !Brain::fightable(*who) || Gangs::friends(member.gang(), who->gang())) {
         return true;
     }
@@ -188,14 +197,11 @@ bool ScoutTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
             return true;
         }
         // Busy with anything but his post: nothing. **Coney stand-in** (#643): only the Scout goal goes on; the
-        // original also from chase, help or 0x5e goals.
+        // original also goes on from PathScout (0x70), and from goals 0x5e and 0x1d after popping them; with a chase
+        // goal it pops back down to his Scout or PathScout goal and stops there.
         if (member.topGoal()->type() != GoalType::Scout) {
             return true;
         }
-    }
-    // 5. A hit from someone he cannot see: **Coney stand-in**, the investigation is not built, so nothing.
-    if (event.id == kEventDamaged && !member.hasLineOfSight(*who)) {
-        return true;
     }
     // 4. He fights, then may run to call the gang. A sighting's enemy (0xb) is not listed here, as in the original: the
     // scan's rewrite lists him after the event (docs/research/ai-fights.md#enemy-scan), and listing him here would
