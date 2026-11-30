@@ -311,6 +311,8 @@ void ScriptedHumans::countArrestHarmony(const Brain& brain) const {
     }
 }
 
+void ScriptedHumans::creditDefeat(Brain& /*beaten*/, const Brain* /*foe*/) {}
+
 void ScriptedHumans::setPushable(double human, bool pushable) {
     onBrain(human, [pushable](Brain& brain) { brain.human().script().pushable = pushable; });
 }

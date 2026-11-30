@@ -444,6 +444,7 @@ target_sources(coney_core PRIVATE
     ai/steal_goals.cpp
     ai/destroy_goal.cpp
     ai/dealer_goal.cpp
+    ai/defeat.cpp
     ai/engage_goals.cpp
     ai/melee_goal.cpp
     ai/pedestrian_goal.cpp

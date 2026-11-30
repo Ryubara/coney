@@ -2,8 +2,10 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "ai/brain.h"
@@ -62,6 +64,12 @@ class Brains {
     /// Research: docs/research/characters-ground.md#out-of-world
     /// @orig 0x0021c7c8 Human_Destroy (unknown)
     void destroy(human::Human& human);
+    /// What the game does for a defeat beyond the brains (`Human_CreditDefeat`'s first steps, before the brain is torn
+    /// down): the beaten human's line stopped, his interrogation called back and the foe player's statistics. `foe` is
+    /// his foe, null for none.
+    using DefeatHook = std::function<void(Brain& beaten, const Brain* foe)>;
+    /// Sets what hears of each defeat destroy() credits; empty: no one.
+    void setDefeatHook(DefeatHook hook) { m_defeatHook = std::move(hook); }
     /// `human`'s brain (his first in slot order, when he has two); null when he has none. Constant time: the slot is
     /// kept on the human (human::Human::brainSlot()), as the opposition test between every two humans asks it for both,
     /// many times a step (docs/guides/performance.md#brain-lookup). A human with brains in two tables at once (only
@@ -194,6 +202,7 @@ class Brains {
     RoutePlanner* m_planner = nullptr;
     const raycast::CollisionMesh* m_collision = nullptr;
     EngineLimits m_limits = EngineLimits::Coney; // given to the gangs and every brain (setEngineLimits())
+    DefeatHook m_defeatHook;                     // told of each defeat destroy() credits (setDefeatHook())
 };
 
 } // namespace coney::ai

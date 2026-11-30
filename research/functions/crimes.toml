@@ -24,6 +24,15 @@ relation = "not-ported"
 issue = 1008
 
 [[function]]
+address = 0x00226168
+name = "Interrogation_Succeed"
+page = "crimes.md#interrogation"
+role = "the interrogation ends: its icon removed, the callback called with (victim, mugger, outcome), callback and lines cleared"
+level = "confirmed-code"
+coney = "src/ai/scripted_humans.h:ScriptedHumans::succeedInterrogation"
+status = "compared"
+
+[[function]]
 address = 0x0022ceb8
 name = "Mug_End"
 page = "crimes.md#code-crimes"

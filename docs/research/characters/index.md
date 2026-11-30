@@ -619,22 +619,39 @@ for (`SetDynamicAnimation`) go the same way into the slots at `+0x3c8`. Confirme
 
 Confirmed (code) at the cited addresses unless a line says otherwise.
 
-`Human_Destroy(human, fromGangCleanup)` (`0x0021c7c8`) removes a human **at once**, inside the call; nothing is
-deferred to a later update. Confirmed (code); in order:
+`Human_Destroy(human, unloading)` (`0x0021c7c8`) removes a human **at once**, inside the call; nothing is deferred to
+a later update. Confirmed (code); in order:
 
-1. Its vtable `+0x12c` (not traced); for a non-player of a kind-0 gang that is down or dead, its entry in a HUD list
-   of eight (HUD `+0x10`, `0x001a07f0`) is removed.
-2. Two effect handles (`+0x168`, `+0x180`) are stopped; the object at `+0x364` is destroyed (vtable `+0x4c`).
-3. With `fromGangCleanup` (0 from `GangDelete`): its gang's message handlers cleared and the gang's tactic told.
-4. **The held object** (`+0x338`) is dropped and then **destroyed** (vtable `+0x4c`, as `ObjDestroy`), so a weapon in
-   the hand does not stay on the ground; the two bone objects `+0x348` / `+0x34c` are destroyed; for a player, the
-   objects its per-panel record holds are destroyed; the object at `+0x358` is let go with a 120 s lifetime.
-5. A human that still has its instance is knocked out first (`Human_KnockOut`) and marked.
+1. Its context action is unregistered (vtable `+0x12c`, `Human_UnregisterContextAction` `0x00240850`, which clears
+   `+0x664`). For an AI human (player slot `+0x1b0` -1) of a kind-0 gang (the Warriors) who is knocked out
+   (`0x00227dd8`) or cuffed (`0x00223b70`), his entry in the [crew status list](../hud-functions-parts.md#crew-status) is
+   removed (`HUD_TagRemoveHuman` `0x001b39a0`, `CrewStatus_Remove` `0x001a07f0`).
+2. His voice line (`+0x168`, `Human_PlayVoiceAt` `0x0021ee88`) and his grab sound (`+0x180`, `0x0021b148`) are stopped
+   when they still play (`Sound_Stop` `0x00110318`); the object at `+0x364` (the hat `Human_SpawnHat` makes,
+   `0x0024bfc0`) is destroyed (its vtable `+0x4c`).
+3. With `unloading` set: his gang's message handlers are cleared (`Gang_ClearMsgHandlers` `0x001647e0`), its tactic
+   stopped when it has one (`Gang_StopTactic` `0x001655e0`), and his interrogation callback `+0x5a0` and mug callback
+   `+0x5a4` zeroed. Only `Humans_DestroyAll` (`0x002323d0`, the level's unload) passes 1 (`li a1, 1` at `0x002323f4`);
+   the characters' step (`0x002495a8`), `Gang_Destroy` (`0x00164790`), `Gang_ClearBums` (`0x0016b950`) and
+   `Gm_InGame_Enter` (`0x0015d074`) pass 0. An earlier reading of this step called it `HuDelete`'s path and gave
+   `GangDelete` the 1.
+4. **The held object** (`+0x338`), when it is a world object (`Object_AsWorldObject` `0x00395f38`), is dropped
+   (`Human_DropHeld` `0x00257f38`) and then **destroyed** (its vtable `+0x4c`), so a weapon in the hand does not stay
+   on the ground. Then `Human_ReleaseCarriedProps` (`0x0024ce40`: a held kind-`0x27` object dropped unless he is
+   throwing, the carried prop `+0x348` destroyed and `+0x348` / `+0x34c` emptied), `Player_RemoveGear` (`0x0024d340`:
+   for a player, the two pairs of gear objects his player state holds destroyed and emptied) and
+   `Human_ReleaseLinkedObject` (`0x0024ca40`: the object at `+0x358` given a 120 s respawn timer and let go).
+5. A human with a record (`+0xd4`) who is **not dead** (`0x100000000`) is knocked out (`Human_KnockOut` `0x00230328`,
+   which does nothing for one knocked out already), **credited** ([The defeat's credit](#credit-defeat)), made dead
+   with the knock-out bit `0x40000` cleared, and his slot's word in the flag table `0x00715390` zeroed. A dead human
+   gets none of it.
 6. The [spinning icon](../characters-appearance.md#spinning-icon) (`+0x360`) is sent message `0x15` and the handle
-   cleared (`Human_RemoveOverheadIcon`, `0x00227388`, confirmed (code)).
+   cleared (`Human_RemoveOverheadIcon`, `0x00227388`, confirmed (code)), for every human.
 7. **Radar**: a blip of the human is removed from both radars (HUD `+0x15d0` and `+0x3f10`, `HUD_RadarRemoveHandle`,
-   `0x001b2b58`, confirmed (code), [HUD](../hud.md)).
-8. A spawner that made it is told (`GangSpawner_OnHumanGone`); the instance is released (`Human_ReleaseInstance`,
+   `0x001b2b58`, confirmed (code), [HUD](../hud.md)); his heat distortion is stopped (`Human_StopHeatEffect`
+   `0x0021adb0`).
+8. A spawner that made it is told (`GangSpawner_OnHumanGone` `0x001672a8`, while his brain's spawner slot `+0x210` is
+   not negative: the credit's tear-down has told it already and set -2); the instance is released (`Human_ReleaseInstance`,
    `0x00217dd8`, confirmed (code)); its script handlers and its brain are cleared.
 9. **A player**: the per-panel record is reset, the **HUD panel detached** (`HUD_DetachPlayer`, `0x001b22f0`, confirmed
    (code)) and `+0x380` = -1; `+0x1b1` = 0; its **pad freed** (`+0x42` = -1) and it is **removed from the player list**
@@ -645,6 +662,49 @@ deferred to a later update. Confirmed (code); in order:
 It does **not** take the human off the camera target list (the list holds handles, and a freed one no longer
 resolves: inferred from `0x00122248`), and it does not choose a new player: destroying the only player leaves the
 list empty. `HuDelete` is a different path ([HuDelete](../../references/bindings/character.md#hudelete)).
+
+### The defeat's credit {#credit-defeat}
+
+Confirmed (code) at the cited addresses unless a line says otherwise.
+
+`Human_CreditDefeat(human)` (`0x00230740`) is what a beaten human's side of a fight ends with. Its two callers are
+`Human_OnHealthOut` (`0x002674c0`, the health run out) and `Human_Destroy` (step 5 above, a human destroyed while not
+dead). In order:
+
+1. His speech line is stopped, forced (`Human_StopSpeech(h, 1)`, `0x0021ec38`, [Sound](../sound.md#speech-cut-in)).
+2. While his interrogation callback `+0x5a0` is set, the interrogation ends with no mugger and a failure
+   (`Interrogation_Succeed(h, 0, 0)`, `0x00226168`): the interrogation icon is removed when it is the overhead icon
+   (type `0x2a033cab`), the callback is called with (him, an invalid handle, false), and the callback and the four
+   lines are cleared, so it runs once ([Interrogation](../crimes.md#interrogation)).
+3. His foe: the record's foe `+0xcc` (`Human_GetFoe` `0x002267a0`), or with none the world object that last hit him
+   (record `+0xd0`, `Human_GetLastHitObject` `0x00228658`). When the foe is a human with a player slot (`+0x1b0` not
+   -1), that player's [statistics](../player-state.md#statistics) are credited by the beaten human's brain type (`+0x04`):
+   - type 2 (gang soldiers): combat event 7 (`Stats_AddCombat`); and in game mode 0 (game state `+0x158`, the story)
+     with a class whose `CfgChar` category (`+0x11b`) is 13 (the bosses and big fighters), mission event 1
+     (`Stats_AddMission`);
+   - type 1 (cops): crime event 4 (`Stats_AddCrime`);
+   - types 4 and 5 (civilians, dealers): crime event 2;
+   - any other type (the players, the Warriors, type 6): nothing.
+4. His brain is **torn down** (`Brain_TearDown` `0x0028c4f8`, with the foe or the object): the reaction goal ended, the
+   goals cleared, the actions popped, the enemies cleared (which also stops the brain), the target dropped; he leaves
+   his gang (`Gang_RemoveMember(gang, him, 0)` `0x001664d8`: no longer its leader, out of its list, popped to his goal
+   base under a tactic, and event `0x16` offered with the count left and 0); then he is sent **event 2** about the foe
+   through his own event function (`Human_OnEvent` `0x0021d480`): his own message-2 handler, his gang's (his brain
+   still names the gang: `Gang_RemoveMember` does not clear brain `+0x20c`; `Gang_OnEvent` `0x00164c20` passes the
+   gang's handler him, the foe and the gang's living count, `Gang_CountLiving(gang, 0)`, which no longer holds him),
+   the gang's tactic while the gang has members (the attack tactic's `TacMemberDied` callback), then his brain. Last,
+   a spawner that made him is told (`GangSpawner_OnHumanGone`) and his spawner slot set to -2.
+5. His radar blip is removed (`HUD_RadarRemoveHandle`) and his overhead icon (`Human_RemoveOverheadIcon`).
+
+The level scripts' gang message-2 handlers are their "died" callbacks (`CP.GateCopDied`, `df.DealerDied`,
+`GS.RunnerDied`), and the scripts clear them before they delete a gang's humans (`df.CleanseFactory` sets the handler
+to nil, then calls `HuDelete`), since a delete reaches this credit through `Human_Destroy` (inferred from the scripts:
+`scratch/lua`, the factory and pool-hall scripts).
+
+**In Coney** the credit runs from `ai::Brains::destroy()` only ([In Coney](../characters-ground.md#coneys-implementation),
+Out of the world). **Not ported** ([#685](issue:685)): `Human_OnHealthOut`'s call, so a human whose health runs out
+is not credited, stays in his gang until he is deleted and sends no event 2: the scripts' gang message-2 handlers run
+only for a human destroyed while not dead.
 
 ### The characters' update {#update}
 

@@ -22,6 +22,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "ai/brain.h"
+#include "ai/defeat.h"
 #include "ai/formations.h"
 #include "ai/gangs.h"
 #include "ai/goal.h"
@@ -957,6 +958,150 @@ TEST_CASE("an AI human who falls out of the world is knocked out once faded: his
     CHECK(level.call("HuIsAlive", {Value(handle)}).isNil());
     CHECK(level.scripted->brain(handle) == nullptr);
     CHECK(level.call("HuIsAlive", {Value(mate.handle())}).number() == 1.0);
+}
+
+TEST_CASE("a human destroyed on his feet leaves his gang, then his message 2 and his gang's run once about his foe",
+          "[ai][scripted][destroy]") {
+    // Expected: characters/index.md#credit-defeat, confirmed (code) at 0x00230740 (Human_CreditDefeat), 0x0028c4f8
+    // (Brain_TearDown: out of the gang, then event 2 with the foe), 0x001664d8 (Gang_RemoveMember) and 0x00164c20
+    // (Gang_OnEvent: event 2 passes the gang's living count, him no longer in it)
+    Level level;
+    coney::script::MessageHandlers messages;
+    level.scripted->setMessages(&messages);
+    coney::ai::Gangs& gangs = level.scene.brains.gangs();
+    const int gang = gangs.create(19, "StandardGang2");
+    Brain& beaten = level.add({44.0F, 40.0F, 0.0F});
+    Brain& mate = level.add({46.0F, 40.0F, 0.0F});
+    gangs.addMember(gang, beaten);
+    gangs.addMember(gang, mate);
+    beaten.setTarget(&level.scene.player());
+    messages.set(beaten.handle(), coney::ai::kGangMessageHeadcount, "RageFull");
+    gangs.setMessageHandler(gang, coney::ai::kGangMessageHeadcount, "RageFull");
+
+    level.scene.brains.destroy(beaten.human());
+    // His own handler: him and his foe (player 1, the brain's target standing in for the record's foe), as message 2
+    // is marshalled (scripting.md#message-handlers, 0x00384ce0); then his gang's: him, the foe and the one member left.
+    REQUIRE(level.rageCalls.size() == 2);
+    CHECK(level.rageCalls[0] == std::vector<double>{beaten.handle(), 1.0});
+    CHECK(level.rageCalls[1] == std::vector<double>{beaten.handle(), 1.0, 1.0});
+    // Out of the gang's list at once; his brain still names it until he leaves the world (+0x20c is not cleared).
+    CHECK(gangs.find(gang)->members() == std::vector<Brain*>{&mate});
+    CHECK(beaten.gang() == gangs.find(gang));
+    CHECK(beaten.enemies().empty());
+    CHECK(beaten.target() == nullptr);
+}
+
+TEST_CASE("a knocked-out human destroyed hears no second message 18 but is credited: his message 2 runs",
+          "[ai][scripted][destroy]") {
+    // Expected: characters/index.md#credit-defeat, confirmed (code) at 0x0021c7c8 (the knock-out and the credit for a
+    // human not dead) and 0x00230328 (Human_KnockOut does nothing for one knocked out already)
+    Level level;
+    coney::script::MessageHandlers messages;
+    level.scripted->setMessages(&messages);
+    Brain& beaten = level.add({44.0F, 40.0F, 0.0F});
+    level.call("HuSetConscious", {Value(beaten.handle()), Value(0.0)});
+    messages.set(beaten.handle(), coney::ai::kGangMessageDown, "RageFull");
+    messages.set(beaten.handle(), coney::ai::kGangMessageHeadcount, "RageFull");
+
+    level.scene.brains.destroy(beaten.human());
+    // Him and NilHandle: his knock-out dropped the target that stands in for his foe.
+    REQUIRE(level.rageCalls.size() == 1);
+    CHECK(level.rageCalls[0] == std::vector<double>{beaten.handle(), 0.0});
+}
+
+TEST_CASE("a dead human destroyed is credited nothing, and his overhead icon goes", "[ai][scripted][destroy]") {
+    // Expected: characters/index.md#credit-defeat, confirmed (code) at 0x0021c7c8 (no knock-out nor credit for a
+    // human dead, state 0x100000000; the overhead icon removed for every human, Human_RemoveOverheadIcon 0x00227388)
+    Level level;
+    coney::script::MessageHandlers messages;
+    level.scripted->setMessages(&messages);
+    Brain& beaten = level.add({44.0F, 40.0F, 0.0F});
+    beaten.human().setDead(true);
+    beaten.human().script().icon = "dyn_spinning_icon";
+    beaten.human().script().iconParam = 3;
+    messages.set(beaten.handle(), coney::ai::kGangMessageDown, "RageFull");
+    messages.set(beaten.handle(), coney::ai::kGangMessageHeadcount, "RageFull");
+
+    level.scene.brains.destroy(beaten.human());
+    CHECK(level.rageCalls.empty());
+    CHECK(beaten.human().script().icon.empty());
+}
+
+TEST_CASE("the defeat of a gang soldier counts combat event 7 for the player who beat him, a boss in the story also "
+          "mission event 1; a cop crime event 4, a civilian or a dealer crime event 2",
+          "[ai][destroy]") {
+    // Expected: characters/index.md#credit-defeat, confirmed (code) at 0x00230740 (brain type 2: Stats_AddCombat 7, and
+    // in game mode 0 a class of category 13 Stats_AddMission 1; type 1 Stats_AddCrime 4; types 4 and 5 crime 2)
+    using coney::StatCategory;
+    using coney::ai::BrainType;
+    using coney::ai::DefeatStat;
+    using coney::ai::defeatStats;
+    CHECK(defeatStats(BrainType::Gang, std::nullopt, 0) == std::vector<DefeatStat>{{StatCategory::Combat, 7}});
+    CHECK(defeatStats(BrainType::Gang, 12, 0) == std::vector<DefeatStat>{{StatCategory::Combat, 7}});
+    CHECK(defeatStats(BrainType::Gang, 13, 0) ==
+          std::vector<DefeatStat>{{StatCategory::Combat, 7}, {StatCategory::Mission, 1}});
+    CHECK(defeatStats(BrainType::Gang, 13, 1) == std::vector<DefeatStat>{{StatCategory::Combat, 7}});
+    CHECK(defeatStats(BrainType::Cop, 13, 0) == std::vector<DefeatStat>{{StatCategory::Crime, 4}});
+    CHECK(defeatStats(BrainType::Civilian, std::nullopt, 0) == std::vector<DefeatStat>{{StatCategory::Crime, 2}});
+    CHECK(defeatStats(BrainType::Dealer, std::nullopt, 0) == std::vector<DefeatStat>{{StatCategory::Crime, 2}});
+    CHECK(defeatStats(BrainType::Player, std::nullopt, 0).empty());
+    CHECK(defeatStats(BrainType::Warrior, 13, 0).empty());
+    CHECK(defeatStats(BrainType::CivilianDi, std::nullopt, 0).empty());
+}
+
+TEST_CASE("a boss destroyed with player 1 as his foe credits player 1's statistics; with no player foe nothing",
+          "[ai][scripted][destroy]") {
+    // Expected: characters/index.md#credit-defeat, confirmed (code) at 0x00230740 (the foe must be a human with a
+    // player slot, +0x1b0 not -1)
+    Level level;
+    coney::PlayerStats& stats = level.state.player.stats;
+    coney::ai::ScriptedHumans& humans = level.scripted->humanHost();
+    humans.setStats(&stats);
+    humans.setPlayerHuman([](int slot) { return slot == 0 ? std::optional<double>(1.0) : std::nullopt; });
+    humans.setDefeatLookups(
+        {.category = [](int /*type*/) { return std::optional<int>(13); }, .gameMode = [] { return std::uint32_t{0}; }});
+    level.scene.brains.setDefeatHook([&humans](Brain& beaten, const Brain* foe) { humans.creditDefeat(beaten, foe); });
+    Brain& boss = level.add({44.0F, 40.0F, 0.0F});
+    boss.setType(coney::ai::BrainType::Gang);
+    boss.setCharacterClass(0);
+    boss.setTarget(&level.scene.player());
+    Brain& other = level.add({46.0F, 40.0F, 0.0F});
+    other.setType(coney::ai::BrainType::Gang);
+    other.setCharacterClass(0);
+    other.setTarget(&boss);
+
+    level.scene.brains.destroy(boss.human());
+    constexpr auto kCombat = static_cast<std::size_t>(coney::StatCategory::Combat);
+    constexpr auto kMission = static_cast<std::size_t>(coney::StatCategory::Mission);
+    CHECK(stats.count(0, kCombat, 7) == 1);
+    CHECK(stats.count(0, kMission, 1) == 1);
+    // Beaten by another AI human: no player is credited.
+    level.scene.brains.destroy(other.human());
+    CHECK(stats.count(0, kCombat, 7) == 1);
+    CHECK(stats.count(1, kCombat, 7) == 0);
+}
+
+TEST_CASE("an interrogable human destroyed calls his interrogation callback with no mugger and a failure, once",
+          "[ai][scripted][destroy]") {
+    // Expected: crimes.md#interrogation, confirmed (code) at 0x00230740 (Human_CreditDefeat calls
+    // Interrogation_Succeed(h, 0, 0) while +0x5a0 is set) and 0x00226168 (the callback gets (victim, NilHandle,
+    // false), the icon of the interrogation goes, and the callback and lines are cleared)
+    Level level;
+    coney::ai::ScriptedHumans& humans = level.scripted->humanHost();
+    level.scene.brains.setDefeatHook([&humans](Brain& beaten, const Brain* foe) { humans.creditDefeat(beaten, foe); });
+    Brain& victim = level.add({44.0F, 40.0F, 0.0F});
+    coney::human::ScriptState& script = victim.human().script();
+    script.interrogationCallback = "RageFull";
+    script.interrogationLines = {"a", "b", "c", "d"};
+    script.interrogationIcon = true;
+
+    level.scene.brains.destroy(victim.human());
+    // Lua 4's false is nil: the call carries the victim and the NilHandle mugger.
+    REQUIRE(level.rageCalls.size() == 1);
+    CHECK(level.rageCalls[0] == std::vector<double>{victim.handle(), 0.0});
+    CHECK(script.interrogationCallback.empty());
+    CHECK(script.interrogationLines == std::array<std::string, 4>{});
+    CHECK_FALSE(script.interrogationIcon);
 }
 
 TEST_CASE("the throw goal throws only on a brain update that is a multiple of 30", "[ai][scripted]") {

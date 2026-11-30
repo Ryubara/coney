@@ -605,10 +605,14 @@ drops nothing.
 
 `+0x5a0` holds a reference to a Lua function, confirmed (code). Its only writers: `HuSetInterrogation` (`0x00239f20`:
 clears the four lines and `+0x5a0`, then stores the lines and the callback; a nil callback leaves 0), `Human_Init`
-and `Human_Destroy` (0), and the interrogation's success (`0x00226168`: calls the function with (victim, mugger,
-true), the mugger an invalid handle when there is none, then clears `+0x5a0` and the lines, so an interrogation
-succeeds once). Non-zero means "can be interrogated": `Mug_CanMugVictim` accepts the human whatever it carries and
-whatever `+0x5b0` says, the prompt reads "interrogate", and the mugging plays the set lines and pays nothing.
+and `Human_Destroy` (0, only when the level unloads: [Destroying a human](characters/index.md#destroy) step 3), and
+the interrogation's end (`Interrogation_Succeed` `0x00226168`: calls the function with (victim, mugger, its third
+argument), the mugger an invalid handle when there is none, then clears `+0x5a0` and the lines, so an interrogation
+ends once). The mugging's end (`Mug_End` `0x0022ceb8`) calls it only with a non-zero outcome (`0x0022cf40`), so true;
+`Human_CreditDefeat` (`0x00230740`) calls it for a beaten or destroyed human with no mugger and false, which Lua 4
+passes as nil ([The defeat's credit](characters/index.md#credit-defeat)). Non-zero means "can be interrogated":
+`Mug_CanMugVictim` accepts the human whatever it carries and whatever `+0x5b0` says, the prompt reads "interrogate",
+and the mugging plays the set lines and pays nothing.
 **`SetInterrogateParam` does not touch it**: it only overrides the stick game's tuning for every mugging
 ([Combat: mugging](combat-throws.md#mugging)). No level99 script calls `HuSetInterrogation` (levels 2, 11 and 83 do), so
 the lesson's mugging of `PoizoCiv` is a plain mugging.

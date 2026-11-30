@@ -92,6 +92,21 @@ class ScriptedHumans final : public script::HumanBindingHost {
     using PlayerHuman = std::function<std::optional<double>(int slot)>;
     /// Sets the players' list; an empty one has no players, so an arrest counts nothing.
     void setPlayerHuman(PlayerHuman query) { m_playerHuman = std::move(query); }
+    /// What the defeat's statistics read beyond the brains: the `CfgChar` category (`+0x11b`) of a character class
+    /// (nothing for none) and the game mode (game state `+0x158`, `GetGameMode`: 0 in the story).
+    struct DefeatLookups {
+        std::function<std::optional<int>(int characterClass)> category;
+        std::function<std::uint32_t()> gameMode;
+    };
+    /// Sets the defeat's lookups; with none, no class has a category and the game mode is 0.
+    void setDefeatLookups(DefeatLookups lookups) { m_defeatLookups = std::move(lookups); }
+    /// The scripts' and statistics' part of `beaten`'s defeat by `foe` (null for none), as `Human_CreditDefeat` runs it
+    /// before tearing his brain down: an interrogable human's interrogation fails (succeedInterrogation() with no
+    /// mugger and false), then a foe who is a player (setPlayerHuman()) is credited the events ai::defeatStats() gives
+    /// for the beaten human's brain type and class (setStats(), setDefeatLookups()). Research:
+    /// docs/research/characters/index.md#credit-defeat
+    /// @orig 0x00230740 Human_CreditDefeat (unknown)
+    void creditDefeat(Brain& beaten, const Brain* foe);
     void setPushable(double human, bool pushable) override;
     void setMoney(double human, int dollars) override;
     /// Kept with a 100 % chance (`+0x278` = 100).
@@ -245,8 +260,9 @@ class ScriptedHumans final : public script::HumanBindingHost {
     PlayerHuman m_playerHuman;      // setPlayerHuman()
     TagStart m_tagStart;
     TagBlank m_tagBlank;
-    HeldKind m_heldKind; // setHeldKind()
-    HeldDrop m_heldDrop; // setHeldDrop()
+    HeldKind m_heldKind;           // setHeldKind()
+    HeldDrop m_heldDrop;           // setHeldDrop()
+    DefeatLookups m_defeatLookups; // setDefeatLookups()
 };
 
 } // namespace coney::ai

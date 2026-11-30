@@ -443,10 +443,11 @@ and under the engine limits preset, every human in reach past 60.
   arrest is no longer ended by it. The wound weighs 1e9 (`Human::pushWeight()`) and the arrest no longer ends a grab
   or rage; a Warrior's arrest counts harmony event 0 for the first player whose gang he is of (`Human_Arrest`,
   `0x0022ec18`, walks the players' list, confirmed (code); [Arrest](crimes.md#arrest)); the release lets go of the
-  carried props. **Stand-ins**: the heal's clear of state
+  carried props. **Stand-ins**: Coney links no object to a human, so the heal has none to let go
+  (`+0x358`); the heal's clear of state
   `0x4000000000` and the wound's end switching the capsule on (Coney keeps neither: [the capsule](#q-capsule-off), [the
   state](#q-state-4000000000)). **Not ported**: the held object's drops (#711), the move styles of the wound and the
-  arrest (#990), the heal's linked object (#1640), the ally's follow after a release (#677), the normal mode's climb
+  arrest (#990), the ally's follow after a release (#677), the normal mode's climb
   body and the picked object's unpin (#664), and the heal's raised capsule byte, the heal's and the normal mode's glow
   colour, the normal mode's overlay task and the arrest's cop guard (#1718).
 - **The hub's hold on a human** (`level95`; `src/scripting/hub_bindings.*`, acting through `ai::ScriptedHub`): money,

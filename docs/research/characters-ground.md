@@ -543,8 +543,18 @@ Its rate is random (confirmed (code), above), so its length varies from one land
   so his message-18 handlers and his gang's run (the gang's count still standing leaves him out), the scripts forget
   his handle (`ai::ScriptedBrains::humanDestroyed()`, so `HuIsAlive` is false) and he leaves the world at the step's
   end (`ai::AiHumans::destroy()`). **Coney's choice**: the player is put back at the start instead of failing the
-  mission or, outside one, being destroyed. **Not ported** ([#1640](issue:1640)): the rest of `Human_Destroy` (the
-  statistics, event 2, the held object, sounds, icons and spawner).
+  mission or, outside one, being destroyed. The rest of `Human_Destroy` ([Destroying a
+  human](characters/index.md#destroy)): his held object dropped and destroyed and his carried props released
+  (`PlayLevelSimulation::letGoOnDestroy()`, through `ai::AiHumans::setLetGo()`); a human not dead credited
+  (`ai::Brains::destroy()`, [The defeat's credit](characters/index.md#credit-defeat)): his line stopped, his
+  interrogation failed and the foe player's statistics (`ai::ScriptedHumans::creditDefeat()`, `ai::defeatStats()`), his
+  brain torn down (`ai::Brain::tearDown()`), out of his gang (`ai::Gangs::leave()`) and event 2 about his foe; his
+  overhead icon removed (`human::Human::removeOverheadIcon()`). **Stand-ins**: the crew list drops him at its next
+  update, as his handle no longer resolves; his hat goes at the hats' next step and his carried prop at the props'; a
+  spawner counts him off at its next update; Coney keeps no context action, voice line or grab sound handle on a human,
+  no linked object (`+0x358`) and no flag table (`0x00715390`), and nothing burns (the heat effect); with no record foe
+  the brain's target stands in, and with none no object that last hit him is passed. **Not ported**
+  ([#1402](issue:1402)): his radar blip.
 - **Dead and taken away** ([Dead and taken away](#taken-away)): `human::Humans::update()` makes a knocked-out human
   without flag `0x4` dead (`Human::dead()`) 14 s after his knock-out (`Human::noteKnockOut()` stamps record `+0xf0`,
   `Human::downUntilMs()`, the update he is knocked out) where no camera sees him (`Humans::setSees()`, which
