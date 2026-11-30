@@ -226,7 +226,8 @@ bool startNetPlay(NetPlay& net, const Options& options) {
     return true;
 }
 
-void addNetPlayHooks(FrameHooks& hooks, NetPlay& net, NetGame& game, bool realTime, bool session) {
+void addNetPlayHooks(FrameHooks& hooks, NetPlay& net, NetGame& game, bool realTime, bool session,
+                     std::optional<std::uint32_t> stallMs) {
     // The game's fixed step: 30 a second (docs/guides/conventions.md#update-and-render).
     constexpr std::uint64_t kStepNs = FrameClock::kNanosecondsPerSecond / 30;
     hooks.beforeStep = [&net, realTime] {
@@ -242,7 +243,25 @@ void addNetPlayHooks(FrameHooks& hooks, NetPlay& net, NetGame& game, bool realTi
     // Test mode's lockstep ignores the time a frame reports, so the wait only keeps the two processes side by side.
     if (!realTime && session && !hooks.waitForFrame) {
         auto pacer = std::make_shared<FramePacer>(30);
-        hooks.waitForFrame = [pacer] { return pacer->waitForFrame(); };
+        hooks.waitForFrame = [pacer, &net, stall = stallMs]() mutable {
+            const std::uint64_t elapsed = pacer->waitForFrame();
+            // `--net-stall`: once a guest has joined, the host stops that long without receiving, as a process the
+            // machine's load starves; the pacer's frames time it, the one real clock Coney reads.
+            if (stall && !net.status().players.empty()) {
+                const std::uint64_t frames = ((std::uint64_t{*stall} * 30) + 999) / 1000;
+                for (std::uint64_t i = 0; i < frames; ++i) {
+                    (void)pacer->waitForFrame();
+                }
+                stall.reset();
+            }
+            // Test mode's lockstep: a joined guest steps once for each of the host's, so it never runs ahead and the
+            // host's input buffer never skips a step of its pad, however the machine's load stalls either process. It
+            // looks again each 1/30 s; the host's snapshots, one a step, are the steps it may take.
+            while (!net.takeHostStep()) {
+                (void)pacer->waitForFrame();
+            }
+            return elapsed;
+        };
     }
 }
 

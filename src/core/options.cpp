@@ -74,6 +74,7 @@ constexpr std::string_view kUsage =
     "             [--record FILE [--record-seconds N] [--record-from-frame N] [--record-debug-draw]]\n"
     "             [--host [[ADDR:]PORT] | --join ADDR[:PORT] [--net-view]] [--net-name NAME]\n"
     "             [--digest FILE] [--digest-net FILE] [--net-record FILE | --net-replay FILE]\n"
+    "             [--net-stall MS]\n"
     "\n"
     "  --install DISC     install the PS2 disc (a mounted disc, a folder of its files or an ISO image)\n"
     "                     into the folder --data names: its files copied as they are and checked,\n"
@@ -232,6 +233,8 @@ constexpr std::string_view kUsage =
     "  --digest-net FILE  with --host or --join: write the digest of each snapshot sent or decoded\n"
     "  --net-record FILE  with --host: record each step's pad on port 2 and the session's events\n"
     "  --net-replay FILE  play a --net-record file's pads on port 2, with no session\n"
+    "  --net-stall MS     with --host in test mode: wait MS milliseconds (1 to 10000) before the first\n"
+    "                     step after a guest joins, as a host the machine stalls\n"
     "  --skip-movies      skip every movie at once, as if it had ended (by default they play, in\n"
     "                     test mode too; any pad button skips one, as in the game)\n"
     "  --cpu-skinning     skin the humans on the CPU instead of the GPU, to compare the two\n"
@@ -550,6 +553,14 @@ std::expected<void, Error> checkNetFiles(const Options& options) {
     if (options.netRecordFile && !options.netHost) {
         return invalidArgument("--net-record needs --host: it records the remote player's pad the host played");
     }
+    if (options.netStallMs && !options.netHost) {
+        return invalidArgument("--net-stall needs --host: it stalls the host a guest has joined");
+    }
+    // The stall sits in test mode's frame wait (addNetPlayHooks), so a real-time host would ignore it in silence.
+    if (options.netStallMs && !isTestMode(options)) {
+        return invalidArgument("--net-stall needs test mode (--headless, --frames, --input-script, ...): only test "
+                               "mode's frame wait stalls");
+    }
     if (options.netReplayFile && (options.netHost || options.netJoin)) {
         return invalidArgument("--net-replay cannot be combined with --host or --join: it plays a session's pads with "
                                "no session");
@@ -811,6 +822,9 @@ constexpr int kLastRumbleArena = 137;
 constexpr int kMaxGangSize = 9;
 // The largest `--ai-seed`: the most an int holds, so it parses as the arena and the gang size do.
 constexpr int kMaxAiSeed = 2147483647;
+// The longest `--net-stall`, milliseconds: ten seconds, longer than any stall a loaded machine gives a test and short
+// of the sessions' time-outs.
+constexpr int kMaxNetStallMs = 10000;
 // The arena and gang size a numeric game type no name lists plays in: the Fight Pen, one a side.
 constexpr int kFallbackArena = 102;
 
@@ -1464,6 +1478,19 @@ std::expected<Options, Error> parseOptions(std::span<const std::string_view> arg
                 !value) {
                 return std::unexpected(std::move(value.error()));
             }
+        } else if (arg == "--net-stall") {
+            std::optional<std::string> stallArg;
+            if (options.netStallMs) {
+                return invalidArgument("--net-stall given twice");
+            }
+            if (auto value = takeValue(args, i, stallArg, "--net-stall", "a number of milliseconds"); !value) {
+                return std::unexpected(std::move(value.error()));
+            }
+            auto stall = parseRange("--net-stall", stallArg.value_or(std::string{}), 1, kMaxNetStallMs);
+            if (!stall) {
+                return std::unexpected(std::move(stall.error()));
+            }
+            options.netStallMs = static_cast<std::uint32_t>(*stall);
         } else if (arg == "--net-view") {
             options.netView = true;
         } else if (arg == "--no-audio") {

@@ -121,13 +121,12 @@ void NetGame::afterStep(NetPlay& net) {
 
 bool NetGame::holdsStep(bool sessionHolds) {
     // A replay has no session: the record says which steps the host held.
-    if (m_replay) {
-        return m_replay->held(stepOf(m_frame));
-    }
-    if (sessionHolds && m_record) {
+    const bool held = m_replay ? m_replay->held(stepOf(m_frame)) : sessionHolds;
+    if (held && !m_replay && m_record) {
         *m_record << net::formatHoldLine(stepOf(m_frame)) << '\n';
     }
-    return sessionHolds;
+    m_heldSteps += held ? 1 : 0;
+    return held;
 }
 
 void NetGame::note(std::string_view line) {

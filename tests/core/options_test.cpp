@@ -1049,6 +1049,29 @@ TEST_CASE("the network test files: the state digest, the snapshot digests and a 
     refused(std::array<std::string_view, 1>{"--digest"}, "--digest");
 }
 
+TEST_CASE("the stall option stalls a host for a number of milliseconds, and only a host", "[options]") {
+    // Expected: Coney's own test aid (docs/guides/multiplayer.md#two-processes)
+    const auto host =
+        parse(std::array<std::string_view, 5>{"--headless", "--host", "127.0.0.1:0", "--net-stall", "3000"});
+    REQUIRE(host.has_value());
+    CHECK(host->netStallMs == std::optional<std::uint32_t>(3000));
+    const auto plain = parse(std::array<std::string_view, 1>{"--headless"});
+    REQUIRE(plain.has_value());
+    CHECK_FALSE(plain->netStallMs.has_value());
+
+    const auto refused = [](auto args, std::string_view why) {
+        const auto result = parse(args);
+        REQUIRE_FALSE(result.has_value());
+        CHECK(result.error().message.find(why) != std::string::npos);
+    };
+    refused(std::array<std::string_view, 4>{"--join", "server", "--net-stall", "10"}, "--net-stall needs --host");
+    refused(std::array<std::string_view, 4>{"--host", "0", "--net-stall", "0"}, "--net-stall");
+    refused(std::array<std::string_view, 4>{"--host", "0", "--net-stall", "10001"}, "--net-stall");
+    refused(std::array<std::string_view, 6>{"--host", "0", "--net-stall", "5", "--net-stall", "5"}, "given twice");
+    // The stall sits in test mode's frame wait, so a real-time host would neither stall nor say so.
+    refused(std::array<std::string_view, 4>{"--host", "0", "--net-stall", "10"}, "--net-stall needs test mode");
+}
+
 // Expected: unverified, #1603 (Coney's own option, docs/guides/client-world.md#client-game)
 TEST_CASE("the net-view option makes a guest the client game, and needs --join", "[options]") {
     const auto view = parse(std::array<std::string_view, 3>{"--join", "127.0.0.1:1", "--net-view"});

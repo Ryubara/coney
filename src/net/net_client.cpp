@@ -71,6 +71,20 @@ void NetClient::advance(std::uint64_t elapsedNs) {
 }
 
 void NetClient::receive() {
+    drain();
+
+    // This step's timeouts.
+    ++m_stepsInState;
+    ++m_stepsSinceHeard;
+    if ((m_state == ClientState::Connecting || m_state == ClientState::Handshaking) &&
+        m_stepsInState > m_config.connectTimeoutSteps) {
+        finish(ClientEnd::TimedOut, m_state == ClientState::Handshaking, ByeReason::TimedOut);
+    } else if (m_state == ClientState::Connected && m_stepsSinceHeard > m_config.timeoutSteps) {
+        finish(ClientEnd::TimedOut, true, ByeReason::TimedOut);
+    }
+}
+
+void NetClient::drain() {
     // Events are drained in every state, so a closed connection's leftovers never pile up in the transport.
     while (std::optional<TransportEvent> event = m_transport.poll()) {
         if (event->peer != m_peer || m_state == ClientState::Idle || m_state == ClientState::Disconnected) {
@@ -99,16 +113,6 @@ void NetClient::receive() {
             break;
         }
         }
-    }
-
-    // This step's timeouts.
-    ++m_stepsInState;
-    ++m_stepsSinceHeard;
-    if ((m_state == ClientState::Connecting || m_state == ClientState::Handshaking) &&
-        m_stepsInState > m_config.connectTimeoutSteps) {
-        finish(ClientEnd::TimedOut, m_state == ClientState::Handshaking, ByeReason::TimedOut);
-    } else if (m_state == ClientState::Connected && m_stepsSinceHeard > m_config.timeoutSteps) {
-        finish(ClientEnd::TimedOut, true, ByeReason::TimedOut);
     }
 }
 

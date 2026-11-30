@@ -87,8 +87,11 @@ class NetClient {
 
     /// Passes the frame's elapsed time to the transport and to the round-trip clock.
     void advance(std::uint64_t elapsedNs);
-    /// One step's receiving: every waiting transport event and message, then the step's timeouts.
+    /// One step's receiving: every waiting transport event and message (drain()), then the step's timeouts.
     void receive();
+    /// Every waiting transport event and message, with no step counted toward a time-out: for a wait between steps
+    /// (NetPlay::takeHostStep()), which is not a step.
+    void drain();
     /// One step's sending: once joined, the input commands of this step and the few before it (InputCommands), a
     /// SnapshotAck when receive() decoded a newer snapshot, and a Ping when due; then a flush.
     void send();

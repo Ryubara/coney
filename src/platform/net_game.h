@@ -54,6 +54,9 @@ class NetGame final : public InputSource {
     /// whether the host held this step, so the replay reads the same pads on the same steps and its digest lines match
     /// the host's.
     [[nodiscard]] bool holdsStep(bool sessionHolds);
+    /// How many steps holdsStep() has held, live or replaying: a `--play-level` run's `--frames` leaves them out, so
+    /// a host plays as many frames however long a guest's load holds it, and its replay as many again.
+    [[nodiscard]] std::uint64_t heldSteps() const { return m_heldSteps; }
     /// Notes a line of network play's log in the session record, at the step being played.
     void note(std::string_view line);
 
@@ -67,8 +70,9 @@ class NetGame final : public InputSource {
     std::optional<std::ofstream> m_digest;
     std::optional<std::ofstream> m_netDigest;
     std::optional<std::ofstream> m_record;
-    PortSamples m_played{};    // the pads the last step read
-    std::uint64_t m_frame = 0; // the last step's number
+    PortSamples m_played{};        // the pads the last step read
+    std::uint64_t m_frame = 0;     // the last step's number
+    std::uint64_t m_heldSteps = 0; // the steps holdsStep() held
 };
 
 } // namespace coney::platform

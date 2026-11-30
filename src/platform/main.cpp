@@ -1388,6 +1388,7 @@ int main(int argc, char** argv) {
     const std::uint64_t playStartFrames = lockstep ? kPlayStartFrames : kRealTimeStartFrames;
     std::uint64_t frameIndex = 0;
     std::optional<std::uint64_t> playOrigin;
+    std::optional<std::uint64_t> heldAtOrigin; // the loading barrier's held steps at the first frame of play
     const auto playFramesDone = [&]() {
         const std::uint64_t frame = frameIndex++;
         if (!playFrameLimit) {
@@ -1407,8 +1408,14 @@ int main(int argc, char** argv) {
                                  options->waitForControl ? "gave player 1 control" : "started playing"));
             return true;
         }
-        // `--bench-measure` ends the run once its frames are measured, before `--frames` when they come first.
-        const bool done = playOrigin && (frame - *playOrigin >= *playFrameLimit || (bench && bench->measured()));
+        // `--bench-measure` ends the run once its frames are measured, before `--frames` when they come first. The
+        // frames a network session's loading barrier held are left out: a host plays as many frames of its level
+        // however long a guest's load takes, and its replay, which holds the same steps, as many again.
+        if (playOrigin && !heldAtOrigin) {
+            heldAtOrigin = netGame.heldSteps();
+        }
+        const std::uint64_t held = playOrigin ? netGame.heldSteps() - *heldAtOrigin : 0;
+        const bool done = playOrigin && (frame - *playOrigin - held >= *playFrameLimit || (bench && bench->measured()));
         // `--bench`: the fighters on the first frame of play (or at `--bench-spawn-step`), the recording from the end
         // of the warm-up.
         if (bench && playOrigin && !done) {
@@ -1518,7 +1525,8 @@ int main(int argc, char** argv) {
         };
     }
     // Network play receives before each step and sends after it.
-    coney::platform::addNetPlayHooks(hooks, netPlay, netGame, pacer.has_value(), options->netHost || options->netJoin);
+    coney::platform::addNetPlayHooks(hooks, netPlay, netGame, pacer.has_value(), options->netHost || options->netJoin,
+                                     options->netStallMs);
     // The time controls hold steps (pause, a scale below 1x), and so does the loading barrier; a held step still reads
     // the pads for the menus, and the frame still renders the game's last step.
     coney::platform::addNetLevelHooks(hooks, modes, netLevels, netGame,
