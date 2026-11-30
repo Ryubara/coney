@@ -131,8 +131,12 @@ class ScoutTactic final : public StoryTactic {
     ScoutTactic(const script::TacticCall& call, const TacticServices& services) : StoryTactic(call, services) {}
     /// @orig 0x0031af98 ScoutTactic_Start (unknown)
     void start(Gang& gang) override;
+    /// The 200 ms check (above). **Coney stand-in**: only a member canAct() passes is given a fight, where
+    /// ScoutTactic_Process makes no member test.
     /// @orig 0x0031b030 ScoutTactic_Process (unknown)
     [[nodiscard]] int update(Gang& gang) override;
+    /// Events 1, `0x10` and `0xb` (above). **Coney stand-in**: a member canAct() refuses does nothing, where
+    /// ScoutTactic_OnEvent skips only the cuffed.
     /// @orig 0x0031a818 ScoutTactic_OnEvent (unknown)
     bool event(Gang& gang, Brain& member, const BrainEvent& event) override;
 

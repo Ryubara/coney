@@ -83,8 +83,12 @@ class GroupMoveTactic final : public StoryTactic {
     /// The group move of `call`, `path` the points of its path (TravelPath only).
     GroupMoveTactic(const script::TacticCall& call, std::vector<double> path, const TacticServices& services)
         : StoryTactic(call, services), m_path(std::move(path)) {}
-    /// The leader's moving goal by kind; every other member who can act (canAct()) and is not cuffed follows him.
+    /// The leader's moving goal by kind; every other member who can act (canAct()) and is not cuffed follows him. The
+    /// GiveGoals of the four kinds, one tag each; their stand-ins are marked at the code.
     /// @orig 0x003174e8 MoveToFlagTactic_GiveGoals (unknown)
+    /// @orig 0x0031cce0 TravelPathTactic_GiveGoals (unknown)
+    /// @orig 0x0031ed40 WalkinTallTactic_GiveGoals (unknown)
+    /// @orig 0x0031f410 WanderTactic_GiveGoals (unknown)
     void start(Gang& gang) override;
     [[nodiscard]] int update(Gang& gang) override;
 

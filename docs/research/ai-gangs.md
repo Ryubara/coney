@@ -1056,24 +1056,24 @@ A forced dispatch still passes the checks of [Warrior commands](#warrior-command
 - **Start** (`0x003111a8`) gives the members their goals (`WarriorFollowTactic_GiveGoals` `0x00310f38`): the chief's
   formation takes slot set 9 (`0x00295dd8`); every member that is not the chief, not a player (human `+0x1b0` = −1) and
   not down is popped to his goal base, marked (`Brain_PopToGoalBase`, `Brain_MarkGoalBase`) and gets
-  **`GoalFollowPlayer(9 m, chief, mode 3)`** (`0x002de380`, type `0x32`, vtable `0x00541d70`). In a two-player game
-  a Warrior of the first player's gang more than 10 m from him whose nearest player is the other one gets
-  `FollowAndDefend` (`0x35`, `0x002bca20`) on that player instead. "Not down" is `Human_IsDownOrDead` (`0x00227e60`)
-  returning 0: the human has its record (`+0xd4`) and none of the state bits `0x180050000` (`0x100000000` dead,
-  `0x80000000` dying, `0x40000` knocked out, `0x10000` tackled; [Combat](combat/index.md#state-flags)). It does not
-  read the brain's `+0x09` (`BrDead`), the health, or knocked down (`0x80000`): a member made dead to the AI still gets
-  the follow goal. The binding `HuIsAlive` is the same test. The story tactics' GiveGoals make the same test, confirmed
-  (code): HanginOut `0x00311d98`, Idle `0x00314aa8` and Pursue `0x00317d38`; also skipping the cuffed
-  (`Human_IsCuffed`, `0x00223b70`), MoveToFlag `0x003174e8`, TravelPath `0x0031cce0`, WalkinTall `0x0031ed40`, Wander
-  `0x0031f410` and Scout `0x0031a660` (the knocked out too; its player byte is read in `0x0031a728`). Confirmed
-  (runtime) for MoveToFlag, run r-20261130-crew-cuffed-move-to-flag: of the crew given `TacticMoveToFlag` in the
-  level99 street, Ash and an added Warrior got `FollowPlayer` (50), one cuffed with `HuSetArrested` no goal.
-  HoldTheLine's Start `0x00314038` reads no player byte, and Defend `0x00310288` reads the brain's type instead
-  (`+0x04` not 0, no player's brain) and skips the knocked out too. The events that give a goal again do not:
-  `HoldTactic_OnEvent` (`0x00313d18`) holds the human again with no member test, `WarriorStealTactic_OnEvent`
+  **`GoalFollowPlayer(9 m, chief, mode 3)`** (`0x002de380`, type `0x32`, vtable `0x00541d70`). In a two-player game a
+  Warrior of the first player's gang over 10 m from him and nearer the other player gets `FollowAndDefend` (`0x35`,
+  `0x002bca20`) on that player instead. "Not down" is `Human_IsDownOrDead` (`0x00227e60`) returning 0: the human has its
+  record (`+0xd4`) and none of the state bits `0x180050000` (`0x100000000` dead, `0x80000000` dying, `0x40000` knocked
+  out, `0x10000` wounded, set by `Human_StartWounded` `0x0022fa78`; [Combat](combat/index.md#state-flags)), all in
+  record word `+0x00` (`0x002265f0`); a tackle's `0x10000` is in the held flags `+0x08`, so the tackled pass. It does
+  not read the brain's `+0x09` (`BrDead`), the health, or knocked down (`0x80000`): a member made dead to the AI still
+  gets it. The binding `HuIsAlive` is the same test. The story tactics' GiveGoals make it too, confirmed (code):
+  HanginOut `0x00311d98`, Idle `0x00314aa8` and Pursue `0x00317d38`; also skipping the cuffed (`Human_IsCuffed`,
+  `0x00223b70`), MoveToFlag `0x003174e8`, TravelPath `0x0031cce0`, WalkinTall `0x0031ed40`, Wander `0x0031f410` and
+  Scout `0x0031a660` (the knocked out too; its player byte read in `0x0031a728`). Confirmed (runtime) for MoveToFlag,
+  run r-20261130-crew-cuffed-move-to-flag: given `TacticMoveToFlag` in the level99 street, Ash and an added Warrior got
+  `FollowPlayer` (50), one cuffed with `HuSetArrested` none. HoldTheLine's Start `0x00314038` reads no player byte, and
+  Defend `0x00310288` reads the brain's type instead (`+0x04` not 0) and skips the knocked out too. The events giving a
+  goal again do not: `HoldTactic_OnEvent` (`0x00313d18`) holds again with no member test, `WarriorStealTactic_OnEvent`
   (`0x00321328`) reads only the player byte, and of the scout tactic `ScoutTactic_Process` (`0x0031b030`) makes no
-  member test and `ScoutTactic_OnEvent` (`0x0031a818`) skips only the cuffed, confirmed (code). Start also
-  fills the gang's anim group 604 with ten idle clips (`0x00169468`; End `0x00311230` undoes it).
+  member test and `ScoutTactic_OnEvent` (`0x0031a818`) skips only the cuffed, confirmed (code). Start also fills the
+  gang's anim group 604 with ten idle clips (`0x00169468`; End `0x00311230` undoes it).
 - **Process** (`0x00311638`): done (1) when the gang has no leader; every 8 s the chief's slot set is re-picked
   (`0x00295db0`, one of two); every 1 s (0.25 s while the chief holds something, 5 ms after it clears a way for him) a
   banter check: when no member has attackers, no scene plays and no free member's human `+0x1a8` is set for 25 s, one

@@ -6803,6 +6803,31 @@ relation = "not-ported"
 issue = 643
 
 [[function]]
+address = 0x0031cce0
+name = "TravelPathTactic_GiveGoals"
+page = "ai-code.md#t2-travel-path"
+kind = "helper"
+role = "the leader gets `GoalTravelPath` (mode 1 loop / 2, reverse, gait, start point, delay, 1 m a point) or, with no path, TravelFlagNet from the nearest flag; his formation takes the slot set or set 3 (min(members, 9)); every other member who is no player, not cuffed and not down or dead follows at 1 m (mode 0)"
+level = "confirmed-code"
+coney = "src/ai/story_tactics.h:GroupMoveTactic::start"
+status = "compared"
+
+[[function.gaps]]
+what = "the path is walked at 0.5 m a point, where the GiveGoals ask 1 m, and the tactic's delay and start point are not read"
+relation = "stand-in"
+issue = 699
+
+[[function.gaps]]
+what = "with no path the leader stands, for TravelFlagNet from the nearest flag"
+relation = "stand-in"
+issue = 699
+
+[[function.gaps]]
+what = "no formation: each follower keeps round the leader with a TrackHuman goal, and nothing is popped to the goal base"
+relation = "stand-in"
+issue = 699
+
+[[function]]
 address = 0x0031e3b8
 name = "VandalizeTactic_Construct"
 page = "ai-code.md#t2-vandalize"
@@ -6860,6 +6885,46 @@ role = "the members' events: hurt 5, saw the player 4, spotted 3, attacked 6, go
 level = "confirmed-code"
 coney = "src/ai/tactic_vandalize.h:VandalizeTactic::event"
 status = "compared"
+
+[[function]]
+address = 0x0031ed40
+name = "WalkinTallTactic_GiveGoals"
+page = "ai-code.md#t2-walkin-tall"
+kind = "helper"
+role = "the leader walks to the flag (`Goal_MoveToFlag`, 0.5 m, gait 2, no turn); set 3 with min(members - 1, 9) slots; every other member who is no player, not cuffed and not down or dead follows at 0.75 m (mode 0)"
+level = "confirmed-code"
+coney = "src/ai/story_tactics.h:GroupMoveTactic::start"
+status = "compared"
+
+[[function.gaps]]
+what = "the leader's walk asks no arrival radius"
+relation = "stand-in"
+issue = 699
+
+[[function.gaps]]
+what = "no formation: each follower keeps round the leader with a TrackHuman goal, and nothing is popped to the goal base"
+relation = "stand-in"
+issue = 699
+
+[[function]]
+address = 0x0031f410
+name = "WanderTactic_GiveGoals"
+page = "ai-code.md#t2-wander"
+kind = "helper"
+role = "the leader gets a Wander goal (`WanderGoal_Init`); his formation takes the slot set or set 3 (min(members - 1, 9), shape 2.0, 1); every other member who is no player, not cuffed and not down or dead follows at 4 m (mode 0)"
+level = "confirmed-code"
+coney = "src/ai/story_tactics.h:GroupMoveTactic::start"
+status = "compared"
+
+[[function.gaps]]
+what = "the leader stands, for the Wander goal, which is not traced"
+relation = "stand-in"
+issue = 699
+
+[[function.gaps]]
+what = "no formation: each follower keeps round the leader with a TrackHuman goal, and nothing is popped to the goal base"
+relation = "stand-in"
+issue = 699
 
 [[function]]
 address = 0x00320530

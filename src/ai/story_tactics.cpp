@@ -154,6 +154,8 @@ void GroupMoveTactic::start(Gang& gang) {
     }
     case TacticKind::TravelPath:
         follow = kFollowTravelPath;
+        // Coney stand-ins (#699): the path's goal is walked at 0.5 m a point, where the GiveGoals ask 1 m, and the
+        // tactic's delay and start point are not read; with no path the leader stands, for TravelFlagNet.
         if (flags != nullptr && !m_path.empty()) {
             lead->pushTacticGoal(std::make_unique<TravelPathGoal>(m_path, order.options.at(script::kTacticLoop) ? 1 : 2,
                                                                   order.options.at(script::kTacticReverse), order.gait,
@@ -163,12 +165,14 @@ void GroupMoveTactic::start(Gang& gang) {
         }
         break;
     default:
+        // Coney stand-in (#699): Wander's leader stands, for the Wander goal (WanderGoal_Init), which is not traced.
         follow = kFollowWander;
         lead->pushTacticGoal(std::make_unique<IdleGoal>());
         break;
     }
     // The others follow him. Coney stand-in: no formation is set up, where the GiveGoals give the leader's formation
-    // its slot set (or set 3 with min(members - 1, 9) slots, shaped) and each follower joins it.
+    // its slot set (or set 3 with min(members - 1, 9) slots, TravelPath's min(members, 9), shaped) and each follower
+    // joins it.
     if (services().scripts == nullptr || services().formations == nullptr) {
         return;
     }
@@ -177,7 +181,8 @@ void GroupMoveTactic::start(Gang& gang) {
     for (Brain* member : gang.members()) {
         if (member != lead && canAct(*member) && !cuffed(*member)) {
             // Coney stand-in: a TrackHuman goal on the leader at the kind's distance for Goal_FollowPlayer in his
-            // formation (3 m, mode 3 for MoveToFlag), with nothing popped (as above).
+            // formation (3 m mode 3 for MoveToFlag; 1 m, 0.75 m and 4 m mode 0 for TravelPath, WalkinTall and
+            // Wander), with nothing popped (as above).
             static_cast<void>(goalTrackHuman(*member, *services().scripts, *services().formations, m_leader, follow));
         }
     }
