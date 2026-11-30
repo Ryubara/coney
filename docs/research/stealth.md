@@ -220,7 +220,8 @@ so a stealth kill out of their sight goes unnoticed; noises still carry 50 m ([D
 2. A member with no goal skips to step 4 (or 5): the test of his top goal jumps straight to the melee. A thrower
    hitting him first calls for help (done if answered); for a seen enemy, a help call within 15 m
    (`Gang_BroadcastHelpCall`).
-3. Already fighting: on 1 or `0x10`, the human is listed (`Brain_AddEnemy` `0x0028d538`) and becomes his target.
+3. Already fighting: on 1 or `0x10`, the human is listed (`Brain_AddEnemy` `0x0028d538`, confirmed (code)) and becomes
+   his target.
    Chasing: back to his Scout goal. A top goal other
    than Scout, PathScout, Investigate (`0x5e`) or HelpRespond (`0x1d`): nothing; Investigate and HelpRespond are
    popped.
@@ -243,7 +244,7 @@ Killing or knocking out the caller before he reaches the phone stops the call. T
 hint `0x17`. Confirmed (code).
 
 `ScoutTactic_Process` (`0x0031b030`) every 200 ms pushes `GoalMelee` on any member with enemies and no fight or chase,
-and sets the gang's alert state to whether any member fights or chases.
+and sets the gang's alert state to whether any member fights or chases. Confirmed (code).
 
 **What `CheckIfWanted` reads.** `CheckIfWanted` is not a binding: it is a function of level87's chapter 5 script.
 Every 500 ms it calls `GangIsWanted(GangWarriors, nil)`; the explicit `nil` second argument reads as **false**

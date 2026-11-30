@@ -870,10 +870,13 @@ Every distance is measured in three dimensions and compared squared (`Vec_DistSq
    `Brain_AddEnemy` `0x0028d538`, so the handlers and the tactic find the list as step 3 left it. When a handler has
    listed him meanwhile the scan takes him off again (`Brain_UncountEnemy` `0x0028d6a0`: his hostile count lowered,
    unless both are players, and his slot removed), as the rewrite lists and counts him once more; the scanner's later
-   new-enemy events find him gone. Confirmed (code) at `0x0028b358`, lines 139-156 of its decompile. A gang member's type
-   handler (`GangBrain_OnEvent` `0x00304fa8`) has no case for `0xb` and falls through to `Brain_DefaultOnEvent`
-   `0x00292d80`, whose case `0xb` broadcasts a help call and may pop goal `0x5e` or clear goal `0x0c`'s actions;
-   neither lists anyone, confirmed (code) (`GangBrain_OnEvent` calls `Brain_AddEnemy` only for a hit, event 1). Then
+   new-enemy events find him gone. Confirmed (code) at `0x0028b358`, lines 139-156 of its decompile; confirmed
+   (runtime), run r-20261130-scan-new-enemy-unlisted: at the event the scanner's list was empty, `Gang_OnEvent` ran
+   next from `Human_OnEvent`, the list was still empty after the event and held the new enemy after the rewrite. A
+   gang member's type handler (`GangBrain_OnEvent` `0x00304fa8`) has no case for `0xb` and falls through to
+   `Brain_DefaultOnEvent` `0x00292d80`, whose case `0xb` broadcasts a help call and may pop goal `0x5e` or clear
+   goal `0x0c`'s actions; neither lists anyone, confirmed (code) (`GangBrain_OnEvent` calls `Brain_AddEnemy` only for
+   a hit, event 1). Then
    the list is rewritten in that order (cleared first when fewer than 16), every listed human's brain `+0x152` is
    raised by one (`Brain_CountHostile` `0x0028ef20`), and the radar marks the list (`HUD_RadarMarkEnemies`). An entry
    dropped in step 3 or past 16 only loses his slot of the list. The rewrite writes every filed entry, whatever the
