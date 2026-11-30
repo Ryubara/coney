@@ -691,9 +691,9 @@ at those addresses.
 
 **Coney** (`repo:src/core/bsd_qsort.h`): `coney::bsdQsort()` ports the library sort once, over any list and comparator,
 with `sortByKeyAscending()` and `compareKeyAscending()` for the keyed lists; the enemy scan
-(`ai::scanEnemies()`) and `Gang::sortMembersNearest()` sort with it. The target searches' nearest-wins loops
-(`combat::replacesKept()`) still keep the earlier of equals from 7 entries, a stand-in ([Ties in long
-lists](combat-targets.md#open-questions)). Tests: `repo:tests/core/bsd_qsort_test.cpp`, whose fifty-entry case is the
+(`ai::scanEnemies()`) and `Gang::sortMembersNearest()` sort with it, and the target searches file their candidates in
+a `coney::KeyedList` of 32 and take the first it sorts ([The list each search sorts](combat-targets.md#searches-coney)).
+Tests: `repo:tests/core/bsd_qsort_test.cpp`, whose fifty-entry case is the
 order the original returned in run r-20261129-scan-sort-lists.
 
 ### Pools and global state {#ai-pools}

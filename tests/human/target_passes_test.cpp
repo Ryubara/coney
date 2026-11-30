@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <vector>
@@ -110,6 +111,18 @@ TEST_CASE("the pick's car pass comes after the enemies ahead and ends the search
     const TargetPick pick = Fighter::pickTargetOrObject(searchInput(targets, objects), 2.0F);
     CHECK(pick.human == &enemy);
     CHECK(pick.object == nullptr);
+}
+
+TEST_CASE("the pick's car pass takes the car whose aim point has the lowest y, not the nearest",
+          "[human][combat][targeting]") {
+    // CarManager_FindTarget 0x0038e860 files 32-byte records {aim point, car, squared distance at +0x14}, and
+    // SortRecordsByKey 0x00386920 sorts them by the float at +0x04 (Cmp_KeyAscending 0x00386860): the aim point's y.
+    // Expected: combat-targets.md#searches-coney, confirmed (code) at those addresses
+    // Car 1 is 1.02 m away with its aim at y 1.0; car 2, listed second, 1.58 m away with its aim at y 0.5.
+    const std::vector<ObjectTarget> objects{object(1, Vec3{0.2F, 1.0F, 0.5F}, ObjectKind::Car),
+                                            object(2, Vec3{1.5F, 0.5F, 0.5F}, ObjectKind::Car)};
+    const std::vector<Combatant*> none;
+    CHECK(handleOf(Fighter::pickTargetOrObject(searchInput(none, objects), 2.0F)) == 2.0);
 }
 
 TEST_CASE("the pick searches the world objects, then the panes, then the humans at any angle",
@@ -311,5 +324,55 @@ TEST_CASE("of two humans or objects at the same distance and angle every search 
         CHECK(handleOf(Fighter::pickTargetOrObject(input, 2.0F)) == 1.0);
         CHECK(handleOf(Fighter::attackSearch(input, 2.0F, 0.0F, nullptr)) == 1.0);
         CHECK(handleOf(Fighter::reachSearch(input, 0.0F, 2.0F)) == 1.0);
+    }
+}
+
+TEST_CASE("of seven or more humans or objects at the same distance every search takes the sort's first",
+          "[human][combat][targeting]") {
+    // Each pass lists what it finds in order, at most 32 (0x20: Humans_FindInRange 0x00227598, ObjectList_FindInRange
+    // and GlassTaskManager_ListInRange stop when the list is full), and takes the first of SortByKeyAscending
+    // 0x003868d0, whose BSD qsort from 7 entries puts the last of eight equal keys first and the middle of seven
+    // (Player_PickTarget 0x0027a6c0, Player_FindAttackTarget 0x0027a4b0, Attack_FindNearestInReach 0x0027b058,
+    // Player_PickThrowTarget 0x0027ad80, Player_FindSnapTarget 0x0027aa38).
+    // Expected: combat-targets.md#searches-coney and ai-code.md#library-sort, confirmed (code) at those addresses, and
+    // confirmed (runtime), run r-20261128-sort-equal-keys
+    std::vector<Dummy> crowd(33, Dummy(Vec3{0.0F, 1.0F, 0.0F}));
+    const std::vector<ObjectTarget> none;
+    const auto searches = [&none](const std::vector<Combatant*>& targets, Combatant* expected) {
+        const FighterInput input = searchInput(targets, none);
+        CHECK(Fighter::pickTargetOrObject(input, 2.0F).human == expected);
+        CHECK(Fighter::attackSearch(input, 2.0F, 0.0F, nullptr).human == expected);
+        CHECK(Fighter::reachSearch(input, 0.0F, 2.0F).human == expected);
+        CHECK(Fighter::pickThrowTarget(input, 0.0F, 3.0F, false, 0U, nullptr).human == expected);
+        CHECK(Fighter::snapTarget(input, 0.0F) == expected);
+    };
+    std::vector<Combatant*> targets;
+    targets.reserve(crowd.size());
+    for (std::size_t k = 0; k < 8; ++k) {
+        targets.push_back(&crowd[k]);
+    }
+    searches(targets, &crowd[7]);
+    targets.pop_back();
+    searches(targets, &crowd[3]);
+    // Thirty-two at 1.5 m fill the list, so a nearer thirty-third is never listed: of the 32 equal keys the last.
+    targets.clear();
+    std::vector<Dummy> far(32, Dummy(Vec3{0.0F, 1.5F, 0.0F}));
+    for (Dummy& dummy : far) {
+        targets.push_back(&dummy);
+    }
+    targets.push_back(&crowd[32]);
+    searches(targets, &far[31]);
+    // The object lists the same way: of eight world objects, or eight panes, at one point, the last listed.
+    const std::vector<Combatant*> nobody;
+    for (const ObjectKind kind : {ObjectKind::WorldObject, ObjectKind::Glass}) {
+        std::vector<ObjectTarget> objects;
+        objects.reserve(8);
+        for (int k = 1; k <= 8; ++k) {
+            objects.push_back(object(k, Vec3{0.0F, 1.0F, 0.5F}, kind));
+        }
+        const FighterInput input = searchInput(nobody, objects);
+        CHECK(handleOf(Fighter::pickTargetOrObject(input, 2.0F)) == 8.0);
+        CHECK(handleOf(Fighter::attackSearch(input, 2.0F, 0.0F, nullptr)) == 8.0);
+        CHECK(handleOf(Fighter::reachSearch(input, 0.0F, 2.0F)) == 8.0);
     }
 }

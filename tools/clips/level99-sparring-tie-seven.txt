@@ -1,0 +1,23 @@
+# Level99's sparring fight staged as a seven-way tie, for the `level99-sparring-tie-seven` clips pair scenario
+# (tools/clips/level99-sparring-tie-seven.toml); the set-up is the `level99-sparring-tie` scenario's
+# (tools/clips/level99-sparring-tie.txt), played from checkpoint 1. Once the scene `l99_c5` has let the humans go, the
+# developer console's lua stops the sparring Warriors' brains (GangSuspend) and adds four men of a gang made enemies
+# with the player's, held still too. Just before square the player goes on a whole-metre point facing +y and the seven
+# on an arc 1.953125 m ahead, facing him, at (0, 25), (+-7, 24), (+-15, 20) and (+-20, 15) times 5/64 m: the same
+# distance to the last bit, all inside square's cone. Frames are 1/30 s from the level's first frame of play.
+0 stick left 0 0
+100 tap cross
+300 console lua AddFenceWarriors1()
+301 console lua GangMakeFriends(0,GangFenceWarriors1)
+302 console lua P1.SetupWarriors()
+850 console lua "GangSuspend(GangCombatWarriors, 1)"
+852 console lua "GangClip = GangCreate(3, \"ClipFoe\", 0, 0)"
+853 console lua "ClipA = HuCreate(\"ClipFoe\", 30, {-288.171875, 123.5625, 0.25}, 180, \"warr_sw\", 0, GangClip)"
+854 console lua "ClipB = HuCreate(\"ClipFoe\", 30, {-286.453125, 123.875, 0.25}, 180, \"warr_sw\", 0, GangClip)"
+855 console lua "ClipC = HuCreate(\"ClipFoe\", 30, {-285.4375, 123.171875, 0.25}, 180, \"warr_sw\", 0, GangClip)"
+856 console lua "ClipD = HuCreate(\"ClipFoe\", 30, {-287.546875, 123.875, 0.25}, 180, \"warr_sw\", 0, GangClip)"
+857 console lua "GangMakeEnemies(0, GangClip)"
+858 console lua "GangSuspend(GangClip, 1)"
+898 console lua "Teleport(player, {-287, 122, 0.25}, 0); Teleport(CombatWarriors.Generic1, {-287, 123.953125, 0.25}, 180); Teleport(CombatWarriors.Generic2, {-288.5625, 123.171875, 0.25}, 180); Teleport(CombatWarriors.Generic3, {-285.828125, 123.5625, 0.25}, 180)"
+899 console lua "Teleport(ClipA, {-288.171875, 123.5625, 0.25}, 180); Teleport(ClipB, {-286.453125, 123.875, 0.25}, 180); Teleport(ClipC, {-285.4375, 123.171875, 0.25}, 180); Teleport(ClipD, {-287.546875, 123.875, 0.25}, 180)"
+900 tap square

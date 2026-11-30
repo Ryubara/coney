@@ -25,28 +25,23 @@ float grabSearchRange(const AnimRangeList& ranges, GrabKind kind, float scale) {
     return ranges.farRange(static_cast<std::size_t>(id)) * scale;
 }
 
-bool replacesKept(float distance, float kept, bool any) {
-    // SortByKeyAscending sorts the pairs by their key with Libc_QsortBsd and Cmp_KeyAscending (0 for equal keys): below
-    // 7 entries an insertion sort that swaps only past a greater key, so the earliest of the smallest keys comes first.
-    // Coney's stand-in: the same rule from 7 entries, where the qsort's partition may put a later equal first (left for
-    // #1742, which builds the searches' lists and sorts them with the port, coney::sortByKeyAscending()).
-    return any ? distance < kept : distance <= kept;
+float targetKey(const anim::Vec3& from, const anim::Vec3& at) {
+    const float dx = at.x - from.x;
+    const float dy = at.y - from.y;
+    return (dx * dx) + (dy * dy);
 }
 
 std::size_t nearestTarget(const anim::Vec3& from, std::span<const TargetCandidate> candidates, float range) {
-    std::size_t best = kNoTarget;
-    float bestDistance = range;
-    for (std::size_t i = 0; i < candidates.size(); ++i) {
-        if (!candidates[i].available) {
-            continue;
-        }
-        const float distance = distanceBetween(from, candidates[i].position);
-        if (replacesKept(distance, bestDistance, best != kNoTarget)) {
-            best = i;
-            bestDistance = distance;
+    // The available candidates within range, in order, until the list is full; keyed by the squared distance.
+    TargetList<std::size_t> listed;
+    for (std::size_t i = 0; i < candidates.size() && !listed.full(); ++i) {
+        const anim::Vec3& at = candidates[i].position;
+        if (candidates[i].available && distanceBetween(from, at) <= range) {
+            const float dz = at.z - from.z;
+            listed.add(i, targetKey(from, at) + (dz * dz));
         }
     }
-    return best;
+    return listed.first(kNoTarget);
 }
 
 float strongGrappleRange(const AnimRangeList& ranges) {
@@ -60,15 +55,14 @@ std::size_t nearestInCone(const anim::Vec3& from, const anim::Vec3& aim, std::sp
                           float range, float halfAngle, float maxHeight) {
     const float aimLength = std::hypot(aim.x, aim.y);
     const float cosLimit = std::cos(halfAngle);
-    std::size_t best = kNoTarget;
-    float bestDistance = range;
-    for (std::size_t i = 0; i < candidates.size(); ++i) {
+    // The list: the available candidates within range, height and cone, in order, until it is full.
+    TargetList<std::size_t> listed;
+    for (std::size_t i = 0; i < candidates.size() && !listed.full(); ++i) {
         const anim::Vec3& at = candidates[i].position;
         const float dx = at.x - from.x;
         const float dy = at.y - from.y;
         const float distance = std::hypot(dx, dy);
-        if (!candidates[i].available || std::fabs(at.z - from.z) > maxHeight ||
-            !replacesKept(distance, bestDistance, best != kNoTarget)) {
+        if (!candidates[i].available || std::fabs(at.z - from.z) > maxHeight || distance > range) {
             continue;
         }
         // Within the cone: the cosine of the angle between the aim and the way to it (one standing on the player's
@@ -76,10 +70,10 @@ std::size_t nearestInCone(const anim::Vec3& from, const anim::Vec3& aim, std::sp
         if (distance > 1e-4F && aimLength > 1e-4F && (dx * aim.x + dy * aim.y) / (distance * aimLength) < cosLimit) {
             continue;
         }
-        best = i;
-        bestDistance = distance;
+        listed.add(i, targetKey(from, at));
     }
-    return best;
+    // The first of the sorted list.
+    return listed.first(kNoTarget);
 }
 
 int throwAttack(Side side, bool wallInReach) {

@@ -51,10 +51,9 @@ Holdable* Fighter::tandemTarget(const FighterInput& input, float range) const {
                                         .victimHeld = target.heldFlags()};
         return combat::tandemCanStart(check) ? target.holdable() : nullptr;
     };
-    // The current target first, then the nearest; of equal distances the earlier slot (combat::replacesKept()), as the
-    // pick and grab searches this stands in for leave their sorted lists.
-    Holdable* best = nullptr;
-    float bestDistance = range;
+    // The current target first, then the first of the sorted list (combat::TargetList), as the pick and grab searches
+    // this stands in for take theirs.
+    combat::TargetList<Holdable*> listed;
     for (Combatant* target : targetsWithin(input, range)) {
         Holdable* victim = allows(*target);
         if (victim == nullptr) {
@@ -63,13 +62,11 @@ Holdable* Fighter::tandemTarget(const FighterInput& input, float range) const {
         if (target == m_target) {
             return victim;
         }
-        const float distance = flatDistance(input.position, target->position());
-        if (combat::replacesKept(distance, bestDistance, best != nullptr)) {
-            best = victim;
-            bestDistance = distance;
+        if (!listed.full()) {
+            listed.add(victim, combat::targetKey(input.position, target->position()));
         }
     }
-    return best;
+    return listed.first(nullptr);
 }
 
 void Fighter::startTandem(Holdable& victim, int base, const FighterInput& input, HumanAnimator& animator,

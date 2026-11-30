@@ -2,6 +2,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <span>
 #include <utility>
@@ -165,5 +166,43 @@ template <typename T> [[nodiscard]] int compareKeyAscending(const KeyedItem<T>& 
 template <typename T> void sortByKeyAscending(std::span<KeyedItem<T>> items) {
     bsdQsort(items, compareKeyAscending<T>);
 }
+
+/// A keyed list of at most `Capacity` entries, filed in order, whose first is the one sortByKeyAscending() puts first:
+/// how the original's target searches pick, filling a fixed list (their list functions stop filing when it is full, so
+/// a candidate past it is never seen) and taking its first entry after the sort. Below 7 entries that is the earliest
+/// of the smallest keys; from 7 the sort's partition decides. Research: docs/research/combat-targets.md#searches-coney
+template <typename T, std::size_t Capacity> class KeyedList {
+  public:
+    /// Files `item` at `key` after the entries already filed; false, and nothing filed, once the list is full.
+    bool add(T item, float key) {
+        if (full()) {
+            return false;
+        }
+        m_items[m_size] = KeyedItem<T>{.item = item, .key = key};
+        ++m_size;
+        return true;
+    }
+
+    /// Whether the list holds `Capacity` entries, where the original's list functions stop.
+    [[nodiscard]] bool full() const { return m_size == Capacity; }
+
+    /// How many entries are filed.
+    [[nodiscard]] std::size_t size() const { return m_size; }
+
+    /// Sorts the entries with sortByKeyAscending() and returns the first one's item, or `none` when nothing is filed.
+    /// Called once per search, after the last add(): it sorts in place, and from 7 entries sorting a sorted list again
+    /// can put another of equal keys first, which the original's searches (one sort each) never do.
+    [[nodiscard]] T first(T none) {
+        if (m_size == 0) {
+            return none;
+        }
+        sortByKeyAscending(std::span<KeyedItem<T>>(m_items.data(), m_size));
+        return m_items[0].item;
+    }
+
+  private:
+    std::array<KeyedItem<T>, Capacity> m_items{}; // the filed entries come first, in filing order until first()
+    std::size_t m_size = 0;                       // how many are filed
+};
 
 } // namespace coney
