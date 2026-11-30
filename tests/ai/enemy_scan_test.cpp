@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -14,6 +15,7 @@
 #include "ai/gangs.h"
 #include "ai/sectors.h"
 #include "ai/steering.h"
+#include "ai/tactic.h"
 #include "core/crowd_limits.h"
 #include "core/engine_limits.h"
 #include "raycast/collision_mesh.h"
@@ -625,4 +627,82 @@ TEST_CASE("past 16 found with equal distances the scan lists what sorting every 
         expected.push_back(seen[k]);
     }
     CHECK(guard.enemies() == expected);
+}
+
+namespace {
+
+// A gang tactic of type 5 (below 0x12: Brain::addEnemy() offers it no new enemy) that records each event 0xb it hears:
+// the new enemy and the list his scanner holds at that moment.
+class EnemyHearingTactic final : public coney::ai::Tactic {
+  public:
+    struct Heard {
+        Brain* other;
+        std::vector<Brain*> list;
+    };
+    explicit EnemyHearingTactic(std::vector<Heard>& heard) : Tactic(5, ""), m_heard(&heard) {}
+    bool event(coney::ai::Gang& /*gang*/, Brain& member, const coney::ai::BrainEvent& event) override {
+        if (event.id == coney::ai::kEventEnemyAdded) {
+            m_heard->push_back(Heard{.other = event.other, .list = member.enemies()});
+        }
+        return false;
+    }
+
+  private:
+    std::vector<Heard>* m_heard;
+};
+
+} // namespace
+
+TEST_CASE("a new enemy's event finds the scanner's list unchanged and reaches the gang's tactic through the gang",
+          "[ai][scan]") {
+    // Expected: ai-fights.md#enemy-scan, confirmed (code): Brain_ScanEnemies 0x0028b358 lists no one before the events
+    // (it never calls Brain_AddEnemy 0x0028d538) and sends 0xb through Human_OnEvent 0x0021d480: the scanner's script
+    // handler, then Gang_OnEvent 0x00164c20 (the gang's tactic, vtable +0x4c, with no +0x3c test), then his brain.
+    // The list is written only by the rewrite after the events, in the order found (16 or fewer: no sort).
+    coney::test::AiScene scene;
+    Brain& guard = scene.add(Vec3{40.0F, 70.0F, 0.0F}, 180.0F); // faces -y
+    Brain& first = scene.add(Vec3{40.0F, 60.0F, 0.0F}, 0.0F);   // 10 m
+    Brain& second = scene.add(Vec3{40.3F, 66.0F, 0.0F}, 0.0F);  // 4 m
+    auto& gangs = scene.brains.gangs();
+    const int guards = gangs.create(2, "Guards");
+    const int others = gangs.create(3, "Others");
+    gangs.addMember(guards, guard);
+    gangs.addMember(others, first);
+    gangs.addMember(others, second);
+    scene.run(1);
+    gangs.makeEnemies(guards, others);
+    std::vector<EnemyHearingTactic::Heard> heard;
+    gangs.setTactic(guards, std::make_unique<EnemyHearingTactic>(heard));
+    guard.setServices(&scene.services);
+    // The scanner's own (script) handler records the list it sees, and how many the tactic had heard by then.
+    std::vector<std::vector<Brain*>> handlerSaw;
+    std::vector<std::size_t> tacticHeardBefore;
+    scene.services.onHumanEvent = [&](Brain& human, const coney::ai::BrainEvent& event) {
+        if (&human == &guard && event.id == coney::ai::kEventEnemyAdded) {
+            handlerSaw.push_back(guard.enemies());
+            tacticHeardBefore.push_back(heard.size());
+        }
+    };
+    CHECK(scanEnemies(gangs, guard) == 2);
+    scene.services.onHumanEvent = nullptr;
+    // Both events found the list as it was before the scan: empty.
+    CHECK(handlerSaw == std::vector<std::vector<Brain*>>{{}, {}});
+    // The tactic heard each once, after the script handler, in the order found, with the list still empty.
+    CHECK(tacticHeardBefore == std::vector<std::size_t>{0, 1});
+    REQUIRE(heard.size() == 2);
+    CHECK(heard[0].other == &first);
+    CHECK(heard[1].other == &second);
+    CHECK(heard[0].list.empty());
+    CHECK(heard[1].list.empty());
+    // Then the rewrite lists them in the order found.
+    CHECK(guard.enemies() == std::vector<Brain*>{&first, &second});
+
+    // A script handler that takes the event: the gang's tactic hears nothing, and the rewrite still lists him.
+    guard.clearEnemies();
+    heard.clear();
+    scene.services.humanEventTaken = true;
+    CHECK(scanEnemies(gangs, guard) == 2);
+    scene.services.humanEventTaken = false;
+    CHECK(heard.empty());
+    CHECK(guard.enemies() == std::vector<Brain*>{&first, &second});
 }
