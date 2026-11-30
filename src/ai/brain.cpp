@@ -369,8 +369,8 @@ void Brain::tearDown() {
     // Popped while any is left (Brain_PopAction with 0): through Action_AbortAndDestroy (0x002f9de0), so a started
     // action is asked to abort first (its abort() undoes its start: a move's stop, a stick released); one never started
     // is freed unasked.
-    // Coney's choice: an action that refuses is freed all the same; the original's Brain_PopAction then returns 0
-    // without popping, and its loop would ask the same action again for ever.
+    // Stand-in (Coney's choice): an action that refuses is freed all the same; the original's Brain_PopAction then
+    // returns 0 without popping, and its loop would ask the same action again for ever.
     while (m_actionCount > 0) {
         static_cast<void>(finishAction(*m_actions[m_actionFront]));
         popAction();
