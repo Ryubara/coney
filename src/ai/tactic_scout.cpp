@@ -214,32 +214,25 @@ bool ScoutTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
     }
     member.setTarget(who);
     giveMelee(member);
-    maybeCall(member, *who);
+    // The call, only while a responder spawner is ready, the enemy's gang has no call on it yet and no one else is
+    // calling.
+    ScoutServices* scout = services().scout;
+    const int enemyGang = who->gang() != nullptr ? who->gang()->id() : -1;
+    if (scout != nullptr && scout->responderReady && scout->responderReady() && !scout->callerActive &&
+        enemyGang >= 0 && !(scout->secondWanted && scout->secondWanted(enemyGang))) {
+        // The radius: the call's range, else twice his melee reach. **Coney stand-in** (#643): the original also
+        // passes the phone option only with the range (off for a negative range or the tactic's +0x54 byte), and with
+        // it off the CallGang goal looks for no phone (CallGang_FindPhone, 0x002d6130) and he calls where he stands;
+        // Coney's goal always looks within the radius.
+        const float radius = call().range < 0.0F ? 2.0F * member.meleeFar() : call().range;
+        member.pushGoal(std::make_unique<CallGangGoal>(CallOrder{.gang = enemyGang,
+                                                                 .radius = radius,
+                                                                 .count = static_cast<int>(call().count),
+                                                                 .delaySeconds = static_cast<int>(call().count2)},
+                                                       *scout));
+    }
     // **Not ported** (#643): Brain_NoteSpotter, the spotter noted in brain +0x260/+0x264.
     return true;
-}
-
-// The call step of the scout event (its melee goal is given first).
-// @orig 0x0031a818 ScoutTactic_OnEvent (unknown)
-void ScoutTactic::maybeCall(Brain& member, const Brain& enemy) {
-    ScoutServices* scout = services().scout;
-    if (scout == nullptr || !scout->responderReady || !scout->responderReady() || scout->callerActive) {
-        return;
-    }
-    const int gang = enemy.gang() != nullptr ? enemy.gang()->id() : -1;
-    if (gang < 0 || (scout->secondWanted && scout->secondWanted(gang))) {
-        return;
-    }
-    // The radius: the call's range, else twice his melee reach. **Coney stand-in** (#643): the original also passes
-    // the phone option only with the range (off for a negative range or the tactic's +0x54 byte), and with it off the
-    // CallGang goal looks for no phone (CallGang_FindPhone, 0x002d6130) and he calls where he stands; Coney's goal
-    // always looks within the radius.
-    const float radius = call().range < 0.0F ? 2.0F * member.meleeFar() : call().range;
-    member.pushGoal(std::make_unique<CallGangGoal>(CallOrder{.gang = gang,
-                                                             .radius = radius,
-                                                             .count = static_cast<int>(call().count),
-                                                             .delaySeconds = static_cast<int>(call().count2)},
-                                                   *scout));
 }
 
 } // namespace coney::ai

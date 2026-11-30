@@ -122,8 +122,8 @@ class CallGangGoal final : public Goal {
 /// warned of an attack or seeing a new enemy (events 1, `0x10`, `0xb`) while at his post or with no goal fights him
 /// and, when `scout` allows it (a responder spawner, the enemy's gang not yet called on, no other caller), runs to call
 /// the gang; one with a goal first calls for help within 15 m on a sighting or a warning. A cuffed member does nothing.
-/// **Coney stand-ins**: the investigation of a hit from someone unseen, the chase goals and the gang's alert state are
-/// not built (#643).
+/// **Coney stand-ins**: the investigation of an unseen hit that does not hurt, the chase goals and the gang's alert
+/// state are not built (#643).
 /// @orig 0x0031a430 ScoutTactic_Construct (unknown)
 class ScoutTactic final : public StoryTactic {
   public:
@@ -137,9 +137,6 @@ class ScoutTactic final : public StoryTactic {
     bool event(Gang& gang, Brain& member, const BrainEvent& event) override;
 
   private:
-    // Pushes the call on `member` when the level allows it.
-    void maybeCall(Brain& member, const Brain& enemy);
-
     std::uint64_t m_nextCheckMs = 0;
     // @coney-only set while event() lists a hitter or an attacker (its stand-in), whose new-enemy event it leaves
     bool m_standInListing = false;
