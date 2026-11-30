@@ -174,6 +174,7 @@ bool ScoutTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
         }
         return true;
     }
+    // **Coney stand-in** (#643): only the Scout goal goes on; the original also from chase, help or 0x5e goals.
     if (member.topGoal()->type() != GoalType::Scout) {
         return true;
     }
