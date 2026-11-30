@@ -1,7 +1,7 @@
 # level99's subway passing the player (slot 6, standing, no input): the player camera's shake slot 0 (level, time,
 # current amplitude), its view offset and view switch, switch 6 and the pad's rumble bytes, read every update for 100 s
 # (about three passes). Research: docs/research/camera/index.md#shake.
-description = "slot 6: standing for 100 s while level99's subway passes: the camera's world shake and the pad's rumble bytes"
+description = "slot 6, no input: standing for 100 s while level99's subway passes: the camera's world shake and the pad's rumble bytes"
 research = "docs/research/camera/index.md#shake"
 input = "train_shake.txt"
 updates = 3000
