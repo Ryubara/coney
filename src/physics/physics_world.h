@@ -362,6 +362,8 @@ class PhysicsWorld {
     /// candidate that hits, so one body can give several) and the level (kCollideMesh), sorted together by fraction
     /// (a body's before the level's at an equal one); the nearest `q.max` are appended to `out`, and their count
     /// returned. Bodies of the querying body's non-zero group and owners the querying owner refuses are always skipped.
+    /// Nothing in Coney calls it yet: its callers (0x0021c1d0 Human_IsWayClearTo, the camera's tests) wait for a level
+    /// to own a world (#379).
     /// @orig 0x0033e7f0 IPhysics_CollideShape (unknown)
     std::size_t collideShape(std::vector<Contact>& out, const CollideQuery& q, anim::Vec3 move);
     /// A moving body's body pass (`PhysicsBody_SweepHumanMask`): the bodies in `box` the mover's mask selects (2 for a

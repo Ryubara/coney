@@ -178,8 +178,8 @@ address = 0x0033d498
 name = "PhysicsBody_SweepHumanMask"
 page = "physics-bodies.md#u11-body-pass"
 level = "confirmed-code"
-note = "the level is from [physics-kernels.md#u12-callers](physics-kernels.md#u12-callers)"
-coney = "src/human/human.h:Human::meetHumans"
+note = "the level is from [physics-kernels.md#u12-callers](physics-kernels.md#u12-callers); the walker's contacts in play still come from Human::meetHumans (src/human/human.h), which the gaps below describe, until #1763 runs the pass"
+coney = "src/physics/physics_world.h:PhysicsWorld::sweepBodyPass"
 status = "compared"
 
 [[function.gaps]]
