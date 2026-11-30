@@ -839,11 +839,12 @@ not reached from its one caller.
   nodes (`0x002534d0`). An empty open list, a full open list on a push or a full closed list ends the search with
   nothing (0); on leaving, the closed marks are cleared. Confirmed (code).
 
-### Crimes and the police {#crimes}
+## Crimes and the police {#crimes}
 
-The crime report (`GameState_ReportCrime`, `0x0041b8b0`), the game state's crime fields, the responders it queues on
-[the spawners](#spawners) and who reports are on [Crimes: the crime report](crimes.md#crime-report), confirmed (code)
-there.
+### The crime report {#crime-report}
+
+The crime report (`GameState_ReportCrime`, `0x0041b8b0`), its game state fields, the responders it queues on [the
+spawners](#spawners) and who reports: [Crimes: the crime report](crimes.md#crime-report), confirmed (code) there.
 
 ### Warrior commands {#warrior-commands}
 
@@ -1452,15 +1453,14 @@ formations `repo:src/ai/formations.h`, the Warrior commands `repo:src/ai/set_com
 [AI humans: Coney's implementation](ai/index.md#in-coney); the follow's sections above say where Coney differs on it,
 and the attack on sight is below.
 
-The member test every tactic's GiveGoals makes is one function, `ai::canAct()` (`repo:src/ai/gangs.h`): no
-player's brain, and not `Human_IsDownOrDead` (`ai::humanIsDownOrDead()`, Coney's reading of the state word from the
-health, the held-back death and the script's flags). The Warrior tactics (follow, attack, hold, steal), the story
-tactics (`repo:src/ai/story_tactics.cpp`) and the scout tactic (`repo:src/ai/tactic_scout.cpp`) read it, so a Warrior
-knocked down alive at an order gets its goal (#1768; before it they skipped any human whose target state was Grounded,
-and at `level80` checkpoint 4 Cochise or Swan went without `FollowAndAttack` on one AI seed in eight). The group move
-(MoveToFlag, TravelPath, WalkinTall, Wander) and the scout tactic also skip the cuffed (`ai::cuffed()`, the script's
-arrested state). **Coney stand-in**: the hold and steal tactics' events 19 and 22 still skip the chief and a member who
-is down, which `0x00313d18` and `0x00321328` do not; the scout tactic's update and event make the test where
+The member test every tactic's GiveGoals makes is one function, `ai::canAct()` (`repo:src/ai/gangs.h`): no player's
+brain, and not `Human_IsDownOrDead` (`ai::humanIsDownOrDead()`, Coney's reading of the state word from the health, the
+held-back death and the script's flags). The Warrior tactics (follow, attack, hold, steal), the story tactics
+(`repo:src/ai/story_tactics.cpp`) and the scout tactic (`repo:src/ai/tactic_scout.cpp`) read it, so a Warrior knocked
+down alive at an order gets its goal (#1768; before, they skipped any human in the Grounded target state). The group
+move (MoveToFlag, TravelPath, WalkinTall, Wander) and the scout tactic also skip the cuffed (`ai::cuffed()`, the
+script's arrested state). **Coney stand-in**: the hold and steal tactics' events 19 and 22 still skip the chief and a
+member who is down, which `0x00313d18` and `0x00321328` do not; the scout tactic's update and event make the test where
 `0x0031b030` makes none and `0x0031a818` skips only the cuffed; and HoldTheLine reads the player test, which
 `0x00314038` does not.
 
