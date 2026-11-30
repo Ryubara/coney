@@ -84,18 +84,24 @@ Confirmed (code) at the cited addresses unless a line says otherwise.
      the shared target becomes his target (`Human_GetTarget` `0x00226e60`, human `+0xc8`) when there is one, it is not
      friendly to him (`Human_IsFriendly` `0x00222a90`) and it is an AI (pad `+0x1b0` = −1). Otherwise none is set: a
      null (`0x0041c900`), friendly (`0x0041c914`) or non-AI (`0x0041c980`) target leaves it cleared, with no fallback.
-     **Only L1 locks in this sense.** The lock bit `0x4` comes from `Player_LockOn` (`0x00280158`), which sets `0x5`
-     and starts the lock-on movement, and it has two callers: the stance update (`Player_UpdateSprint` `0x0027ce90`,
-     an enemy within the near distance) and L1's handler (`Player_OnL1Held` `0x0027dc00`). Bit `0x8` is set by the
-     L1 handler alone (its three `Human_SetStateFlag` calls), and the stance update only clears it. So a chief whom
-     the [fight stance](combat-targets.md#fight-stance) has locked onto an enemy without L1 is in state `0x5`, is
-     **not** locked on here and takes the fallback below; and a chief L1 holds locked stays locked on while a throw
-     has him on the free movement, since the test reads the state bits and the kept target, never the movement.
-     Confirmed (code) at the callers and handlers cited; that nothing else in the program sets `0x8` is inferred
-     (the other callers of `Human_SetStateFlag` were not read). Confirmed (runtime), run
-     r-20261130-attack-command-lock: with L1 held the chief's state word read `0xd` and an unforced attack put his
-     target's handle in the gang's `+0x10`; with L1 let go, state `0x5` on the lock-on movement (`0x00241b90`) and
-     the same target kept, the same command left `+0x10` the null handle (`+0x280` and `+0x284` held no one).
+     **Only L1 locks in this sense.** The state word is a set of bits (`Human_SetStateFlag` `0x002265d0` ORs its mask
+     in). The lock bit `0x4` comes from `Player_LockOn` (`0x00280158`), which sets the mask `0x5` (the stance bit `0x1`
+     and `0x4`) and starts the lock-on movement; it is called from the stance update (`Player_UpdateSprint`
+     `0x0027ce90`, at `0x0027d268`: the nearest enemy, else his target, within the near distance) and from L1's handler
+     (`Player_OnL1Held` `0x0027dc00`, three calls). Bit `0x8` is set only by the L1 handler (masks `0x8` at `0x0027dd80`
+     and `0x0027de50`, `0x20000008` at `0x0027de24`): of the 135 calls of `Human_SetStateFlag` no other passes a mask
+     with `0x8`, and the stance update only clears it. Letting go of L1 clears `0x8` and `0x4` together
+     (`Player_OnL1Released` `0x00227b98`, mask `0xc`). So a chief whom the
+     [fight stance](combat-targets.md#fight-stance) has locked onto his target without L1 has the state bits `0x5`, is
+     **not** locked on here and takes the fallback below; and a chief L1 holds locked stays locked on while a throw has
+     him on the free movement, since the test reads the state bits and the kept target, never the movement.
+     Confirmed (code) at the addresses cited; that no code writes the state word outside `Human_SetStateFlag` is
+     inferred from the functions read, which all change it through that setter and `Human_ClearStateFlag`
+     (`0x00226620`); direct writes elsewhere were not searched.
+     Confirmed (runtime), run r-20261130-attack-command-stance-lock: with L1 held the chief's state word read `0xd` and
+     an unforced attack put his target's handle in the gang's `+0x10`; after L1 was let go the stance update locked him
+     again onto the same target 1.2 m off (state `0x5`, the lock-on movement `0x00241b90`), and the same command left
+     `+0x10` the null handle (`+0x280` and `+0x284` held no one).
    - **The chief is not locked on**, and only then: the human held in game state `+0x280` when that handle resolves
      and he is not friendly to the chief; when `+0x280` does not resolve, the one in `+0x284` when it resolves and he is
      not friendly. A friendly `+0x280` leaves it cleared without trying `+0x284` (`0x0041c950`), and neither is
@@ -390,14 +396,13 @@ Coney's state from reading `repo:src/ai/` (2026-10-12); each item names the rule
    (`chiefsTarget` in `repo:src/ai/scripted_story.cpp`, called by `ScriptedStory::startWarriorCommand`): only for a
    chief L1 has locked on (`Fighter::l1Locked()`, the port of `Human_IsLocked` `0x00227c88`), to his kept target
    (`Fighter::target()`, human `+0xc8`) when that is an AI human who is not friendly to him; confirmed (code) at
-   `0x0041c8e0`-`0x0041c980` and confirmed (runtime), run r-20261130-attack-command-lock ([targets](#targets) rule
-   4). A chief the fight stance alone has locked on shares no target, and one L1 holds locked shares his through a
+   `0x0041c8e0`-`0x0041c980` and confirmed (runtime), run r-20261130-attack-command-stance-lock ([targets](#targets)
+   rule 4). A chief the fight stance alone has locked on shares no target, and one L1 holds locked shares his through a
    throw's free movement. `Gang::setSharedTarget` adds the target to every AI member's enemy list as
    `Gang_SetSharedTarget` (`0x00165b70`, confirmed (code)) does through `Brain_AddEnemy`, and the enemy scan files it
    with key 0. Not built: the command's fallback to the crime reporter (game state `+0x280`) or the gang caller
    (`+0x284`), which `WarriorCommand_Dispatch` takes only when the chief is not locked on (`Human_IsLocked` != 1 at
-   `0x0041c8e0`, confirmed (code)); Coney shares no target there
-   ([the fallback](#q-attack-fallback)).
+   `0x0041c8e0`, confirmed (code)); Coney shares no target there ([the fallback](#q-attack-fallback)).
 6. **The re-target forces the slot** and does not require the enemy list or validity (Coney's `retargetFromSectors`
    checks both, and its threat test is a stand-in).
 7. **Waiting attackers circle and taunt**: the taunt every 1-2 s is built (2026-10-20: `FightGoal`'s timer, the

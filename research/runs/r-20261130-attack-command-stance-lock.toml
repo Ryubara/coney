@@ -1,0 +1,47 @@
+version = 1
+id = "r-20261130-attack-command-stance-lock"
+date = "2026-11-30"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "335e316caa45782ee2ca6e5be041f4b87efa968401ec009fd8932d0eed5c48b3"
+
+[who]
+agent = "a7d47fd132b9f5a7b"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains", "right-stick", "scripted-pad"]
+
+[run]
+name = ""
+method = "spawn-crew, then spawn-human (like Civilians0, 1.2 m ahead). B: L1 held (pad byte 0x005de3ab = 0xfb) until the state word (record +0x00) read 0xd, then let go; the stance update locked again on the kept target: state 0x5, movement (human +0x1c0) 0x00241b90, target (human +0xc8) the pedestrian, game state +0x280 and +0x284 null. crew-command 1 forced 0: command in force 1, gang +0x10 null. A: a forced follow, L1 held again (state 0xd, same target), crew-command 1 forced 0: gang +0x10 the target. Read over the debug server."
+
+[values]
+state_stance = 5
+movement_stance = 2366352
+target_stance = 734907
+reporter_280 = 4294967295
+caller_284 = 4294967295
+shared_after_stance = 4294967295
+command_in_force_stance = 1
+state_l1 = 13
+target_l1 = 734907
+shared_after_l1 = 734907
+
+[addresses]
+dispatch = 0x0041c4e0
+is_locked = 0x00227c88
+get_target = 0x00226e60
+lock_on = 0x00280158
+stance_update = 0x0027ce90
+on_l1_held = 0x0027dc00
+stance_move = 0x00241b90
+gang_record = 0x005e7940
+player_record = 0x0065a840
