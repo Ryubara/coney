@@ -476,6 +476,7 @@ void Gangs::leave(Brain& brain) {
     if (gang->m_tactic != nullptr) {
         brain.popToGoalBase();
     }
+    // Event 0x16 about him with 0. Stand-in: the count of members left is not carried, as at addMember().
     static_cast<void>(gang->onEvent(brain, BrainEvent{.id = kGangMessageMembers, .other = &brain, .value = 0}));
 }
 
