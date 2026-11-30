@@ -288,9 +288,10 @@ class Brain {
     /// @orig 0x0028c3b0 Brain_OnKnockedOut (unknown)
     Brain* knockOut(bool humanKnockedOut = true);
     /// The brain's part of its human's defeat (`Brain_TearDown`, from `Human_CreditDefeat`): the reaction goal ended,
-    /// the goals cleared, every action popped from the front with none asked to stop, the enemies cleared, which
-    /// stops the brain as a knock-out does (`Brain_ClearEnemies`), and the target dropped. His leaving the gang, event
-    /// 2 and the spawner are ai::Brains::destroy()'s (docs/research/characters/index.md#credit-defeat).
+    /// the goals cleared, every action popped from the front, a started one asked to abort first (finishAction()), the
+    /// enemies cleared, which stops the brain as a knock-out does (`Brain_ClearEnemies`), and the target dropped. His
+    /// leaving the gang, event 2 and the spawner are ai::Brains::destroy()'s
+    /// (docs/research/characters/index.md#credit-defeat).
     /// @orig 0x0028c4f8 Brain_TearDown (unknown)
     void tearDown();
     /// Back up (`Human_WakeUp` → `Brain_EnableAndResume`): the brain runs again.

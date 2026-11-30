@@ -1400,12 +1400,13 @@ void GameplayMode::wireHub() {
                                                   return found != nullptr ? found->category : std::nullopt;
                                               },
                                               .gameMode = [this] { return m_state.gameMode.mode; }});
-    m_brains->setDefeatHook([this](ai::Brain& beaten, const ai::Brain* foe) {
+    m_scripted->humanHost().setSpeechStop([this](double human) {
         if (m_context.sound != nullptr) {
-            m_context.sound->shutUp(beaten.handle(), true);
+            m_context.sound->shutUp(human, true);
         }
-        m_scripted->humanHost().creditDefeat(beaten, foe);
     });
+    m_brains->setDefeatHook(
+        [this](ai::Brain& beaten, const ai::Brain* foe) { m_scripted->humanHost().creditDefeat(beaten, foe); });
 }
 
 // @coney-only Coney's handle lookup (a human, a flag or a spawn record)

@@ -105,10 +105,10 @@ class ScriptedHumans final : public script::HumanBindingHost {
     /// Sets the defeat's speech cut; with none (no sound), nothing is cut.
     void setSpeechStop(SpeechStop stop) { m_speechStop = std::move(stop); }
     /// The scripts' and statistics' part of `beaten`'s defeat by `foe` (null for none), as `Human_CreditDefeat` runs it
-    /// before tearing his brain down: an interrogable human's interrogation fails (succeedInterrogation() with no
-    /// mugger and false), then a foe who is a player (setPlayerHuman()) is credited the events ai::defeatStats() gives
-    /// for the beaten human's brain type and class (setStats(), setDefeatLookups()). Research:
-    /// docs/research/characters/index.md#credit-defeat
+    /// before tearing his brain down: his line is cut, forced (setSpeechStop()), then an interrogable human's
+    /// interrogation fails (succeedInterrogation() with no mugger and false), then a foe who is a player
+    /// (setPlayerHuman()) is credited the events ai::defeatStats() gives for the beaten human's brain type and class
+    /// (setStats(), setDefeatLookups()). Research: docs/research/characters/index.md#credit-defeat
     /// @orig 0x00230740 Human_CreditDefeat (unknown)
     void creditDefeat(Brain& beaten, const Brain* foe);
     /// The interrogation of `victim` ends (`Interrogation_Succeed`): while it is his overhead icon, the interrogation's

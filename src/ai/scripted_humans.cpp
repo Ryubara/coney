@@ -314,6 +314,10 @@ void ScriptedHumans::countArrestHarmony(const Brain& brain) const {
 }
 
 void ScriptedHumans::creditDefeat(Brain& beaten, const Brain* foe) {
+    // His line is cut first, forced (Human_StopSpeech(h, 1)).
+    if (m_speechStop) {
+        m_speechStop(beaten.handle());
+    }
     // An interrogable human's interrogation fails, with no mugger.
     if (!beaten.human().script().interrogationCallback.empty()) {
         succeedInterrogation(beaten, nullptr, false);

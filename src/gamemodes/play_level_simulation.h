@@ -503,11 +503,6 @@ class PlayLevelSimulation : public GameMode, public ScriptedPlayer {
     // @orig 0x002586d8 Human_ReleaseThrow (unknown)
     // @orig 0x003fe6b8 MeleeWeapon_Detach (unknown)
     void dropHeld(human::Human& human, double held, bool thrown = false);
-    // What `human`, destroyed, lets go of (ai::AiHumans::setLetGo()): the world object in his hand dropped (dropHeld())
-    // and then destroyed (its record gone for good, as ObjDestroy), so it does not stay on the ground; then his carried
-    // props released (human::Human::releaseCarriedProps()), whose object goes at the props' next step.
-    // @orig 0x0021c7c8 Human_Destroy (unknown)
-    void letGoOnDestroy(human::Human& human);
     // What the run log says of the object `handle` a player holds or lets go: its type name, its kind (`CfgObj`'s
     // objectKind) and its hold style (the anim set it gives the hand), as ` (type NAME, kind K, hold style S)`; empty
     // when its type is unknown (docs/guides/run-log.md).
