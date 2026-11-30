@@ -160,3 +160,63 @@ TEST_CASE("a CallGang goal with no phone calls where the caller stands", "[ai][s
     CHECK(level.calls[0].point.x == 30.0F);
     CHECK(level.wanted == std::vector<int>{4});
 }
+
+namespace {
+
+// A guard of a ScoutTactic gang, posted at (20, 20) and facing away from the player at (40, 40), and his gang's
+// tactic, for events sent to the tactic directly (ScoutTactic::event, docs/research/stealth.md#spotted).
+struct PostedGuard {
+    AiScene scene;
+    Level level{true, Vec3{20.0F, 26.0F, 0.0F}};
+    Brain* guard = nullptr;
+    coney::ai::Gang* gang = nullptr;
+
+    PostedGuard() {
+        scene.brains.setCollision(scene.mesh.get());
+        guard = &scene.add(Vec3{20.0F, 20.0F, 0.0F}, 180.0F);
+        int players = -1;
+        const int id = makeSides(scene, {guard}, players);
+        const coney::ai::TacticServices services{.scripts = &scene.services, .scout = &level.services};
+        scene.brains.gangs().setTactic(id, std::make_unique<coney::ai::ScoutTactic>(scoutCall(id), services));
+        scene.run(1);
+        gang = scene.brains.gangs().find(id);
+    }
+
+    // The tactic's answer to event `id` naming the player.
+    bool send(int id) {
+        return gang->tactic()->event(*gang, *guard, coney::ai::BrainEvent{.id = id, .other = &scene.player()});
+    }
+};
+
+} // namespace
+
+TEST_CASE("a guard with no goal who sees an enemy fights him and runs to call the gang, with no help call",
+          "[ai][scout]") {
+    PostedGuard posted;
+    posted.guard->clearGoals();
+    REQUIRE(posted.guard->topGoal() == nullptr);
+    CHECK(posted.send(coney::ai::kEventEnemyAdded));
+    CHECK(posted.guard->findGoal(coney::ai::kMeleeGoal) != nullptr);
+    CHECK(posted.guard->findGoal(GoalType::CallGang) != nullptr);
+    CHECK(posted.guard->helpCalls() == 0);
+}
+
+TEST_CASE("a posted guard told of a sighting or an attack calls for help; a hit does not", "[ai][scout]") {
+    for (const int id : {coney::ai::kEventEnemyAdded, coney::ai::kEventAttackWarning, coney::ai::kEventDamaged}) {
+        PostedGuard posted;
+        // In sight for the hit: the player before him.
+        posted.scene.player().human().place(Vec3{20.0F, 17.0F, 0.0F}, 0.0F);
+        CHECK(posted.send(id));
+        CHECK(posted.guard->findGoal(coney::ai::kMeleeGoal) != nullptr);
+        CHECK(posted.guard->helpCalls() == (id == coney::ai::kEventDamaged ? 0 : 1));
+    }
+}
+
+TEST_CASE("a cuffed guard does nothing about an enemy", "[ai][scout]") {
+    PostedGuard posted;
+    posted.guard->human().script().arrested = true;
+    CHECK(posted.send(coney::ai::kEventEnemyAdded));
+    CHECK(posted.guard->findGoal(coney::ai::kMeleeGoal) == nullptr);
+    CHECK(posted.guard->findGoal(GoalType::CallGang) == nullptr);
+    CHECK(posted.guard->helpCalls() == 0);
+}
