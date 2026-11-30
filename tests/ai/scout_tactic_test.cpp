@@ -124,6 +124,26 @@ TEST_CASE("TacticScout posts a guard knocked down alive, and not one knocked out
     CHECK(out.findGoal(GoalType::Scout) == nullptr);
 }
 
+TEST_CASE("TacticScout posts no cuffed guard", "[ai][scout]") {
+    // Expected: ai-gangs.md#warrior-follow, confirmed (code) at 0x0031a660: ScoutTactic_GiveGoals skips a member
+    // Human_IsCuffed (0x00223b70) holds.
+    AiScene scene;
+    scene.brains.setCollision(scene.mesh.get());
+    Brain& guard = scene.add(Vec3{20.0F, 20.0F, 0.0F}, 180.0F);
+    Brain& cuffed = scene.add(Vec3{24.0F, 20.0F, 0.0F}, 180.0F);
+    int players = -1;
+    const int gang = makeSides(scene, {&guard, &cuffed}, players);
+    scene.run(2);
+    cuffed.human().script().arrested = true;
+
+    Level level(true, std::nullopt);
+    const coney::ai::TacticServices services{.scripts = &scene.services, .scout = &level.services};
+    scene.brains.gangs().setTactic(gang, std::make_unique<coney::ai::ScoutTactic>(scoutCall(gang), services));
+    scene.run(1);
+    CHECK(guard.findGoal(GoalType::Scout) != nullptr);
+    CHECK(cuffed.findGoal(GoalType::Scout) == nullptr);
+}
+
 TEST_CASE("a guard who spots the player fights him and one runs to the phone to call the gang", "[ai][scout]") {
     AiScene scene;
     scene.brains.setCollision(scene.mesh.get());
