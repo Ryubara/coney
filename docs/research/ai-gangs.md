@@ -984,7 +984,13 @@ The names follow, attack, hold, scatter and wreck are read from the lines (infer
 scatter and steal tactics are of type `0x12` or above, so they own their members' goals (`+0x3c`, [Tactics](#tactics)).
 
 What each command tactic does, confirmed (code) at the addresses on [the code index](ai-code.md#tactics-code). Every
-one gives each living member that is not a player and not the chief a goal at Start, after flushing him. In a
+one gives each living member that is not a player and not the chief a goal at Start, after flushing him. "Living" is
+`Human_IsDownOrDead` (`0x00227e60`) returning 0, as for [the follow](#warrior-follow), confirmed (code) in each
+GiveGoals: follow `0x00310f38`, attack `0x00320618`, hold `0x00313508` and steal `0x00320d30` (whose
+`0x00320df8` reads the player byte); a member knocked down alive gets his goal from the floor. Confirmed (runtime),
+run r-20261130-crew-knocked-down-attack: in the level99 street, of two Warriors added to the crew one was knocked down
+with `HuMakeGrounded` (state word `0x40080000`) and one knocked out with `HuSetConscious` (`0x20040000`); at the
+attack order the knocked-down one and Ash got `FollowAndAttack` (`0x34`), the knocked-out one no goal. In a
 two-player game a Warrior of player 1's gang more than 10 m from player 1 and nearer the other player gets
 `FollowAndDefend` on that player instead. Once the chief's line ends, a random free member answers (`0x003069f0`):
 `attack_resp` (132), `scatter_resp` (159), `vandal_resp` (140) or, at a store, `steal_resp` (141); the hold answers
@@ -1084,8 +1090,12 @@ A forced dispatch still passes the checks of [Warrior commands](#warrior-command
   returning 0: the human has its record (`+0xd4`) and none of the state bits `0x180050000` (`0x100000000` dead,
   `0x80000000` dying, `0x40000` knocked out, `0x10000` tackled; [Combat](combat/index.md#state-flags)). It does not
   read the brain's `+0x09` (`BrDead`), the health, or knocked down (`0x80000`): a member made dead to the AI still gets
-  the follow goal. The binding `HuIsAlive` is the same test. Start also fills the gang's anim group 604 with ten idle
-  clips (`0x00169468`; End `0x00311230` undoes it).
+  the follow goal. The binding `HuIsAlive` is the same test. The story tactics' GiveGoals make the same test, confirmed
+  (code): MoveToFlag `0x003174e8` (also skipping the cuffed), HanginOut `0x00311d98`, Idle `0x00314aa8`, HoldTheLine's
+  Start `0x00314038`, Pursue `0x00317d38` and Defend `0x00310288` (which also skips a human with no AI brain or knocked
+  out). The events that give a goal again do not: `HoldTactic_OnEvent` (`0x00313d18`) holds the human again with no
+  member test, and `WarriorStealTactic_OnEvent` (`0x00321328`) reads only the player byte, confirmed (code). Start also
+  fills the gang's anim group 604 with ten idle clips (`0x00169468`; End `0x00311230` undoes it).
 - **Process** (`0x00311638`): done (1) when the gang has no leader; every 8 s the chief's slot set is re-picked
   (`0x00295db0`, one of two); every 1 s (0.25 s while the chief holds something, 5 ms after it clears a way for him) a
   banter check: when no member has attackers, no scene plays and no free member's human `+0x1a8` is set for 25 s, one
@@ -1463,6 +1473,14 @@ formations `repo:src/ai/formations.h`, the Warrior commands `repo:src/ai/set_com
 `repo:src/ai/boss_goals.h`. What Coney does differently and what it leaves out is on
 [AI humans: Coney's implementation](ai/index.md#in-coney); the follow's sections above say where Coney differs on it,
 and the attack on sight is below.
+
+The member test every tactic's GiveGoals makes is one function, `ai::takesTacticGoals()` (`repo:src/ai/gangs.h`): no
+player's brain, and not `Human_IsDownOrDead` (`ai::humanIsDownOrDead()`, Coney's reading of the state word from the
+health, the held-back death and the script's flags). The Warrior tactics (follow, attack, hold, steal) and the story
+tactics (`repo:src/ai/story_tactics.cpp`) read it, so a Warrior knocked down alive at an order gets its goal (#1768;
+before it they skipped any human whose target state was Grounded, and at `level80` checkpoint 4 Cochise or Swan went
+without `FollowAndAttack` on one AI seed in eight). **Coney stand-in**: the hold and steal tactics' events 19 and 22
+still skip the chief and a member who is down, which `0x00313d18` and `0x00321328` do not.
 
 ### Attacking on sight in Coney {#aggro-in-coney}
 

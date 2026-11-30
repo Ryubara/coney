@@ -1,0 +1,30 @@
+version = 1
+id = "r-20261130-knock"
+date = "2026-11-30"
+kind = "recipe"
+tool = "pcsx2 recipes run"
+digest = "948bce3a9e704d537efc7744223150aae423eb25ae7fa78c2581f769dc09452d"
+
+[who]
+agent = "abb0fc99c29612b65"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2-c"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = "lua"
+method = ""
+
+[run.args]
+code = "HuMakeGrounded(HuFind(\"ConeyA\"), 1) HuSetConscious(HuFind(\"ConeyB\"), 0)"
+
+[values]
+lua_dobuffer = 0

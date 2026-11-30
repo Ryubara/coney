@@ -88,12 +88,6 @@ float distanceSquared(const Brain& brain, const Brain& other) {
 // Whether `brain` has any attacker (brain `+0x1a4`).
 bool attacked(const Brain& brain) { return !brain.attackSlots().empty(); }
 
-// Whether `brain` is an AI human's that can act: not a player's, fightable and not on the ground.
-bool canAct(const Brain& brain) {
-    return brain.type() != BrainType::Player && Brain::fightable(brain) &&
-           brain.human().state() != human::TargetState::Grounded;
-}
-
 // The nearest attacker of a member of `gang` within `reach` of `from`; null for none.
 Brain* nearestCrewAttacker(const Gang& gang, const Brain& from, float reach) {
     Brain* best = nullptr;
@@ -384,7 +378,7 @@ void WarriorFollowTactic::start(Gang& gang) {
         formation->setSlotCount(kFollowSlots, kFollowSlots, gang.owner().nowMs());
     }
     for (Brain* member : gang.members()) {
-        if (member != chief && canAct(*member)) {
+        if (member != chief && takesTacticGoals(*member)) {
             follow(*member, kTacticMode);
         }
     }
@@ -555,7 +549,7 @@ void WarriorAttackTactic::start(Gang& gang) {
         return;
     }
     for (Brain* member : gang.members()) {
-        if (member == chief || !canAct(*member)) {
+        if (member == chief || !takesTacticGoals(*member)) {
             continue;
         }
         member->flush();
@@ -660,7 +654,7 @@ void WarriorHoldTactic::start(Gang& gang) {
     const bool enemies = gangHasEnemy(gang);
     int turn = 0;
     for (Brain* member : gang.members()) {
-        if (member == chief || !canAct(*member)) {
+        if (member == chief || !takesTacticGoals(*member)) {
             continue;
         }
         hold(*member);
@@ -675,7 +669,9 @@ void WarriorHoldTactic::start(Gang& gang) {
 bool WarriorHoldTactic::event(Gang& /*gang*/, Brain& member, const BrainEvent& event) {
     const bool again = (event.id == kEventHoldAgain && event.other == nullptr) || event.id == kEventRegoal ||
                        (event.id == kEventGoalsAgain && event.value == 1);
-    if (!again || member.handle() == m_chief || !canAct(member)) {
+    // Coney stand-in: HoldTactic_OnEvent (0x00313d18) holds the member again without GiveGoals' member test or the
+    // chief's; Coney keeps both until the event paths are ported (ai-gangs.md#warrior-follow).
+    if (!again || member.handle() == m_chief || !takesTacticGoals(member)) {
         return false;
     }
     hold(member);

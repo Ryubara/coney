@@ -1,0 +1,36 @@
+version = 1
+id = "r-20261130-crew-knocked-down-attack"
+date = "2026-11-30"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "7bb1e03b1d4b7a9ca68c879c897fcdf9e2f8a601826b1d71e583e11291c7aa56"
+
+[who]
+agent = "abb0fc99c29612b65"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2-c"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "level99 street, two Warriors spawned into the crew (spawn-crew ConeyA, ConeyB) beside Ash under follow; HuMakeGrounded(ConeyA, 1) and HuSetConscious(ConeyB, 0); then crew-command 1 (attack, forced); 10 updates later each member's state word (*(human+0xd4), u64) read through the debug server and the goal stacks read by crew"
+
+[values]
+conea_state_word = 1074266112
+coneyb_state_word = 537133056
+ash_state_word = 0
+conea_goal = 52
+coneyb_goals = 0
+ash_goal = 52
+
+[addresses]
+human_is_down_or_dead = 0x00227e60
+warrior_attack_give_goals = 0x00320618

@@ -54,11 +54,6 @@ constexpr float kLineRadius = 1.0F;
 // Whether `brain` is an AI human's (no player's).
 bool isAi(const Brain& brain) { return brain.type() != BrainType::Player; }
 
-// Whether `brain` can take orders: an AI human with health left, not on the ground.
-bool canAct(const Brain& brain) {
-    return isAi(brain) && Brain::fightable(brain) && brain.human().state() != human::TargetState::Grounded;
-}
-
 // Whether any member of `gang` has an enemy with health left.
 bool anyEnemy(const Gang& gang) {
     return std::ranges::any_of(gang.members(), [](const Brain* member) {
@@ -94,7 +89,7 @@ std::optional<anim::Vec3> flagPoint(FlagServices* flags, double handle) {
 // Gives each AI member of `gang` that can act an idle goal: it holds its place.
 void holdPlaces(Gang& gang) {
     for (Brain* member : gang.members()) {
-        if (canAct(*member)) {
+        if (takesTacticGoals(*member)) {
             member->pushTacticGoal(std::make_unique<IdleGoal>());
         }
     }
@@ -174,7 +169,7 @@ void GroupMoveTactic::start(Gang& gang) {
         return;
     }
     for (Brain* member : gang.members()) {
-        if (member != lead && canAct(*member)) {
+        if (member != lead && takesTacticGoals(*member)) {
             static_cast<void>(goalTrackHuman(*member, *services().scripts, *services().formations, m_leader, follow));
         }
     }
@@ -224,7 +219,7 @@ void StationTactic::start(Gang& gang) {
     case TacticKind::UseFlag: {
         const bool hangOut = order.kind == TacticKind::HanginOut;
         for (Brain* member : gang.members()) {
-            if (!canAct(*member)) {
+            if (!takesTacticGoals(*member)) {
                 continue;
             }
             if (hangOut && !order.options.at(script::kTacticAware)) {
@@ -303,7 +298,7 @@ void DefendTactic::start(Gang& gang) {
         return;
     }
     for (Brain* member : gang.members()) {
-        if (canAct(*member) && member->handle() != call().flags.at(0)) {
+        if (takesTacticGoals(*member) && member->handle() != call().flags.at(0)) {
             // On top of his own goals (DefendTactic_GiveGoals pops to the base and marks it again).
             member->popToGoalBase();
             member->markGoalBase();
@@ -340,7 +335,7 @@ void HoldTheLineTactic::start(Gang& gang) {
     const auto defenders = static_cast<std::size_t>(std::floor(std::min(length, members * kDefenderShare)));
     std::size_t placed = 0;
     for (Brain* member : gang.members()) {
-        if (!canAct(*member)) {
+        if (!takesTacticGoals(*member)) {
             continue;
         }
         member->pushTacticGoal(std::make_unique<IdleGoal>());
@@ -377,7 +372,7 @@ void PursueTactic::start(Gang& gang) {
         return;
     }
     for (Brain* member : gang.members()) {
-        if (canAct(*member)) {
+        if (takesTacticGoals(*member)) {
             member->addEnemy(*leader);
             member->setTarget(leader);
             giveMelee(*member);

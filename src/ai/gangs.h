@@ -108,6 +108,16 @@ struct GangLookups {
 /// @orig 0x00227e60 Human_IsDownOrDead (unknown)
 [[nodiscard]] bool humanIsDownOrDead(const Brain& brain);
 
+/// Whether a tactic gives `brain` its goal: the member test every tactic's GiveGoals makes before it pops a member to
+/// his goal base and pushes the tactic's goal. A human no pad drives (human `+0x1b0` = -1, Coney's brain type not
+/// Player) who is not down or dead (humanIsDownOrDead(): dying, dead, knocked out or wounded). A member knocked down
+/// alive passes, so he gets the goal from the floor. Read by the Warrior tactics (follow `0x00310f38`, attack
+/// `0x00320618`, hold `0x00313508`, steal `0x00320d30` with `0x00320df8`) and the story tactics (MoveToFlag
+/// `0x003174e8`, HanginOut `0x00311d98`, Idle `0x00314aa8`, HoldTheLine `0x00314038`, Pursue `0x00317d38`, Defend
+/// `0x00310288`). Research: docs/research/ai-gangs.md#warrior-follow
+/// @orig 0x00227e60 Human_IsDownOrDead (unknown)
+[[nodiscard]] bool takesTacticGoals(const Brain& brain);
+
 /// A gang's turf holds at most this many volume boxes (`+0x15c`, count `+0x17c`).
 inline constexpr std::size_t kTurfBoxes = 8;
 
