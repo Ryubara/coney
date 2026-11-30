@@ -895,8 +895,9 @@ longer listed the same way when it chooses. The Spectate (`0x002b4330`) and Enga
 it: they set or clear the target with `Brain_SetTarget` only. Confirmed (code).
 
 **`Brain_IsThreat(brain, other)`** (`0x00290138`; also `Human_IsThreatTo` `0x00222a48`, which the type
-event handlers call): never himself; a Warrior whose `+0x2e5` is set (hitting back at his chief) and the chief are
-threats to each other; otherwise a threat when the gangs are enemies or both are players.
+event handlers call): never himself; a Warrior whose `+0x2e5` is set and any pad player are threats to each other,
+in both directions; otherwise a threat when the gangs are enemies or both are players. Confirmed (code) at
+`0x00290138`; the [step-by-step reading](ai-reimpl.md#brain-is-threat) describes both directions.
 
 #### The Spectate goal {#spectate}
 
