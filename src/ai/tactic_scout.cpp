@@ -165,9 +165,11 @@ bool ScoutTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
     if (member.topGoal() == nullptr) {
         return true;
     }
-    // 3. Already fighting: a hit or an attack makes the human his target. Busy with anything but his post: nothing.
+    // 3. Already fighting: a hit or an attack lists the human and makes him his target. Busy with anything but his
+    // post: nothing.
     if (member.findGoal(kMeleeGoal) != nullptr) {
         if (event.id != kEventEnemyAdded) {
+            member.addEnemy(*who);
             member.setTarget(who);
         }
         return true;
@@ -179,8 +181,13 @@ bool ScoutTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
     if (event.id == kEventDamaged && !member.hasLineOfSight(*who)) {
         return true;
     }
-    // 4. He fights, then may run to call the gang.
-    member.addEnemy(*who);
+    // 4. He fights, then may run to call the gang. A sighting's enemy (0xb) is not listed here, as in the original: the
+    // scan's rewrite lists him after the event (docs/research/ai-fights.md#enemy-scan), and listing him here would
+    // offer him to this tactic again (Brain::addEnemy()). **Coney stand-in**: the original lists no one and sets no
+    // target here (its melee goal, Goal_Melee, picks one); Coney lists a hitter or an attacker and sets the target.
+    if (event.id != kEventEnemyAdded) {
+        member.addEnemy(*who);
+    }
     member.setTarget(who);
     giveMelee(member);
     maybeCall(member, *who);
