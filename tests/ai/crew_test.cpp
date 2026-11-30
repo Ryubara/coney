@@ -571,6 +571,35 @@ TEST_CASE("the attack tactic gives each AI member FollowAndAttack, and he fights
     CHECK(members[0]->distanceTo(enemy) < members[0]->meleeFar());
 }
 
+TEST_CASE("the crew tactics give their goal to a Warrior knocked down alive, and none to one knocked out",
+          "[ai][crew]") {
+    // Research: docs/research/ai-gangs.md#warrior-follow. Every GiveGoals skips a member only when Human_IsDownOrDead
+    // (0x00227e60) holds: states 0x180050000, which hold no knocked-down bit (0x80000). WarriorAttackTactic_GiveGoals
+    // 0x00320618 and WarriorFollowTactic_GiveGoals 0x00310f38.
+    AiScene scene;
+    std::vector<Brain*> members;
+    const int gang = makeCrew(scene, 2, 3.0F, members);
+    scene.run(2);
+    knockDown(scene, *members[0]);
+    members[1]->human().script().knockedOut = true;
+    REQUIRE(members[0]->human().state() == coney::human::TargetState::Grounded);
+    REQUIRE_FALSE(members[0]->human().fighter().health().depleted());
+
+    SECTION("the attack order") {
+        scene.brains.gangs().setTactic(gang, std::make_unique<coney::ai::WarriorAttackTactic>(
+                                                 scene.player().handle(), scene.services, scene.brains.formations()));
+        scene.run(1);
+        CHECK(members[0]->findGoal(GoalType::FollowAndAttack) != nullptr);
+        CHECK(members[1]->findGoal(GoalType::FollowAndAttack) == nullptr);
+    }
+    SECTION("the follow order") {
+        follow(scene, gang);
+        scene.run(1);
+        CHECK(members[0]->findGoal(GoalType::FollowPlayer) != nullptr);
+        CHECK(members[1]->findGoal(GoalType::FollowPlayer) == nullptr);
+    }
+}
+
 TEST_CASE("an attacking Warrior with no enemy comes back to within 8 m of the chief", "[ai][crew]") {
     AiScene scene;
     std::vector<Brain*> members;
