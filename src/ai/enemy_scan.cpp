@@ -355,19 +355,22 @@ int scanEnemies(const Gangs& gangs, Brain& scanner) {
         sortByKeyAscending(std::span<KeyedItem<Brain*>>(listed));
         listed.resize(kScanMaxEnemies);
     }
-    // Each new one, in the list's order, is added and told to the scanner (event 0xb); one a handler deleted
-    // meanwhile is passed over.
+    // Each new one, in the list's order, is told to the scanner as event 0xb through his human (Human_OnEvent: his
+    // script's handler, his gang's, which reaches the gang's tactic, then his type's), listed nowhere yet: the list is
+    // written only by the rewrite below. One a handler deleted meanwhile is passed over.
     int added = 0;
     for (const KeyedItem<Brain*>& entry : listed) {
         Brain* enemy = entry.item;
-        if (!stillExists(scanner, enemy) || std::ranges::find(scanner.enemies(), enemy) != scanner.enemies().end()) {
+        if (!stillExists(scanner, enemy) || std::ranges::contains(scanner.enemies(), enemy)) {
             continue;
         }
-        scanner.addEnemy(*enemy);
-        // The scanner's own handlers: his script's, then his type's (the tactic heard through addEnemy()).
-        const BrainEvent seen{.id = kEventEnemyAdded, .other = enemy};
-        if (scanner.services() == nullptr || !scanner.services()->humanEvent(scanner, seen)) {
-            static_cast<void>(scanner.onEvent(seen));
+        static_cast<void>(deliverEvent(scanner, BrainEvent{.id = kEventEnemyAdded, .other = enemy}));
+        // A handler that listed him meanwhile: he leaves the list again (Brain_UncountEnemy), as the rewrite lists him.
+        // **Coney stand-in** (#1011): no hostile count is kept, so only the removal is made.
+        if (stillExists(scanner, enemy) && std::ranges::contains(scanner.enemies(), enemy)) {
+            std::vector<Brain*> without = scanner.enemies();
+            std::erase(without, enemy);
+            scanner.setEnemies(std::move(without));
         }
         ++added;
     }

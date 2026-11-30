@@ -79,13 +79,15 @@ struct SightCandidate {
 /// not found already, keyed 0; then the old entries not found again that are within the sight range, still valid and
 /// within 3 m or in line of sight, with their keys, the others dropped. More than 16: the list is sorted by key with
 /// the original's sort (coney::sortByKeyAscending()), so the shared target comes first, and the first 16 kept, the
-/// rest dropped; 16 or fewer stay in that order. Each one new to the list, in its order, is added (Brain::addEnemy(),
-/// which tells a tactic that runs its members) and sent to the scanner's own handlers as event `0xb`: its script's
-/// (`HuSetMessageHandler`, a level's "seen the player"), else its type's; then the list is rewritten in that order,
-/// every entry again whatever the handlers did to the list, except a human a handler deleted.
-/// A dropped one only loses his place in the list (an old entry dropped in the third step at once, one past the 16 at
-/// the rewrite): the scanner's target, attack slots, sectors and detour on him stay, and a down scanner's emptied list
-/// leaves them too. Returns how many were new. **Coney stand-ins**: the hostile counts (`Brain_CountHostile`,
+/// rest dropped; 16 or fewer stay in that order. Each one new to the list, in its order, is sent to the scanner as
+/// event `0xb` through deliverEvent(), as the original's human event entry: its script's handler
+/// (`HuSetMessageHandler`, a level's "seen the player"), then its gang's (the gang's script handler, then its tactic),
+/// then its type's. No one is listed before these events (the original never calls `Brain_AddEnemy` here), and one a
+/// handler lists meanwhile leaves the list again after his event (`Brain_UncountEnemy`); then the list is rewritten in
+/// that order, every entry again whatever the handlers did to the list, except a human a handler deleted. A dropped one
+/// only loses his place in the list (an old entry dropped in the third step at once, one past the 16 at the rewrite):
+/// the scanner's target, attack slots, sectors and detour on him stay, and a down scanner's emptied list leaves them
+/// too. Returns how many were new. **Coney stand-ins**: the hostile counts (`Brain_CountHostile`,
 /// `Brain_UncountHostile`) and the radar's enemy marks are not built (#1011).
 /// @orig 0x0028b358 Brain_ScanEnemies (unknown)
 int scanEnemies(const Gangs& gangs, Brain& scanner);

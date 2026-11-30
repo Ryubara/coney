@@ -465,7 +465,9 @@ minute that a fighter stands. The numbers per match are on [Rumble](rumble.md#ga
    unless that enemy is throwing at him, `Human_IsThrowingAt` `0x002281d8`, a 20 m call with the new-enemy flag `t0` =
    1 and `a2`, `a3` zero; confirmed (code), [the shared handler](ai-brain-types.md#shared-events) item 3). Event `0xb`
    comes from
-   the enemy scan when `Brain_AddEnemy` lists an enemy for the first time, and is rare once both sides are engaged
+   the enemy scan when it finds an enemy not on the list yet (it sends `0xb` itself, through `Human_OnEvent`
+   `0x0021d480`, and never calls `Brain_AddEnemy`: [The enemy scan](ai-fights.md#enemy-scan), confirmed (code)), and
+   is rare once both sides are engaged
    (inferred): 0.1 to 1.3 a standing minute a side (confirmed (runtime)). Per standing minute, five matches (three
    swapped, two not): hit and warning, the Orphans 41 to 70 and the Furies 12 to 37 (the Orphans are hit more); all
    three sites, the Orphans 41 to 71 and the Furies 13 to 38. [Rumble's comparison](rumble.md#gang-battle-metrics)
