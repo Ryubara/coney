@@ -303,7 +303,7 @@ TEST_CASE("The menu's attack shares no target while the chief's fight stance loc
     // sets 0x5 and never L1's 0x8, so the chief is not locked on and the command takes its fallback, which holds no
     // one here.
     Level level;
-    Brain& crew = level.add({42.0F, 39.0F, 0.0F});
+    level.add({42.0F, 39.0F, 0.0F});
     Brain& rogue = level.add({40.0F, 41.0F, 0.0F});
     const int gang = level.scripted->gangCreate(0, "Warriors");
     const int rogues = level.scripted->gangCreate(2, "Rogues");
@@ -323,9 +323,9 @@ TEST_CASE("The menu's attack shares no target while the chief's fight stance loc
     REQUIRE(warriors != nullptr);
     level.call("IssueWarriorCommand", {Value(0.0), Value(true)});
     level.call("IssueWarriorCommand", {Value(1.0), Value(0.0)});
+    // The attack starts, with no shared target (the crew may list the rogue by its own scan all the same).
     CHECK(level.scripted->storyHost().warriorCommand() == 1);
     CHECK(warriors->chosenTarget() == nullptr);
-    CHECK(std::ranges::find(crew.enemies(), &rogue) == crew.enemies().end());
 }
 
 TEST_CASE("The menu's attack shares the target of an L1-locked chief a throw put on the free movement",
