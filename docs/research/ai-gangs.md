@@ -1065,9 +1065,11 @@ A forced dispatch still passes the checks of [Warrior commands](#warrior-command
   the follow goal. The binding `HuIsAlive` is the same test. The story tactics' GiveGoals make the same test, confirmed
   (code): HanginOut `0x00311d98`, Idle `0x00314aa8` and Pursue `0x00317d38`; also skipping the cuffed
   (`Human_IsCuffed`, `0x00223b70`), MoveToFlag `0x003174e8`, TravelPath `0x0031cce0`, WalkinTall `0x0031ed40`, Wander
-  `0x0031f410` and Scout `0x0031a660` (the knocked out too; its player byte is read in `0x0031a728`). HoldTheLine's
-  Start `0x00314038` reads no player byte, and Defend `0x00310288` reads the brain's type instead (`+0x04` not 0, no
-  player's brain) and skips the knocked out too. The events that give a goal again do not:
+  `0x0031f410` and Scout `0x0031a660` (the knocked out too; its player byte is read in `0x0031a728`). Confirmed
+  (runtime) for MoveToFlag, run r-20261130-crew-cuffed-move-to-flag: of the crew given `TacticMoveToFlag` in the
+  level99 street, Ash and an added Warrior got `FollowPlayer` (50), one cuffed with `HuSetArrested` no goal.
+  HoldTheLine's Start `0x00314038` reads no player byte, and Defend `0x00310288` reads the brain's type instead
+  (`+0x04` not 0, no player's brain) and skips the knocked out too. The events that give a goal again do not:
   `HoldTactic_OnEvent` (`0x00313d18`) holds the human again with no member test, `WarriorStealTactic_OnEvent`
   (`0x00321328`) reads only the player byte, and of the scout tactic `ScoutTactic_Process` (`0x0031b030`) makes no
   member test and `ScoutTactic_OnEvent` (`0x0031a818`) skips only the cuffed, confirmed (code). Start also
