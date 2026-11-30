@@ -265,7 +265,8 @@ TEST_CASE("A forced Warrior command the scripts turned off is refused and the cr
 
 TEST_CASE("Every Warrior command clears the crew's shared target; the menu's attack sets it to the chief's lock-on",
           "[ai][story][threat]") {
-    // WarriorCommand_Dispatch and Gang_SetSharedTarget (docs/research/ai-reimpl.md#unit-1).
+    // Expected: gang-fights.md#targets, confirmed (code): WarriorCommand_Dispatch (0x0041c4e0) clears the shared
+    // target (0x0041c758) and an unforced attack sets it to the target of a chief Human_IsLocked (0x00227c88) passes.
     Level level;
     Brain& crew = level.add({42.0F, 39.0F, 0.0F});
     Brain& rogue = level.add({40.0F, 41.0F, 0.0F});
@@ -275,12 +276,11 @@ TEST_CASE("Every Warrior command clears the crew's shared target; the menu's att
     level.scripted->gangAddMember(gang, 2.0);
     level.scripted->gangAddMember(rogues, 3.0);
     rogue.setThreatResponse(0);
-    // The chief locks onto the rogue 1 m ahead of him (square, then the stance).
-    level.scene.player().human().record().command = coney::combat::command::kSquarePressed;
-    level.scene.run(1);
-    level.scene.player().human().record().command = coney::combat::command::kNone;
-    level.scene.run(30);
-    REQUIRE(level.scene.player().human().fighter().lockTarget() == &rogue.human());
+    // The chief locks onto the rogue 1 m ahead of him with L1 held (state 0x8 with the lock's 0x4).
+    level.scene.player().human().record().command = coney::combat::command::kL1Held;
+    level.scene.run(3);
+    REQUIRE(level.scene.player().human().fighter().l1Locked());
+    REQUIRE(level.scene.player().human().fighter().target() == &rogue.human());
     const coney::ai::Gang* warriors = level.scene.brains.gangs().find(gang);
     REQUIRE(warriors != nullptr);
     // A forced attack never sets it.
@@ -294,6 +294,80 @@ TEST_CASE("Every Warrior command clears the crew's shared target; the menu's att
     // Any other command clears it first.
     level.call("IssueWarriorCommand", {Value(2.0), Value(0.0)});
     CHECK(warriors->chosenTarget() == nullptr);
+}
+
+TEST_CASE("The menu's attack shares no target while the chief's fight stance locks on without L1",
+          "[ai][story][threat]") {
+    // Expected: gang-fights.md#targets, confirmed (code): the dispatcher tests Human_IsLocked (0x00227c88, state 0x8
+    // and 0x4) at 0x0041c8e0. The stance update's lock (Player_LockOn 0x00280158 from Player_UpdateSprint 0x0027ce90)
+    // sets 0x5 and never L1's 0x8, so the chief is not locked on and the command takes its fallback, which holds no
+    // one here.
+    Level level;
+    Brain& crew = level.add({42.0F, 39.0F, 0.0F});
+    Brain& rogue = level.add({40.0F, 41.0F, 0.0F});
+    const int gang = level.scripted->gangCreate(0, "Warriors");
+    const int rogues = level.scripted->gangCreate(2, "Rogues");
+    level.scripted->gangAddMember(gang, 1.0);
+    level.scripted->gangAddMember(gang, 2.0);
+    level.scripted->gangAddMember(rogues, 3.0);
+    rogue.setThreatResponse(0);
+    // Square, then the stance: the rogue 1 m ahead is the target of the chief's lock-on walk, with L1 never held.
+    coney::human::Human& chief = level.scene.player().human();
+    chief.record().command = coney::combat::command::kSquarePressed;
+    level.scene.run(1);
+    chief.record().command = coney::combat::command::kNone;
+    level.scene.run(30);
+    REQUIRE(chief.fighter().lockTarget() == &rogue.human());
+    REQUIRE_FALSE(chief.fighter().l1Locked());
+    const coney::ai::Gang* warriors = level.scene.brains.gangs().find(gang);
+    REQUIRE(warriors != nullptr);
+    level.call("IssueWarriorCommand", {Value(0.0), Value(true)});
+    level.call("IssueWarriorCommand", {Value(1.0), Value(0.0)});
+    CHECK(level.scripted->storyHost().warriorCommand() == 1);
+    CHECK(warriors->chosenTarget() == nullptr);
+    CHECK(std::ranges::find(crew.enemies(), &rogue) == crew.enemies().end());
+}
+
+TEST_CASE("The menu's attack shares the target of an L1-locked chief a throw put on the free movement",
+          "[ai][story][threat]") {
+    // Expected: gang-fights.md#targets, confirmed (code): the dispatcher reads the lock's state bits (Human_IsLocked
+    // 0x00227c88) and the kept target (Human_GetTarget 0x00226e60, +0xc8), not the movement: a throw leaves the
+    // chief on the free movement with the lock and the target kept (combat-targets.md#fight-stance).
+    Level level;
+    Brain& crew = level.add({42.0F, 39.0F, 0.0F});
+    Brain& rogue = level.add({40.0F, 41.0F, 0.0F});
+    const int gang = level.scripted->gangCreate(0, "Warriors");
+    const int rogues = level.scripted->gangCreate(2, "Rogues");
+    level.scripted->gangAddMember(gang, 1.0);
+    level.scripted->gangAddMember(gang, 2.0);
+    level.scripted->gangAddMember(rogues, 3.0);
+    rogue.setThreatResponse(0);
+    // L1 held locks the chief onto the rogue 1 m ahead; a circle tap grabs him, and circle with the stick pushed
+    // throws him. L1 stays held throughout, as a pad that holds it gives its command on every other update.
+    coney::human::Human& chief = level.scene.player().human();
+    const auto press = [&](coney::combat::CommandId command, int updates) {
+        chief.record().command = command;
+        level.scene.run(1);
+        chief.record().command = coney::combat::command::kL1Held;
+        level.scene.run(updates - 1);
+    };
+    press(coney::combat::command::kL1Held, 3);
+    REQUIRE(chief.fighter().l1Locked());
+    press(coney::combat::command::kCircleTapped, 30);
+    REQUIRE(chief.fighter().held() != nullptr);
+    chief.record().stickY = 0.6F;
+    press(coney::combat::command::kCirclePressed, 1);
+    chief.record().stickY = 0.0F;
+    // The throw's move has begun: still locked by L1 on the rogue, off the lock-on walk.
+    const bool thrown = chief.fighter().l1Locked() && chief.fighter().lockTarget() == nullptr;
+    REQUIRE(thrown);
+    REQUIRE(chief.fighter().target() == &rogue.human());
+    const coney::ai::Gang* warriors = level.scene.brains.gangs().find(gang);
+    REQUIRE(warriors != nullptr);
+    level.call("IssueWarriorCommand", {Value(0.0), Value(true)});
+    level.call("IssueWarriorCommand", {Value(1.0), Value(0.0)});
+    CHECK(warriors->chosenTarget() == &rogue);
+    CHECK(std::ranges::find(crew.enemies(), &rogue) != crew.enemies().end());
 }
 
 TEST_CASE("GangIsWanted asks the wanted timer by default and the second timer for a nil or false", "[ai][story]") {
