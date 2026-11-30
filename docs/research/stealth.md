@@ -414,14 +414,16 @@ Chapter 5 of `level87` (`level87_chap5_club.lua`) is the stealth tutorial. What 
 - **Scouts and the call** (`repo:src/ai/tactic_scout.h`, [AI: Coney](ai/index.md#in-coney)): TacticScout's guards keep their
   posts and scan every 500 ms; one who spots, is hit by or is warned of an enemy fights him, and when the level allows
   it runs to the farthest phone flag in range and, 1.5 s later, starts the enemy gang's second wanted timer
-  ([Crimes](crimes.md#coneys-implementation)), which `GangIsWanted(gang, false)` reads. A sighting's enemy is listed
-  by the scan, not by the tactic (#1752); a hit or a warning lists the human there, a stand-in, and the help calls,
-  the chase and investigate goals and the no-goal path are not built (#643).
+  ([Crimes](crimes.md#coneys-implementation)), which `GangIsWanted(gang, false)` reads. A member with a goal first
+  calls for help within 15 m on a sighting or a warning; one with no goal goes straight to the fight and the call; a
+  cuffed one (Coney: arrested) does nothing. A sighting's enemy is listed by the scan, not by the tactic (#1752); a hit
+  or a warning lists the human there, a stand-in. The thrower's call for help (`Brain_CallForHelp`),
+  `Brain_MayEngage`, the spotter note, the chase and investigate goals are not built (#643).
 
 Coney does not build the other players' Warriors hiding and their hide order, the camera's raised look-at, the
-half-volume footsteps, the scouts' clips, glances, roaming and radar blips, the help call, the investigation of an
-unseen hit, the caller's lines and clips, the responders the call brings (only logged), the stealth creep's ready
-clips (#1498), distractions and level87's checkpoint 5 as a whole.
+half-volume footsteps, the scouts' clips, glances, roaming and radar blips, the thrower's call for help, the
+investigation of an unseen hit, the caller's lines and clips, the responders the call brings (only logged), the
+stealth creep's ready clips (#1498), distractions and level87's checkpoint 5 as a whole.
 
 ## Open questions
 
