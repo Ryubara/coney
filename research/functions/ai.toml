@@ -187,10 +187,6 @@ level = "confirmed-code"
 coney = "src/ai/gangs.h:Gangs::leave"
 status = "compared"
 
-[[function.gaps]]
-what = "the spawner count branch (third argument 1): Coney's only caller, the tear-down, passes 0"
-relation = "stand-in"
-
 [[function]]
 address = 0x00166708
 name = "Gang_CachePlayerInfo"
@@ -1366,6 +1362,7 @@ status = "compared"
 [[function.gaps]]
 what = "the spawner told at once (GangSpawner_OnHumanGone): Coney's spawners count him off at their next update"
 relation = "stand-in"
+question = "characters/index.md#q-destroy-stand-ins"
 
 [[function]]
 address = 0x0028c5d8

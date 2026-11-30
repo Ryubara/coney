@@ -4,46 +4,47 @@ system: characters
 owns:
   files: ["Human/Human.cpp"]
   functions: [
-    "0x00217a70", "0x00217dd8", "0x00217ec8", "0x00217f08", "0x00218008", "0x00219238", "0x00219320", "0x00219a28",
-    "0x00219ad0", "0x0021ada0", "0x0021ada8", "0x0021adb0", "0x0021adf8", "0x0021b048", "0x0021b0b8", "0x0021b100",
-    "0x0021b148", "0x0021b1f0", "0x0021b228", "0x0021c080", "0x0021c418", "0x0021c7c8", "0x0021cb78", "0x0021cce8",
-    "0x0021cda8", "0x0021cf20", "0x0021cf80", "0x0021d080", "0x0021d0e0", "0x0021d118", "0x0021d310", "0x0021d530",
-    "0x0021d550", "0x0021d570", "0x0021d848", "0x0021d880", "0x0021d928", "0x0021de48", "0x0021e3a8", "0x0021e940",
-    "0x0021ec30", "0x0021ec38", "0x0021ed28", "0x0021ede0", "0x0021ee50", "0x0021ee88", "0x0021efb0", "0x0021f058",
-    "0x0021f0a0", "0x0021f1d0", "0x0021f208", "0x0021f290", "0x0021f410", "0x0021f548", "0x0021f700", "0x00220360",
-    "0x00220430", "0x002207d0", "0x002208f0", "0x00221080", "0x00221a00", "0x00221aa0", "0x00221c20", "0x00221dd8",
-    "0x002221b0", "0x00222370", "0x00222508", "0x002226e0", "0x00222710", "0x00222868", "0x00222908", "0x00222980",
-    "0x00222a48", "0x00222ad8", "0x00222e40", "0x00222e60", "0x00222e80", "0x00222f48", "0x00223280", "0x00223348",
-    "0x002233a8", "0x002233c8", "0x002233e8", "0x00223400", "0x00223720", "0x00223790", "0x002238e0", "0x00223900",
-    "0x00223940", "0x00223960", "0x002239a0", "0x002239c0", "0x00223a00", "0x00223b98", "0x00223bc0", "0x00223c30",
-    "0x00223c50", "0x00223d38", "0x00223e48", "0x00223e78", "0x00223f58", "0x00224080", "0x002240e8", "0x00224ea0",
-    "0x00224ec8", "0x00224fd0", "0x00225030", "0x002250a0", "0x00225200", "0x00225390", "0x00225500", "0x002256a0",
-    "0x00225998", "0x00225f58", "0x00225fc8", "0x002262f0", "0x002265d0", "0x00226620", "0x00226688", "0x002266d8",
-    "0x002267c8", "0x002267e8", "0x00226910", "0x00226950", "0x00226978", "0x00226998", "0x002269d8", "0x00226a00",
-    "0x00226a20", "0x00226aa0", "0x00226af8", "0x00226e20", "0x00226ea8", "0x00226ee8", "0x00227010", "0x00227060",
-    "0x002270d0", "0x002271c0", "0x00227408", "0x00227428", "0x002274a0", "0x00227738", "0x002278a8", "0x00227a38",
-    "0x00227a60", "0x00227b78", "0x00227c28", "0x00227c48", "0x00227c68", "0x00227c88", "0x00227e18", "0x00227fb8",
-    "0x00228000", "0x00228028", "0x00228070", "0x00228090", "0x002280b0", "0x002280d0", "0x002280f0", "0x00228118",
-    "0x00228140", "0x00228188", "0x002281d8", "0x002282d8", "0x00228360", "0x002283a8", "0x002283c8", "0x002283e8",
-    "0x00228408", "0x00228448", "0x00228468", "0x00228500", "0x00228520", "0x00228540", "0x00228630", "0x00228658",
-    "0x00228680", "0x002286a0", "0x00228730", "0x002287e0", "0x00228818", "0x00228830", "0x00228848", "0x002288c0",
-    "0x00228a70", "0x00228ad8", "0x00228ca8", "0x00228cc0", "0x00228e68", "0x00228ed0", "0x00228f08", "0x00229110",
-    "0x002294c8", "0x00229550", "0x00229570", "0x00229620", "0x002296c0", "0x00229770", "0x00229820", "0x002298b8",
-    "0x00229aa8", "0x0022a980", "0x0022aa78", "0x0022aae8", "0x0022ae30", "0x0022c618", "0x0022d2d8", "0x0022d310",
-    "0x0022d348", "0x0022d380", "0x0022dd08", "0x0022f3c8", "0x0022f4f8", "0x0022f9e0", "0x0022fa78", "0x0022fc00",
-    "0x0022fce8", "0x0022fe10", "0x0022fe48", "0x0022fed0", "0x002300c0", "0x002301f0", "0x002302a8", "0x00230598",
-    "0x002306e8", "0x00230740", "0x00231ac8", "0x00231b60", "0x00231bd8", "0x00231c20", "0x00231c58", "0x002320a0",
-    "0x002323d0", "0x00232430", "0x00232538", "0x00232b78", "0x00233830", "0x00233890", "0x00233b08", "0x00233c40",
-    "0x00233d60", "0x0023b838", "0x0023bc80", "0x0023bcf0", "0x0023bd78", "0x0023be98", "0x0023cd30", "0x0023ceb8",
-    "0x0023cf00", "0x0023cf70", "0x0023d630", "0x0023d660", "0x0023dc50", "0x0023e7e0", "0x0023f9d0", "0x0023fb00",
-    "0x0023fea8", "0x00240800", "0x00240850", "0x00240890", "0x00242ce0", "0x002432b0", "0x00243360", "0x00243420",
-    "0x002445f8", "0x00244620", "0x00244640", "0x002446a8", "0x002446b0", "0x00247a08", "0x00247a50", "0x00247fc0",
-    "0x00248110", "0x002482e0", "0x00248428", "0x00248980", "0x00249050", "0x00249108", "0x00249b98", "0x00249bf8",
-    "0x0024b190", "0x0024b3d8", "0x0024bf78", "0x0024bfa0", "0x0024bfc0", "0x0024c1a0", "0x0024c560", "0x0024c7b0",
-    "0x0024cac8", "0x0024cbb0", "0x0024cd30", "0x0024ce40", "0x0024cef0", "0x0024d340", "0x0024d420", "0x0024e1f8",
-    "0x0024e478", "0x0024e608", "0x00250398", "0x00250b10", "0x00250bb8", "0x00250db0", "0x00250e00", "0x00250e48",
-    "0x00252108", "0x00252ae0", "0x00252b08", "0x00252c28", "0x00255540", "0x00255cf8", "0x0025fcb0", "0x00358428",
-    "0x004197a8", "0x00419a68", "0x00419e10", "0x0041a9c0", "0x0041cf78", "0x0041d428", "0x0041d890", "0x0041ddb8",
+    "0x001664d8", "0x00217a70", "0x00217dd8", "0x00217ec8", "0x00217f08", "0x00218008", "0x00219238", "0x00219320",
+    "0x00219a28", "0x00219ad0", "0x0021ada0", "0x0021ada8", "0x0021adb0", "0x0021adf8", "0x0021b048", "0x0021b0b8",
+    "0x0021b100", "0x0021b148", "0x0021b1f0", "0x0021b228", "0x0021c080", "0x0021c418", "0x0021c7c8", "0x0021cb78",
+    "0x0021cce8", "0x0021cda8", "0x0021cf20", "0x0021cf80", "0x0021d080", "0x0021d0e0", "0x0021d118", "0x0021d310",
+    "0x0021d530", "0x0021d550", "0x0021d570", "0x0021d848", "0x0021d880", "0x0021d928", "0x0021de48", "0x0021e3a8",
+    "0x0021e940", "0x0021ec30", "0x0021ec38", "0x0021ed28", "0x0021ede0", "0x0021ee50", "0x0021ee88", "0x0021efb0",
+    "0x0021f058", "0x0021f0a0", "0x0021f1d0", "0x0021f208", "0x0021f290", "0x0021f410", "0x0021f548", "0x0021f700",
+    "0x00220360", "0x00220430", "0x002207d0", "0x002208f0", "0x00221080", "0x00221a00", "0x00221aa0", "0x00221c20",
+    "0x00221dd8", "0x002221b0", "0x00222370", "0x00222508", "0x002226e0", "0x00222710", "0x00222868", "0x00222908",
+    "0x00222980", "0x00222a48", "0x00222ad8", "0x00222e40", "0x00222e60", "0x00222e80", "0x00222f48", "0x00223280",
+    "0x00223348", "0x002233a8", "0x002233c8", "0x002233e8", "0x00223400", "0x00223720", "0x00223790", "0x002238e0",
+    "0x00223900", "0x00223940", "0x00223960", "0x002239a0", "0x002239c0", "0x00223a00", "0x00223b98", "0x00223bc0",
+    "0x00223c30", "0x00223c50", "0x00223d38", "0x00223e48", "0x00223e78", "0x00223f58", "0x00224080", "0x002240e8",
+    "0x00224ea0", "0x00224ec8", "0x00224fd0", "0x00225030", "0x002250a0", "0x00225200", "0x00225390", "0x00225500",
+    "0x002256a0", "0x00225998", "0x00225f58", "0x00225fc8", "0x002262f0", "0x002265d0", "0x00226620", "0x00226688",
+    "0x002266d8", "0x002267c8", "0x002267e8", "0x00226910", "0x00226950", "0x00226978", "0x00226998", "0x002269d8",
+    "0x00226a00", "0x00226a20", "0x00226aa0", "0x00226af8", "0x00226e20", "0x00226ea8", "0x00226ee8", "0x00227010",
+    "0x00227060", "0x002270d0", "0x002271c0", "0x00227388", "0x00227408", "0x00227428", "0x002274a0", "0x00227738",
+    "0x002278a8", "0x00227a38", "0x00227a60", "0x00227b78", "0x00227c28", "0x00227c48", "0x00227c68", "0x00227c88",
+    "0x00227e18", "0x00227fb8", "0x00228000", "0x00228028", "0x00228070", "0x00228090", "0x002280b0", "0x002280d0",
+    "0x002280f0", "0x00228118", "0x00228140", "0x00228188", "0x002281d8", "0x002282d8", "0x00228360", "0x002283a8",
+    "0x002283c8", "0x002283e8", "0x00228408", "0x00228448", "0x00228468", "0x00228500", "0x00228520", "0x00228540",
+    "0x00228630", "0x00228658", "0x00228680", "0x002286a0", "0x00228730", "0x002287e0", "0x00228818", "0x00228830",
+    "0x00228848", "0x002288c0", "0x00228a70", "0x00228ad8", "0x00228ca8", "0x00228cc0", "0x00228e68", "0x00228ed0",
+    "0x00228f08", "0x00229110", "0x002294c8", "0x00229550", "0x00229570", "0x00229620", "0x002296c0", "0x00229770",
+    "0x00229820", "0x002298b8", "0x00229aa8", "0x0022a980", "0x0022aa78", "0x0022aae8", "0x0022ae30", "0x0022c618",
+    "0x0022d2d8", "0x0022d310", "0x0022d348", "0x0022d380", "0x0022dd08", "0x0022f3c8", "0x0022f4f8", "0x0022f9e0",
+    "0x0022fa78", "0x0022fc00", "0x0022fce8", "0x0022fe10", "0x0022fe48", "0x0022fed0", "0x002300c0", "0x002301f0",
+    "0x002302a8", "0x00230598", "0x002306e8", "0x00230740", "0x00231ac8", "0x00231b60", "0x00231bd8", "0x00231c20",
+    "0x00231c58", "0x002320a0", "0x002323d0", "0x00232430", "0x00232538", "0x00232b78", "0x00233830", "0x00233890",
+    "0x00233b08", "0x00233c40", "0x00233d60", "0x0023b838", "0x0023bc80", "0x0023bcf0", "0x0023bd78", "0x0023be98",
+    "0x0023cd30", "0x0023ceb8", "0x0023cf00", "0x0023cf70", "0x0023d630", "0x0023d660", "0x0023dc50", "0x0023e7e0",
+    "0x0023f9d0", "0x0023fb00", "0x0023fea8", "0x00240800", "0x00240850", "0x00240890", "0x00242ce0", "0x002432b0",
+    "0x00243360", "0x00243420", "0x002445f8", "0x00244620", "0x00244640", "0x002446a8", "0x002446b0", "0x00247a08",
+    "0x00247a50", "0x00247fc0", "0x00248110", "0x002482e0", "0x00248428", "0x00248980", "0x00249050", "0x00249108",
+    "0x00249b98", "0x00249bf8", "0x0024b190", "0x0024b3d8", "0x0024bf78", "0x0024bfa0", "0x0024bfc0", "0x0024c1a0",
+    "0x0024c560", "0x0024c7b0", "0x0024cac8", "0x0024cbb0", "0x0024cd30", "0x0024ce40", "0x0024cef0", "0x0024d340",
+    "0x0024d420", "0x0024e1f8", "0x0024e478", "0x0024e608", "0x00250398", "0x00250b10", "0x00250bb8", "0x00250db0",
+    "0x00250e00", "0x00250e48", "0x00252108", "0x00252ae0", "0x00252b08", "0x00252c28", "0x00255540", "0x00255cf8",
+    "0x0025fcb0", "0x0028c4f8", "0x00358428", "0x004197a8", "0x00419a68", "0x00419e10", "0x0041a9c0", "0x0041cf78",
+    "0x0041d428", "0x0041d890", "0x0041ddb8",
   ]
 ---
 # Characters (humans)
@@ -701,11 +702,6 @@ The level scripts' gang message-2 handlers are their "died" callbacks (`CP.GateC
 to nil, then calls `HuDelete`), since a delete reaches this credit through `Human_Destroy` (inferred from the scripts:
 `scratch/lua`, the factory and pool-hall scripts).
 
-**In Coney** the credit runs from `ai::Brains::destroy()` only ([In Coney](../characters-ground.md#coneys-implementation),
-Out of the world). **Not ported** ([#685](issue:685)): `Human_OnHealthOut`'s call, so a human whose health runs out
-is not credited, stays in his gang until he is deleted and sends no event 2: the scripts' gang message-2 handlers run
-only for a human destroyed while not dead.
-
 ### The characters' update {#update}
 
 Confirmed (code) at the cited addresses unless a line says otherwise.
@@ -758,6 +754,11 @@ locomotion and the follow camera ([Camera](../camera.md#coneys-implementation)):
   render](../../guides/conventions.md#update-and-render)). A disc test (`[frame_rate]`) plays both scripts at 30, 60,
   144, 240 and 1000 frames a second and with irregular frames and checks the player, the camera and the streaming come
   out bit for bit as in lockstep.
+- **A destroyed human** ([Destroying a human](#destroy), [The defeat's credit](#credit-defeat)): the credit runs from
+  `ai::Brains::destroy()` only ([In Coney](../characters-ground.md#coneys-implementation), Out of the world). **Not
+  ported** ([#685](issue:685)): `Human_OnHealthOut`'s call, so a human whose health runs out is not credited, stays in
+  his gang until he is deleted and sends no event 2: the scripts' gang message-2 handlers run only for a human
+  destroyed while not dead.
 - **Names**: `@orig` names for addresses the research describes but does not name (such as `Human_SnapToGround`,
   `GaitBlend_Advance`, `PhysicsBody_PushOutOfWalls`) are Coney's.
 
@@ -770,6 +771,27 @@ locomotion and the follow camera ([Camera](../camera.md#coneys-implementation)):
 
 - **The rest of the human**: the 0x180 record (the 0x2f0 record is the brain, [AI](../ai/index.md#brain)), the state
   flags tested by `0x002265f0` / `0x00226660`, and `Human_MakePlayer`'s steps.
+
+### What a destruction leaves to a later update {#q-destroy-stand-ins}
+
+`Human_Destroy` removes the human's crew status entry, his hat (`+0x364`), his carried prop (`+0x348`) and his spawner
+count at once ([Destroying a human](#destroy), steps 1, 2, 4 and 8); Coney's crew list, hats, props and spawners drop
+him at their next update, once his handle no longer names a living human, and it keeps no context record, voice line,
+grab sound, linked object (`+0x358`), heat effect or flag table (`0x00715390`) on a human to clear. Open: whether any
+of the later removals can be seen or counted in the update between (a crew entry drawn one more frame, a spawner
+making one more fighter). How to answer: in PCSX2, drop a crew member or a spawner's fighter below the world (run
+r-20261122-fall-out-of-world's method) and read the crew list (`CrewStatus`, HUD `+0x600840`) and the spawner's alive
+count (gang `+0x69c` for his slot) on the frame of `Human_Destroy` and the next; then compare with Coney's
+`level80-fall` scenario.
+
+### The foe of a destroyed human {#q-defeat-foe}
+
+`Human_CreditDefeat` credits the record's foe (`+0xcc`, `Human_GetFoe` `0x002267a0`) and, with none, passes the object
+that last hit him (record `+0xd0`) to the tear-down ([The defeat's credit](#credit-defeat)). Coney keeps neither: the
+brain's target stands for the foe, and with none no object is passed. Open: how often the two differ for a human who
+falls out of the world (a knock-out drops the target; what it does to the record's foe is not traced). How to answer:
+in PCSX2, at the breakpoint on `Human_CreditDefeat` (`0x00230740`) for a fallen human, read record `+0xcc` and `+0xd0`
+and the target that `Human_DropTarget` (`0x00226f70`) clears, and compare.
 
 ## How this was checked
 
