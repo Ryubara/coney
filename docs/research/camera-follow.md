@@ -134,9 +134,9 @@ object above ([How this was checked](#checked-follow)).
 
 ### Setting up {#setting-up}
 
-1. `CamSetupFollow(name, target)` (`0x0011bfa8`): get the player's `Cam_Follow`, store the target (slot `+0x1bc`),
-   place the camera at the target's position plus the offset at `+0x200`, call `0x00124f38(180, -1)` (a reset of its
-   heading and state, inferred) and return the camera's handle. Confirmed (code).
+1. `CamSetupFollow(name, target)` (`0x0011bfa8`): get the player's `Cam_Follow`, store the target (slot `+0x1bc`), place
+   the camera at the target's position plus the offset at `+0x200`, call `0x00124f38(180, -1)` (a reset of its heading
+   and state, inferred from its arguments, a heading of 180° and −1) and return the camera's handle. Confirmed (code).
 2. `CfgFollowCamera(min, max, default, pitchDegrees, fov, near, {offset}, slowmo)` (`0x0011c0b8`, player 0's follow
    camera only): the three distance setters (each clamps against the others; the default also sets the band to
    default .. default + min(0.5, max − min); the maximum recomputes the lower pitch limit `+0x3b0`), the pitch as both
@@ -157,11 +157,11 @@ object above ([How this was checked](#checked-follow)).
    sets the **field of view to the wanted one at once** (slot `+0x194`, `ICamera_SetFov`, with `+0x394`); clears the
    wanted near edge `+0x34c` (−1); and keeps the camera's direction from the look-at point but puts it at its distance
    clamped to the band. Then, with fewer than two player cameras (`0x0050b19c`), a camera whose player index (slot
-   `+0x27c`, inferred) is not below their count is reset (`0x00124d00`) and only then gets its hard band
-   `+0x33c`/`+0x340` from `+0x334`/`+0x338`, so player 1's camera with one player camera keeps its hard band; with two
-   player cameras the lost test (one target and more than 1.3 × the maximum distance across the ground, or more than
-   30 m in height) resets it. Last, the recovered distance `+0x380` is set to the band's near edge. Confirmed (code) at
-   `0x00125cc0` and `0x00125e50`.
+   `+0x27c`, inferred from its comparison with that count) is not below their count is reset (`0x00124d00`) and only
+   then gets its hard band `+0x33c`/`+0x340` from `+0x334`/`+0x338`, so player 1's camera with one player camera keeps
+   its hard band; with two player cameras the lost test (one target and more than 1.3 × the maximum distance across the
+   ground, or more than 30 m in height) resets it. Last, the recovered distance `+0x380` is set to the band's near edge.
+   Confirmed (code) at `0x00125cc0` and `0x00125e50`.
 
 **`CameraReset` on the follow camera** (`0x00124d00(camera, 1)`), confirmed (code): `0x00124f38(180, −1)` places the
 camera **behind the target** (heading 180° from its facing, inferred from `0x001250a8`) at a distance picked from the
@@ -197,7 +197,7 @@ single-player case.
    he runs or sprints), whether he is tagging, in a fight stance, or hidden in shadow, and sets the **aiming** flag
    `+0x454` while his control function is the throw-aim one (`Human_MoveThrowAim`) with his `+0x256` set and none of
    state flags `0x1c00000000`. Two factors passed to the collision step are 2.0 and 0.25 (1.9 and 0.3 × scale with a
-   target: a probe height and a sphere-radius factor, inferred).
+   target: a probe height and a sphere-radius factor, inferred from how the collision step uses them).
 2. **Right stick and buttons** (`0x00129050`, [below](camera-stick.md#right-stick)): yaw rate `+0x358`, pitch rate
    `+0x3b8`, the zoom, centre and reverse buttons, and the head-look angles of step 17. Confirmed (code).
 3. **Bookkeeping.** `+0x46e` = the player is in a fight stance that counts for the camera; the sprint-zoom latches
@@ -216,7 +216,7 @@ single-player case.
    by `0x00228168`, set by `Brain_SetHiddenInShadow` `0x0028ee88` → `0x0022ff88`) and not running or sprinting, with
    one target, the look-at height is instead set straight to feet + 1.75 − 0.1 = **1.65 m** (no ease;
    `0x0012b3fc`-`0x0012b7e0`). While aiming the look-at point is the player's aim origin (player record `+0x5750`).
-   `level99` has no hiding spot on its path (inferred).
+   `level99` has no hiding spot on its path (inferred from its scripts, which make none).
 6. **Field of view** eases toward `+0x394` at `+0x39c` degrees per second, at most 7.5, or over the timed move's
    remaining time `+0x40c` when one runs (then `|fov − wanted| / +0x40c` per second).
 7. **Reset when lost** (only with one player camera, `0x0050b19c` = 1): when the held position `+0x260` of the last
@@ -250,10 +250,11 @@ single-player case.
 13. **Aiming** ([below](#aiming)): while `+0x454` is set, `0x00128678` sets the heading target, the pitch limits and a
     pitch override every update. On the first update after aiming ends the wanted near edge `+0x34c` goes back to the
     distance saved in `+0x3cc`, the lower pitch limit to max(−20°, an angle of (1 − offset z) / maximum distance,
-    `0x004b8d30`, inferred an arcsine), the target pitch into the limits, and the timer `+0x40c` to at least 0.35 s.
-14. **Placed heading** `+0x3f0` (inferred: a scene's hand-back): with one target, no stick turn this update and
-    `+0x3f0` set (with `+0x465`, only while the player runs), `0x001250a8` puts the camera at that heading round the
-    look-at point at the far edge of the band, every update.
+    `0x004b8d30`, inferred from its ratio argument to be an arcsine), the target pitch into the limits, and the timer
+    `+0x40c` to at least 0.35 s.
+14. **Placed heading** `+0x3f0` (inferred from what this step does with it: a scene's hand-back): with one target, no
+    stick turn this update and `+0x3f0` set (with `+0x465`, only while the player runs), `0x001250a8` puts the camera at
+    that heading round the look-at point at the far edge of the band, every update.
 15. **Heading target** `+0x350` (the centre button, [ReactToLedge](#ledge), aiming, `TurnToMatrix`, `+0x43c`): when
     set, the camera yaws about the look-at point by the angle `a` between its horizontal forward and the target
     heading, or by `a × dt / +0x40c` when the timer runs and that is smaller, toward it; the target (and `+0x43c`) is
@@ -269,12 +270,12 @@ single-player case.
     target at most **85°/s** (`1.4835` rad/s). Confirmed (code).
 17. **Head look** (`0x00128b20`, [below](camera-stick.md#head-look)) while the stick gave a head angle, with one target,
     the player idle and not in a fight stance. Confirmed (code).
-18. **Position lag**, only when there is no heading target and `+0x46b` (set by `PlaceBehind`) is clear, and not
-    while the reverse button is held unless the view is pulled out: `wanted = held + (wanted − held) × +0x388`, with
-    `held` the position `+0x260` of the last update. `+0x388` is 0.22 normally (0.27 after a blocked collision,
-    chosen by the [collision step](#collision) of the previous update), **0.8 while aiming**, and **0.05** while the
-    player is in a task of type 11 (inferred: a grapple) with no other input. When the move is under 10⁻⁵ m but the
-    stick pitches the camera, only the height moves, by max(`+0x388`, 0.35).
+18. **Position lag**, only when there is no heading target and `+0x46b` (set by `PlaceBehind`) is clear, and not while
+    the reverse button is held unless the view is pulled out: `wanted = held + (wanted − held) × +0x388`, with `held`
+    the position `+0x260` of the last update. `+0x388` is 0.22 normally (0.27 after a blocked collision, chosen by the
+    [collision step](#collision) of the previous update), **0.8 while aiming**, and **0.05** while the player is in a
+    task of type 11 (inferred from the near-still lag it gets: a grapple) with no other input. When the move is under
+    10⁻⁵ m but the stick pitches the camera, only the height moves, by max(`+0x388`, 0.35).
 19. **Hard band**: the wanted position is then kept between `+0x33c` and `+0x340` from the look-at point: the leash
     band widened by max(5% of the near edge, 0.2 m) and max(6% of the far edge, 0.35 m); when they shrink they ease
     back by 1% per update. In a task of type 11 the band is the leash band × 0.85 and × 1.2; on the first update the
@@ -289,10 +290,10 @@ single-player case.
     is no line-of-sight test here. Then the roll eases (`0x0012ac58`) and the view frustum is rebuilt. Confirmed (code).
 21. **Timers**: `+0x40c` counts down by `dt`; at 0 the timed move ends (`+0x475` and `+0x43c` cleared) and a queued
     **hand-over** runs: when `+0x47c` holds a camera, `Camera_MakeActive` (`0x0011ee08`) makes it current for this
-    camera's player, blending over `+0x3c0` seconds, and both are cleared (`0x0012d07c`-`0x0012d0c4`, confirmed
-    (code); see [Mini-game and mugging cameras](camera-minigame.md#mini-mug)). `+0x410` and `+0x414` count down. A fade
-    timer `+0x424` sets the alpha byte `+0x1b4` of the two objects at `0x005fdeb8` and `0x005fdebc` to
-    `min(10 × t, 1) × 225` (inferred: the player models fading when the camera is close). `+0x46b` and `+0x469` are
+    camera's player, blending over `+0x3c0` seconds, and both are cleared (`0x0012d07c`-`0x0012d0c4`, confirmed (code);
+    see [Mini-game and mugging cameras](camera-minigame.md#mini-mug)). `+0x410` and `+0x414` count down. A fade timer
+    `+0x424` sets the alpha byte `+0x1b4` of the two objects at `0x005fdeb8` and `0x005fdebc` to `min(10 × t, 1) × 225`
+    (inferred from the objects it writes: the player models fading when the camera is close). `+0x46b` and `+0x469` are
     cleared.
 
 ### The aim point {#aim-point}
@@ -305,13 +306,13 @@ With one target that is a player (with any other target, only a 1.0 m sphere pus
 
 1. **Lead.** `+0x2e0`, a copy of the target's rotation, is slerped 35% of the way to it each update (snapped while the
    target does not count for the cameras, while the camera aims, `+0x454`, or while the target plays clip 1). Its
-   forward `f`, the view's direction `v` (from the camera of the last update `+0x1e0` to the look-at point) and `L =
-   max(0.75, 0.15 × band near edge)`: `L` is scaled by allowed ÷ wanted distance when the world holds the camera in, and
-   by 0.4 while the target has state flag `0x40` or `0x80` (mask `0xc0`: he is grabbing someone from the front or the
-   rear, [Combat](combat/index.md#state-flags)). A world ray (`WorldManager_RayCast` `0x0040db88`, at `0x00133604`)
-   from the look-at point along `f`, `L − 0.5 × L × |f · v|` long, gives the lead point `P` = look-at + `f` × (the free
-   length − 0.01). So running away from the camera the aim point is about 0.36 m ahead of the look-at point (0.375 −
-   0.01 at the default band). Confirmed (code); old PCSX2 reads of the distance are in [How this was
+   forward `f`, the view's direction `v` (from the camera of the last update `+0x1e0` to the look-at point) and
+   `L = max(0.75, 0.15 × band near edge)`: `L` is scaled by allowed ÷ wanted distance when the world holds the camera
+   in, and by 0.4 while the target has state flag `0x40` or `0x80` (mask `0xc0`: he is grabbing someone from the front
+   or the rear, [Combat](combat/index.md#state-flags)). A world ray (`WorldManager_RayCast` `0x0040db88`, at
+   `0x00133604`) from the look-at point along `f`, `L − 0.5 × L × |f · v|` long, gives the lead point `P` = look-at +
+   `f` × (the free length − 0.01). So running away from the camera the aim point is about 0.36 m ahead of the look-at
+   point (0.375 − 0.01 at the default band). Confirmed (code); old PCSX2 reads of the distance are in [How this was
    checked](#checked-follow).
 2. **Height.** With `d` = the human's body point height `+0x4e8` − 1.0 (the [body point](#body-point) `+0x4e0` is the
    hips' position in the body's frame, runtime 1.035 m standing, 0.93-1.0 running, 2.37 at the top of a fence vault,
@@ -343,16 +344,16 @@ With one target that is a player (with any other target, only a 1.0 m sphere pus
      Confirmed (code).
 3. **Push.** Unless the camera aims, `P` is pushed out of the world by a sphere of radius 1.0 (0.95 with two targets ×
    the target's scale; `CollisionMesh_SpherePush`).
-4. **Lag** `+0x418`, worked out afresh each update from 0.06: × (1 + (1 − `c`) × 0.5) where `c` = `|unit(velocity) ·
-   camera forward|`, both in **3D** (the velocity's z too; the forward is the y axis of the orientation `+0x20`,
-   `Quat_AxisY` `0x003363b0` called at `0x00133434`, the view as the last update left it, toward the aim point, not
-   the look-at point; confirmed (code)), once the target is faster than his walk speed (else `c` =
-   1); + `s` × it × ((1 − `c`) × 0.5625 + 0.1875) with `s` = (horizontal speed − walk speed) ÷ sprint speed (≥ 0; `s`
-   is scaled by (0.75 − `+0x38c`) × 4/3 while the timer `+0x38c` runs down, set to 0.375 s after a blocked view clears
-   and 0.75 s after a sphere push ends); × 2.5 when the target's **3D** speed is above walk + 18% of (run − walk) and
-   either the new aim point would end farther from `P` than the look-at point is, or the stick is not his (`+0x1b` of
-   the per-player record 0) ([below](#long-fall)); × 1.25 when slower and the latches `+0x45b`/`+0x45d` are set
-   on a slope (`+0x460`). Then `+0x418` = last update's value + 3% of the difference; 0.6 while the human has state flag
+4. **Lag** `+0x418`, worked out afresh each update from 0.06: × (1 + (1 − `c`) × 0.5) where `c` =
+   `|unit(velocity) · camera forward|`, both in **3D** (the velocity's z too; the forward is the y axis of the
+   orientation `+0x20`, `Quat_AxisY` `0x003363b0` called at `0x00133434`, the view as the last update left it, toward
+   the aim point, not the look-at point; confirmed (code)), once the target is faster than his walk speed (else `c` =
+   1); + `s` × it × ((1 − `c`) × 0.5625 + 0.1875) with `s` = (horizontal speed − walk speed) ÷ sprint speed (≥ 0; `s` is
+   scaled by (0.75 − `+0x38c`) × 4/3 while the timer `+0x38c` runs down, set to 0.375 s after a blocked view clears and
+   0.75 s after a sphere push ends); × 2.5 when the target's **3D** speed is above walk + 18% of (run − walk) and either
+   the new aim point would end farther from `P` than the look-at point is, or the stick is not his (`+0x1b` of the
+   per-player record 0) ([below](#long-fall)); × 1.25 when slower and the latches `+0x45b`/`+0x45d` are set on a slope
+   (`+0x460`). Then `+0x418` = last update's value + 3% of the difference; 0.6 while the human has state flag
    `0x1000000000` (a long fall); at least 0.8 when the main ray is blocked while aiming; at least 0.3 during a takeover;
    halved while the target does not count or the game mode is not 1. Runtime: 0.061 standing, 0.14-0.16 running.
 5. **Move**: `+0x240` = old + (`P` − old) × `+0x418` (when the main ray is blocked by a wall whose normal is nearly
@@ -414,8 +415,9 @@ written and keeps its old value. Its position is the pelvis channel's: the idle'
 the runtime value standing (inferred from that match).
 
 **When**: in the human's state update, after the state function and the head look and before the root motion and the
-move. The cameras update at the end of the same 30 Hz step ([Coney](#coneys-implementation)), so the camera reads this
-update's value; whether the clip time has already been advanced in this step when the cache is built is not traced.
+move. The cameras update at the end of the same 30 Hz step ([`Humans_Update`](tasks.md#humans-update)), so the camera
+reads this update's value; whether the clip time has already been advanced in this step when the cache is built is not
+traced.
 
 ### Long falls {#long-fall}
 
@@ -503,8 +505,7 @@ gap per update with the 0.27 lag. It comes from the level's data at that spot: i
 once, pulled in to 5.47 m as the player stopped. Which test pulled it in on 440's last update (the main ray was
 clear on that update, `+0x45b` 0, while the blocked-view latch `+0x45d` was set) is not traced. What does move with
 a climb is the **aim point**, which rises 0.6 m with the body during the vault and comes
-back down over a third of a second, and the look-at point's 20% follow of the snap. A Coney camera that jumps on
-every climb is missing these two eases, or pulls in on faces the original ignores.
+back down over a third of a second, and the look-at point's 20% follow of the snap.
 
 ### Heading {#heading}
 
@@ -516,23 +517,23 @@ The yaw rotation is done by `0x0012d688(angle)`, about the look-at point. Four r
   from 120°/s back to 60°/s at 157.5°. Each update turns by `min(a, rate × dt)` toward the facing. Confirmed (code).
 - **Auto-centre option** (`0x00129f88`, used instead when the per-pad option bytes `0x0050b240` and `0x0050b248` are
   both set; they are 1 in the `level99` save used at runtime and 1 by default,
-  [Feel](feel.md#details-behind-the-table)): nothing below 22.5°; from 22.5° to 90° the rate is `(a − 45°) × 2.444 +
-  45°` per second (negative below 26.6°, so the step is then a small turn the other way; 45°/s at 45°, 155°/s at 90°);
-  200°/s (`3.4907` rad/s) from 90° to 100°; from 100° to 157.5° it falls linearly (`(157.5° − a) × 2.435 + 60°`) from
-  200°/s to 60°/s, unless the call's fourth argument is set, which keeps 200°/s up to 157.5°. That argument is the
-  update's local at `sp + 0x1d4`, set at `0x0012b2ac`: 1 when there is one target, he is in a fight stance
-  (`Human_IsInFightStance` `0x00228340`, state flags `0x3`) and he still counts for the cameras (`0x00123500`), else 0;
-  confirmed (code). So a player squaring up gets the fast swing over the whole range. Beyond 157.5° the rule turns only
-  when the target's record has state flag 4 (`0x002265f0(target, 4)`, "has a target" in
-  [Combat](combat/index.md#state-flags), inferred there; the same flag can stand in for "moving").
-  `a` is the angle between the target's facing (its rotation in the transform table) and the camera's own horizontal
-  forward: vtable slot `+0x224` returns the orientation `+0x20`, whose y axis (`Quat_AxisY` `0x003363b0`), flattened and
-  normalised, is the view as placed at the end of the previous update, toward the [aim point](#aim-point) `+0x240`, not
-  the look-at point. The facing's y axis is used flattened but not normalised. The angle is `π/2 − atan(c / √(1 − c²))`
-  of the cosine `c`, with an atan (`0x003356a0`, a range-reduced rational form) good to about 10⁻⁵° (inferred: one of
-  its constants sits in memory Ghidra cannot read). Confirmed (code); the street's reads are in [In the
-  street](#street). Each update turns by `min(a, rate × dt)` (`dt` = `+0x1a0`) toward the facing. The cosine of each
-  threshold is computed with `0x004b8a70` (cosine, inferred from the thresholds' use).
+  [Feel](feel.md#details-behind-the-table)): nothing below 22.5°; from 22.5° to 90° the rate is
+  `(a − 45°) × 2.444 + 45°` per second (negative below 26.6°, so the step is then a small turn the other way; 45°/s at
+  45°, 155°/s at 90°); 200°/s (`3.4907` rad/s) from 90° to 100°; from 100° to 157.5° it falls linearly
+  (`(157.5° − a) × 2.435 + 60°`) from 200°/s to 60°/s, unless the call's fourth argument is set, which keeps 200°/s up
+  to 157.5°. That argument is the update's local at `sp + 0x1d4`, set at `0x0012b2ac`: 1 when there is one target, he is
+  in a fight stance (`Human_IsInFightStance` `0x00228340`, state flags `0x3`) and he still counts for the cameras
+  (`0x00123500`), else 0; confirmed (code). So a player squaring up gets the fast swing over the whole range. Beyond
+  157.5° the rule turns only when the target's record has state flag 4 (`0x002265f0(target, 4)`, "has a target" in
+  [Combat](combat/index.md#state-flags), inferred there; the same flag can stand in for "moving"). `a` is the angle
+  between the target's facing (its rotation in the transform table) and the camera's own horizontal forward: vtable slot
+  `+0x224` returns the orientation `+0x20`, whose y axis (`Quat_AxisY` `0x003363b0`), flattened and normalised, is the
+  view as placed at the end of the previous update, toward the [aim point](#aim-point) `+0x240`, not the look-at point.
+  The facing's y axis is used flattened but not normalised. The angle is `π/2 − atan(c / √(1 − c²))` of the cosine `c`,
+  with an atan (`0x003356a0`, a range-reduced rational form) good to about 10⁻⁵° (inferred: one of its constants sits in
+  memory Ghidra cannot read). Confirmed (code); the street's reads are in [In the street](#street). Each update turns by
+  `min(a, rate × dt)` (`dt` = `+0x1a0`) toward the facing. The cosine of each threshold is computed with `0x004b8a70`
+  (cosine, inferred from the thresholds' use).
 - **When either rule runs** (`0x0012ae58`, the call at `0x0012bd80`): one target (`+0x444` = 1), the target passes
   `0x00123500` (not in states `0x180050000` of record word `+0x00`), no camera flags in `+0x460 & 0xffff0000`, nothing
   watched (`+0x320` = −1), no yaw from earlier steps this update, and no camera input in the last 0.334 s (`+0x368` =
@@ -629,13 +630,15 @@ showed follows the steps.
    (30° with one player camera), at or below `default + 0.6 × (max − default)` (5.88 m) the maximum (40°), else the
    minimum (50°) (`0x001254f0`). Confirmed (code).
 
-So the band moves 4.8 → 4.569 (`1.8² / 0.4667 / 30` = 0.231), 4.379, 4.221, … 3.216, then 3.0 when the timer's last
-float (about 1.5 × 10⁻⁸) makes the step reach the goal: 14 updates, the measured curve to 0.001 m; the target pitch
-falls 6° / 14 = 0.4286° per update. At runtime `+0x34c` read 3 and `+0x40c` 0.4667 on the first update at gait 5,
-`+0x466` was 1 from then until the run stop's first update, when `+0x448` became that time + 250 ms; 8 updates later
-(267 ms) `+0x34c` read 4.8 and the band and pitch went back over the next 14 updates, and on the 15th `+0x448` read 0
-and `+0x3e4` −FLT_MAX. The saved zoom distance was 6.6 (the maximum): the upper pitch limit read 30° in the sprint and
-40° again from the 6th update of the way back.
+So the band moves 4.8 → 4.569 (`1.8² / 0.4667 / 30` = 0.231), 4.379, 4.221, … 3.216 over 14 updates, then 3.0 on
+the 15th, when the timer's last float (about 1.5 × 10⁻⁸) makes the step reach the goal; the target pitch falls
+6° / 14 = 0.4286° per update. The run matches this to 0.001 m: `+0x40c` read 0.4667 and the upper pitch limit 30° on
+the first update at gait 5, the band and the target pitch (13° → 7°) moved as computed, and the way back began 8
+updates (267 ms) after the run stop's first update with `+0x40c` at 0.4667 again, the band and pitch going back over
+the next 14 updates; the upper pitch limit read 40° again from the 6th update of the way back. Confirmed (runtime),
+run r-20261130-camera-street-band (start `street-end-run`, the scripted pad). The fields the trace does not hold
+(`+0x34c`, `+0x466`, `+0x448`, `+0x3e4`, the saved zoom distance) were read once before the run records: [How this
+was checked](#checked-follow).
 
 `CamEnable(5, on)` (`Camera_EnableFeature`, `0x0011de58` → `0x00126a30`) sets the switch `+0x468`; turning it off
 also clears `+0x34c`, `+0x3e4`, `+0x448`, `+0x466` and `+0x467`. The constructor sets it to 1 (it read 1 in the
@@ -665,7 +668,8 @@ When the player walks off an edge, the camera turns to show the drop. Confirmed 
     4. The timer `+0x40c` = time, **0.35 s** when 0 (always from `Human_StartFall`).
 - **Afterwards**: the turn runs as any heading target (update step 15) and the saved pitch is put back when the
   player no longer has state flag `0x1800000000` (step 3), so after he lands.
-- **The second argument** −1 is read only as the heading target's timer fallback: unused here (inferred).
+- **The second argument** −1 is read only as the heading target's timer fallback: unused here (inferred from that being
+  its only read).
 
 **Landing** (`Human_Land` `0x0023e090`, confirmed (code)): when a player lands with a vertical speed below **−1.5
 m/s**, his player camera's shake slot `+0x15c` is called with (human, level, 1): level **1** above −14.9 m/s (no
@@ -676,12 +680,12 @@ levels are the shake's levels 1-3; the last argument 1 (`+0x1d7`) lets the shake
 
 ### Height hold {#height-hold}
 
-The height hold drops a raised camera under an overhang (a beam, an awning's edge, a bridge's underside) and keeps
-it there instead of following the leash's height. Confirmed (code) in `0x0012ae58` (`0x0012bf14`-`0x0012c078`) and
-`0x0012a7d8`; the player-terms reading is inferred. Below, `feet` = `+0x378` − the offset's z (`+0x208`), where
-`+0x378` is the look-at height, refreshed every update while not holding and frozen while holding; `H` is the probe
-height of update step 1 (2.0 m; with a target 1.9 m × his scale, changed in some animations, not traced); the near
-plane is the camera's vtable `+0x5c`.
+The height hold drops a raised camera under an overhang (a beam, an awning's edge, a bridge's underside) and keeps it
+there instead of following the leash's height. Confirmed (code) in `0x0012ae58` (`0x0012bf14`-`0x0012c078`) and
+`0x0012a7d8`; the player-terms reading is inferred from the rays' heights. Below, `feet` = `+0x378` − the offset's z
+(`+0x208`), where `+0x378` is the look-at height, refreshed every update while not holding and frozen while holding; `H`
+is the probe height of update step 1 (2.0 m; with a target 1.9 m × his scale, changed in some animations, not traced);
+the near plane is the camera's vtable `+0x5c`.
 
 - **Probe** (update step 12): runs while the main ray did not block last update (`+0x45b` = 0) and the held position
   `+0x260` is higher than `feet` + `H` − 0.5 m (1.4 m for a normal-sized player): a ray with mask `0x200` from the
@@ -722,7 +726,7 @@ confirmed (code):
 ### World collision {#collision}
 
 `0x00130990` (about 3,000 lines decompiled) runs after the camera's wanted position is known. Confirmed (code) for the
-calls and constants; the overall reading is inferred:
+calls and constants; the overall reading is inferred from those calls and constants:
 
 - **Materials it ignores**: at `0x00130a5c` it copies a list from `0x00548ab0` to `sp + 0x40`: **30 `LOW_FENCE`,
   122 `RAILING`, 107 `CHAINLINK_NOCLIMB`**, ended by 1. Every `CollisionMesh_RayCast` of the step passes it as its
@@ -740,7 +744,7 @@ calls and constants; the overall reading is inferred:
   it then sets `+0x460` and eases `+0x3a4` 10% per update toward an angle from the slope (the up case toward the
   slope's angle, the down case toward half that scaled by the dot product, opposite in sign), or sets it to 0 when
   a second direction the caller passes (its `t0` argument) lies on the wrong side of the face. Confirmed (code) at
-  `0x0012f3e0` for the cases, rays and constants; which way each case tilts the view is inferred.
+  `0x0012f3e0` for the cases, rays and constants; which way each case tilts the view is inferred from the signs.
 - **The main ray** (the cast at `0x001311b4`, the recast at `0x001312e4`): from the look-at point toward the wanted
   position, its full length, with mask **`0x200 | 0x800 | 1`** (`| 1` only with one target). Through the [ray cast's
   rules](collision.md#ray-cast) that skips triangles with type bit 9 (`0x200`), and **tests disabled triangles too**
@@ -753,7 +757,8 @@ calls and constants; the overall reading is inferred:
   something that is not a ceiling (normal `z` above cos 150°), a second ray (`0x001314d0`) from the camera of the last
   update to the look-at point checks whether the obstacle is between them; if so (and the latch `+0x479` is not −1), the
   main ray is cast again from a point moved along the view by `0.8 / tan(3 × probe angle)` and that distance is added to
-  its hit. Confirmed (code) for the masks, the 0.5 m and the recast; the meaning of the second ray inferred.
+  its hit. Confirmed (code) for the masks, the 0.5 m and the recast; the meaning of the second ray inferred from its
+  start point.
 - **Side probes** (casts from `0x00131744`): the main ray turned about the vertical through the look-at point by **3, 2
   and 1 × the probe angle** to each side (the loop counts down from 2), each as long as the main ray, with the same mask
   and the same disabled-triangle recast. The probe angle is 7° at the near edge of the distance band down to 4° at the
@@ -762,33 +767,33 @@ calls and constants; the overall reading is inferred:
   (`0x0013106c`) but never read: no other instruction in `0x00130990` touches that copy (confirmed (code); a leftover).
   After the swing the step keeps the two free angles in `+0x42c` and `+0x430` (0 for a side with nothing in the way,
   `0x00132be4`-`0x00132c04`), for the next update's centring test below.
-- **Swinging away**: when one side is clearly freer (the two differ by more than 7.5°), the camera yaws toward it by
-  20% of the needed angle per update. When the view is fully blocked it turns toward the target direction by
-  the angle between them, at most **dt × 480°/s** (`8.377581` rad/s); the latch `+0x479` records the first
-  direction (1 for a positive turn, 2 for a negative one) and, when the needed turn reverses, becomes −1: the turn is
-  given up (0), the player's position is kept in `+0x2c0`, and the camera pulls in to the hit instead. `+0x479` is
-  cleared when the view is not fully blocked (inferred). Confirmed (code) before `0x001325cc`.
+- **Swinging away**: when one side is clearly freer (the two differ by more than 7.5°), the camera yaws toward it by 20%
+  of the needed angle per update. When the view is fully blocked it turns toward the target direction by the angle
+  between them, at most **dt × 480°/s** (`8.377581` rad/s); the latch `+0x479` records the first direction (1 for a
+  positive turn, 2 for a negative one) and, when the needed turn reverses, becomes −1: the turn is given up (0), the
+  player's position is kept in `+0x2c0`, and the camera pulls in to the hit instead. `+0x479` is cleared when the view
+  is not fully blocked (inferred from the branches that clear it). Confirmed (code) before `0x001325cc`.
 - **Centring in a gap** (`0x001320fc`-`0x00132198`, confirmed (code)): when both sides are blocked and the probe hits
   are uneven (the farthest hit lies beyond the nearest and short of the full ray) the 7.5° rule is not used. Instead,
-  while the innermost probe on one side or the other hits short of the full ray and **both** free angles have changed
-  by more than 0.1° since the last update (`+0x42c`, `+0x430`), the swing for this update is
-  `+0x428 × 0.75 + (a − b) / 2 × 0.25` (`a` the `+0x430` side's free angle, `b` the `+0x42c` side's), stored back
-  in `+0x428`: an eased turn toward the middle of the opening (inferred: a player walking down an alley). When only one
-  side changed, or neither, it does not turn. `+0x428` is written only here and zeroed by the constructor.
+  while the innermost probe on one side or the other hits short of the full ray and **both** free angles have changed by
+  more than 0.1° since the last update (`+0x42c`, `+0x430`), the swing for this update is
+  `+0x428 × 0.75 + (a − b) / 2 × 0.25` (`a` the `+0x430` side's free angle, `b` the `+0x42c` side's), stored back in
+  `+0x428`: an eased turn toward the middle of the opening (inferred from the two sides' angles: a player walking down
+  an alley). When only one side changed, or neither, it does not turn. `+0x428` is written only here and zeroed by the
+  constructor.
 - **While a hand-over is queued** (`+0x47c` set, [update step 21](#update)) the main ray, the side probes and the
   swing away are skipped (`0x001313b0` jumps to `0x00132060`), so the short turn before a mini-game or mugging shot is
   not held back by walls. Confirmed (code).
 - **What moves the camera, in order** (confirmed (code) at the addresses cited; the step works on a copy of the
   wanted position `C`, from the look-at point `L` along the unit direction `u` = (`C` − `L`) / |`C` − `L`|):
     1. The swing away (above) turns `C` about `L`.
-    2. **Pull-in** (`0x001327f0`-`0x00132a20`), when the main ray or the side probes are blocked: `C` = `L` + `u` ×
-       the **nearest hit distance among the main ray and the six side probes** (the probes are as long as the main
-       ray, so a face met at a slant by a probe can be nearer than the main ray's hit). With only side probes
-       blocked and `+0x471` clear, the distance is instead the farthest probe hit, or, when that is nearer than last
-       update's allowed distance, last update's distance moved toward it by 2 × `+0x1a0` (the time step, inferred) of
-       the gap. `C` is then moved off the hit's plane, and off a second
-       probe plane if there is one, until it is `m` in front of it, with `m` = min(near plane × (1 − `n` · (−`u`)),
-       **0.01 m**): almost nothing for a face met head-on. No margin like Coney's 0.2 m.
+    2. **Pull-in** (`0x001327f0`-`0x00132a20`), when the main ray or the side probes are blocked: `C` = `L` + `u` × the
+       **nearest hit distance among the main ray and the six side probes** (the probes are as long as the main ray, so a
+       face met at a slant by a probe can be nearer than the main ray's hit). With only side probes blocked and `+0x471`
+       clear, the distance is instead the farthest probe hit, or, when that is nearer than last update's allowed
+       distance, last update's distance moved toward it by 2 × `+0x1a0` (the time step, inferred from its other uses) of
+       the gap. `C` is then moved off the hit's plane, and off a second probe plane if there is one, until it is `m` in
+       front of it, with `m` = min(near plane × (1 − `n` · (−`u`)), **0.01 m**): almost nothing for a face met head-on.
     3. **Creep out** (`0x00132f5c`-`0x00133250`, [Heading](#heading)): when `C` is now farther from `L` than the
        allowed distance of the last update, it is put at that distance plus 4% of the gap (blocked) or 3% (clearing).
        A pull-in nearer than last update's distance stands at once. Confirmed (code).
@@ -804,14 +809,14 @@ calls and constants; the overall reading is inferred:
   So the distance a blocked view leaves is the nearest of the seven hits, less up to 1 cm; the near plane is not kept
   clear of the face unless the wall push runs. In the street run above the camera came to rest 0.25 m in front of the
   disabled panel; a slanted side probe meeting the panel nearer than the main ray fits that (inferred). (The sway
-  `+0x3f8` is the sprint's, at most 0.028 m: [The aim point](#aim-point) step 2.)
-  The [aim point](#aim-point) gets its own 1.0 m push. **Wall push** (only while `+0x464` is set, set by [choose a clear
-  heading](#collision-helpers); one view per player; the final position's distance in front of a near-vertical face,
-  `|n.z|` < cos 10°, under 1.05 × the near-plane radius, or the main ray blocked): a sphere push of the near-plane
-  radius, then the camera is moved off the plane to that radius, the wanted and held positions are reset to the band's
-  near edge on the line from the look-at point, `+0x45b` is cleared, the side factor on the side the camera is turning
-  toward (inferred) is set to −1 and the other to 1 ([right stick](camera-stick.md#right-stick)), and the lag becomes
-  max(lag, 1): the next update takes the position at once. Confirmed (code) from `0x0013464c` to `0x00134a18`.
+  `+0x3f8` is the sprint's, at most 0.028 m: [The aim point](#aim-point) step 2.) The [aim point](#aim-point) gets its
+  own 1.0 m push. **Wall push** (only while `+0x464` is set, set by [choose a clear heading](#collision-helpers); one
+  view per player; the final position's distance in front of a near-vertical face, `|n.z|` < cos 10°, under 1.05 × the
+  near-plane radius, or the main ray blocked): a sphere push of the near-plane radius, then the camera is moved off the
+  plane to that radius, the wanted and held positions are reset to the band's near edge on the line from the look-at
+  point, `+0x45b` is cleared, the side factor on the side the camera is turning toward (inferred from the turn's sign)
+  is set to −1 and the other to 1 ([right stick](camera-stick.md#right-stick)), and the lag becomes max(lag, 1): the
+  next update takes the position at once. Confirmed (code) from `0x0013464c` to `0x00134a18`.
 - **The lag it chooses for the next update** (`+0x388`), in this order, confirmed (code) from `0x00132a24`:
     1. **0.27** when the main ray was blocked (`+0x45b`), or when the full-block turn was given up (`+0x479` = −1)
        and `+0x471` is clear; **0.27 − 0.05 × s** when `+0x471` is set (set when a given-up turn finds one side
@@ -864,16 +869,15 @@ Confirmed (code) at each function; where the reading of a direction or a gate is
       camera position `+0x1e0`, only 30% of the way from there.
     - While `|+0x3a8|` > 10⁻⁵ the wanted position is turned by it about the look-at point round the view's side axis;
       without a tilt this update it decays 10% per update.
-- **Raise when blocked** (`0x0012f858`, when the step pulls the camera in). `s` = clamp((m − dist) / (m − 1), 0, 1),
-  `m` = max(minimum distance, 0.6 × near edge), `dist` the pulled-in distance: 0 at `m`, 1 at 1 m. For a wall hit
-  (normal `|z|` < 0.6), not aiming, the target a player: the camera's height moves `s` of the way up toward feet +
-  2.0 + 0.085 m (feet + 0.5 m or the look-at height in states `0xe0c00` / `0x2000`, feet + 0.145 × scale with the
-  last argument set; inferred: crouching), never down. Then with one target, the main ray blocked, no clear heading
-  latched (`+0x463`) and no timed move (`+0x475`), **choose a clear heading** (below); then the height moves `s` of
-  the way to that target − 0.05 m once more, applied to the aim point `P` (one target; `+0x240` with two), and `P`
-  is sphere-pushed again with radius half of 2.0 (1.0 m; 0.5 m on one sway path), the same push as
-  [The aim point](#aim-point) step 3. Its result goes to the step's push flag (`+0x45a`). The camera is not pushed
-  here.
+- **Raise when blocked** (`0x0012f858`, when the step pulls the camera in). `s` = clamp((m − dist) / (m − 1), 0, 1), `m`
+  = max(minimum distance, 0.6 × near edge), `dist` the pulled-in distance: 0 at `m`, 1 at 1 m. For a wall hit (normal
+  `|z|` < 0.6), not aiming, the target a player: the camera's height moves `s` of the way up toward feet + 2.0 + 0.085 m
+  (feet + 0.5 m or the look-at height in states `0xe0c00` / `0x2000`, feet + 0.145 × scale with the last argument set;
+  inferred from those states to be crouching), never down. Then with one target, the main ray blocked, no clear heading
+  latched (`+0x463`) and no timed move (`+0x475`), **choose a clear heading** (below); then the height moves `s` of the
+  way to that target − 0.05 m once more, applied to the aim point `P` (one target; `+0x240` with two), and `P` is
+  sphere-pushed again with radius half of 2.0 (1.0 m; 0.5 m on one sway path), the same push as [The aim
+  point](#aim-point) step 3. Its result goes to the step's push flag (`+0x45a`). The camera is not pushed here.
 - **Choose a clear heading** (`0x0012fd20`). Only when the player is less than **1.8 m** in front of the blocking
   face, not aiming, not holding someone in front, and the allowed distance is under 9 m (or he is in a fight stance
   that counts, or has one of state flags `0x3800f0c00`). It sets `+0x462`, `+0x463` and `+0x464` (the wall push), and
@@ -886,7 +890,7 @@ Confirmed (code) at each function; where the reading of a direction or a gate is
   is collided with the physics world; hits on object kinds 0xc-0xe, 0x10 and 0x1c are ignored (what they are is not
   traced). Any other hit puts the camera at the contact point plus the near plane along the contact normal, except
   on a box body, where the camera is moved along the view line over a timer `+0x410` (0.15 s when unset) to stay
-  two near planes off the box's nearer face (inferred).
+  two near planes off the box's nearer face (inferred from the distance it keeps).
 
 **At runtime** (stick magnitude 1.0, `level99` checkpoint 1 from its start spot, where the walls hold the camera at
 1.85 m; a run needs a stick magnitude of at least 0.95, [method](../guides/research-workflow.md#driving-pcsx2)): the
@@ -967,38 +971,37 @@ were 1 (the auto-centre rule) and `0x0050b19c` was 1: confirmed (runtime), run r
   as described (far edge + 0.35 m): the camera stood 5.30 m from the look-at point, 5.49 m walking and 5.65 m
   running, at pitches of 13°, 12.6° and 11.1°. Confirmed (runtime), run r-20261130-camera-street-band.
 - **Auto-follow runs.** The wanted position turned about the look-at point by the auto-centre rule's rate
-  (`(a − 45°) × 2.444 + 45°` per second above 22.5°, 200°/s from 90° to 100°, falling to 60°/s at 157.5°) when `a`
-  is the angle between the player's new facing and the camera's view at the start of the update (its position then
-  to its look-at point); the per-update check against the turn rate it writes is below. When it turns at all
-  is set by the gaits ([Heading](#heading)); an older, wider read is in [How this was checked](#checked-follow). Because
-  the stick is turned by the camera, a stick held 90° to the side makes the player run in a circle. **Which camera turns
-  the stick** (confirmed (code)): `Pads_Update` (`0x001454a8`, step 2 of [`Humans_Update`](tasks.md#humans-update),
-  before the locomotion; the cameras update last) builds the matrix from the player camera's orientation (vtable slot
-  `+0x224`, the `+0x20` that faces the aim point) as left by the previous update, stores it at `0x005ddc90 + player ×
-  0x10`, and `Pad_Update` (`0x00144fb0`) turns the stick `(x, y)` by its x and y axes and restores the stick's length
-  (reversed while `+0x455` is set). The stored quaternion is reused instead only while the follow camera's `+0x473` is
-  0; the constructor, `Cam_Follow_Deactivate` and a stick at rest set it to 1, and only the co-op view change
-  (`0x001276a0`, its third argument) can clear it. So in one-player play the stick's frame is exactly the orientation
-  the auto-centre rule measures `a` from. Inferred check, with the locomotion's
-  turn ([Characters](characters-locomotion.md#locomotion),
+  (`(a − 45°) × 2.444 + 45°` per second above 22.5°, 200°/s from 90° to 100°, falling to 60°/s at 157.5°) when `a` is
+  the angle between the player's new facing and the camera's view at the start of the update (its position then to its
+  look-at point); the per-update check against the turn rate it writes is below. When it turns at all is set by the
+  gaits ([Heading](#heading)); an older, wider read is in [How this was checked](#checked-follow). Because the stick is
+  turned by the camera, a stick held 90° to the side makes the player run in a circle. **Which camera turns the stick**
+  (confirmed (code)): `Pads_Update` (`0x001454a8`, step 2 of [`Humans_Update`](tasks.md#humans-update), before the
+  locomotion; the cameras update last) builds the matrix from the player camera's orientation (vtable slot `+0x224`, the
+  `+0x20` that faces the aim point) as left by the previous update, stores it at `0x005ddc90 + player × 0x10`, and
+  `Pad_Update` (`0x00144fb0`) turns the stick `(x, y)` by its x and y axes and restores the stick's length (reversed
+  while `+0x455` is set). The stored quaternion is reused instead only while the follow camera's `+0x473` is 0; the
+  constructor, `Cam_Follow_Deactivate` and a stick at rest set it to 1, and only the co-op view change (`0x001276a0`,
+  its third argument) can clear it. So in one-player play the stick's frame is exactly the orientation the auto-centre
+  rule measures `a` from. Inferred check, with the locomotion's turn ([Characters](characters-locomotion.md#locomotion),
   18° limit, ease to 2.0 rad, carry 0.8; steady step = 5 × 18° × ease(`e`)): at the run's circle the original turns
-  6.37° an update, so `e` = 90° − 76.6° + 6.37° = 19.8° before the step, and the rule gives 6.47° (194°/s).
-  **The circling rate** (slot 1, the stick held to the side for 120 updates after 30 updates straight up; rates
-  averaged over updates 100-158; confirmed (runtime), run r-20261130-camera-street-circle-walk, the walk;
-  confirmed (runtime), run r-20261130-camera-run-circle, the run; confirmed (runtime), run
+  6.37° an update, so `e` = 90° − 76.6° + 6.37° = 19.8° before the step, and the rule gives 6.47° (194°/s), near the
+  196°/s measured below. **The circling rate** (slot 1, the stick held to the side for 120 updates after 30 updates
+  straight up; rates averaged over updates 100-158; confirmed (runtime), run r-20261130-camera-street-circle-walk, the
+  walk; confirmed (runtime), run r-20261130-camera-run-circle, the run; confirmed (runtime), run
   r-20261130-camera-street-circle-diag, the diagonal):
 
   | Stick | Gait | Player's turn | Rule's turn about the look-at point | Leash drag | `a` |
   | --- | --- | --- | --- | --- | --- |
   | 35 % sideways | walk, 1.63 m/s | **143°/s** | 127°/s | 16°/s | 77° |
   | 100 % sideways | run, 7.80 m/s | **196°/s** | 122°/s | 73°/s | 74° |
-  | 70 % / 70 % (a full diagonal) | gait 3, 6.92 m/s | 62°/s | 18°/s | 45°/s | 35° |
+  | 70 % / 70 % (a full diagonal) | run (gait 4) on 44 of the 59 updates, gait 3 on 116-130; 6.92 m/s on average | 62°/s | 18°/s | 45°/s | 35° |
 
   "Rule's turn" is the wanted position's rotation about the **new** look-at point (what the auto-centre rule adds;
   the leash moves it only along that line), "leash drag" the rotation of the old wanted position from the old to
   the new look-at point (the target's sideways move); they add up to the camera's turn, and the player's facing
   turns with the camera, `a` steady. The 122°/s and 127°/s an earlier reading gave as the circling rate are the
-  rule's share alone: the original circles at **about 195°/s** at a run. The `a` in that table is measured to the
+  rule's share alone: the original circles at **196°/s** at a run. The `a` in that table is measured to the
   look-at point, which is why the rule's turn came out 3-10°/s above the formula. The rule measures `a` against the
   camera's orientation, which faces the aim point. Re-recorded (the `run_circle` scenario, with the
   orientation `+0x20`, the aim point and the turn rate `+0x360` that `0x0012d688` writes): with `a` taken from the
@@ -1023,8 +1026,8 @@ were 1 (the auto-centre rule) and `0x0050b19c` was 1: confirmed (runtime), run r
 - **Fences.** Through a running fence climb (slot 7, material 30) the camera stayed 4.9-5.4 m away while the fence stood
   between it and the player (confirmed (runtime), run r-20261130-camera-fence-climb), and passed through the fence
   afterwards without pulling in: its collision does not see that
-  fence, because every ray of the collision step excludes its material ([World collision](#collision)). Nor did the face
-  that pulled Coney's camera in 0.19 m behind the player: it is not a low face but a **disabled** two-sided panel of
+  fence, because every ray of the collision step excludes its material ([World collision](#collision)). Nor did a
+  **disabled** two-sided panel of
   `level99`'s mesh (triangles 26 and 27, material 91, flags `0xf442`: bit 0 clear, 4.06 m wide and 2.65 m tall across
   the run's path at `y` = 31.17), read from the save's RAM; slot 7 has 8 disabled triangles (that panel, two of material
   187 `STOREDOOR_GLASS`, four of material 2 `GLASS`) and slot 1 none, while every triangle on the disc is enabled, so
@@ -1042,14 +1045,18 @@ its stand-ins and Coney's choices: [Engine: camera, the follow camera](../engine
 former difference: [Coney's long falls](../engine/camera.md#long-fall-coney).
 
 - **The landing update after a long fall** differs ([the open question](#q-long-fall-landing)).
+- **Climbs and fences**: a camera that jumps on every climb is missing the aim point's and the look-at point's eases
+  ([Climbs](#climbs)); the face that once pulled Coney's camera in 0.19 m behind the player at slot 7 is the disabled
+  panel of [In the street](#street).
 - **The height hold**, the slope case, the takeover, aiming and two targets are not built ([Engine:
   camera](../engine/camera.md#follow)).
 
 ## Open questions
 
-- **The circling rate** (answered): the original circles at about 190°/s at a run and 143°/s at a walk; the 122°/s
-  and 127°/s first given were the rule's share ([In the street](#street)). The rule's `a` is measured from the
-  camera's orientation, which faces the aim point. Measured that way, the formula matches the turn exactly.
+- **The circling rate** (answered): the original circles at 196°/s at a run and 143°/s at a walk (runs
+  r-20261130-camera-run-circle and r-20261130-camera-street-circle-walk); the 122°/s and 127°/s first given were the
+  rule's share ([In the street](#street)). The rule's `a` is measured from the camera's orientation, which faces the aim
+  point. Measured that way, the formula matches the turn exactly.
 - **The sprint zoom** (answered, [Sprint zoom](#sprint-zoom), with its gates: no enemies or the nearest within 12 m,
   and `0x0050b19c` the number of player cameras).
 - **The collision step** (answered, [World collision](#collision)): the table of fractions is never read, and the side
@@ -1094,6 +1101,10 @@ what each read showed is kept here with its method.
   sprinting and in the air, and not while standing, during the walk and run start clips or during the landing clip
   436. The 2026-11-30 runs re-checked the walk and run circles only. The same read gave the walk's circling rate for
   the stick at 60 % and 80 % as at 35 %.
+- **The sprint zoom's other fields** (the street saves, before the run records): `+0x34c` read 3 on the first update
+  at gait 5; `+0x466` was 1 from then until the run stop's first update, when `+0x448` became that time + 250 ms; 8
+  updates later `+0x34c` read 4.8, and on the 15th update of the way back `+0x448` read 0 and `+0x3e4` −FLT_MAX. The
+  saved zoom distance `+0x3e8` was 6.6 (the maximum). The 2026-11-30 street-band run did not trace these fields.
 - **The look-at height in a jump**: during a jump the look-at point followed the feet directly (slot 8, 2026-10-05).
 - **Auto-follow at checkpoint 1, not seen** (2026-10-04): running at 7.8 m/s with the facing held 63-78° from the view
   for 1.5 s, the wanted position turned only as the moving look-at point dragged it, with the auto-centre option on

@@ -72,21 +72,21 @@ functions that use them.
 A locked camera (type 1, `CameraCreateLocked`) stays where it was put, looking along its heading and pitch. Its update
 (`0x00135680`) places it, aims it at a point 3 m ahead along its forward, keeps it out of walls with a line-of-sight
 test from its position, runs `0x00135ca8` and applies the [shake](camera/index.md#shake). Its orientation comes from
-three angles in degrees, by the conventions of [Scripted camera angles](#scripted-angles). `0x00135ca8` does not
-track: each human `CamLockLocked` lists (none in `level99`) that comes within 0.3 m of the view's left or right edge
-is pushed back inside, an invisible wall at the frame's sides (confirmed (code)). The test point is 1.4 m above the
-physics body; the camera's planes 0 and 1 (camera `+0x70`, inward normals; left and right inferred) are tried in
-turn, and the first one the point is within 0.3 m of pushes it to exactly 0.3 m inside; the sideways part of the
-step is clipped by a world ray, and the feet are snapped to the ground (ray from 2.4 m up, 3.4 m long). Details in
+three angles in degrees, by the conventions of [Scripted camera angles](#scripted-angles). `0x00135ca8` does not track:
+each human `CamLockLocked` lists (none in `level99`) that comes within 0.3 m of the view's left or right edge is pushed
+back inside, an invisible wall at the frame's sides (confirmed (code)). The test point is 1.4 m above the physics body;
+the camera's planes 0 and 1 (camera `+0x70`, inward normals; left and right inferred from their order) are tried in
+turn, and the first one the point is within 0.3 m of pushes it to exactly 0.3 m inside; the sideways part of the step is
+clipped by a world ray, and the feet are snapped to the ground (ray from 2.4 m up, 3.4 m long). Details in
 [`CamLockLocked`](../references/bindings/camera.md#camlocklocked). Confirmed (code).
 
 ### Scripted camera angles {#scripted-angles}
 
-`CameraCreateLocked(name, {x, y, z}, fov, heading, pitch, roll, near, far)` (binding `0x00365d38`: Lua arguments 4,
-5 and 6 go to `+0x200`, `+0x204`, `+0x208`) and `CamAddPoizoPoint({x, y, z}, heading, pitch, roll, time,
-callback)` (binding `0x00366e18`) take the same three angles in degrees and turn them into the camera's
-orientation quaternion the same way: `CamLocked_BuildOrientation` (`0x001353e0`) and `CamSpline_AddPointAngles`
-(`0x00142ac8`) are the same code. Confirmed (code) at both:
+`CameraCreateLocked(name, {x, y, z}, fov, heading, pitch, roll, near, far)` (binding `0x00365d38`: Lua arguments 4, 5
+and 6 go to `+0x200`, `+0x204`, `+0x208`) and `CamAddPoizoPoint({x, y, z}, heading, pitch, roll, time, callback)`
+(binding `0x00366e18`) take the same three angles in degrees and turn them into the camera's orientation quaternion the
+same way: `CamLocked_BuildOrientation` (`0x001353e0`) and `CamSpline_AddPointAngles` (`0x00142ac8`) are the same code.
+Confirmed (code) at both:
 
 1. Three axis quaternions, each `(axis × sin(a/2), cos(a/2))` with `a` = angle × π/180 (`sinf` `0x004b8c40`,
    `cosf` `0x004b8a70`): `qh` about world +z (`0x00511700`) by the heading, `qp` about +x (`0x005116e0`) by the
@@ -154,18 +154,17 @@ its shot):
 All eight have near 0.1. In `level80` (checkpoint 1, the "Let's Go" tutorial) the current camera is `StartCam1`
 ((−194.746, 130.353, 2.699), h −163.123, p −3.893, fov 65, far 150): `+0x20` reads (−0.00498, 0.03360, −0.98860,
 0.14666), the formula's quaternion (confirmed (runtime), run r-20261130-camera-level80-start; an older read had it
-negated; both are the same rotation), and `level2`'s first camera `StartLock` ((453.389,
-203.602, 15.861), h −111.904, p −19.474) reads (−0.09469, 0.14013, −0.81663, 0.55182), the formula's to 4 decimals;
-confirmed (runtime), run r-20261130-camera-level2-start.
-**Worked example**, `FenceCam` (`level99_lesson2`, checkpoint 3, the shot of Vermin going
-over the chain-link fence): `CameraCreateLocked("FenceCam", {47.497, 37.941, 3.507}, 50, 177.78334, −11.85450, 0,
-0.1, 150)`. `qh` = (0, 0, sin 88.892°, cos 88.892°) = (0, 0, 0.99981, 0.01934); `qp` = (sin −5.927°, 0, 0, cos
-−5.927°) = (−0.10326, 0, 0, 0.99465); `q = qh ⊗ qp` = (−0.00200, −0.10325, 0.99447, 0.01924), as read. Forward =
-(−sin 177.78° · cos 11.85°, cos 177.78° · cos 11.85°, sin −11.85°) = (−0.0379, −0.9779, −0.2054): south, 11.9°
-down. Up = (−0.0079, −0.2053, 0.9787), right = (−0.9993, 0.0387, 0); look-at point (47.383, 35.007, 2.891), as
-read at `+0x180`. View translation (right, forward, up rows times −eye) = (45.994, 39.622, 4.733). The frame
-looks down the alley at the fence from above head height; read with the pitch's sign flipped it would look 11.9°
-up, over the fence into the buildings.
+negated; both are the same rotation), and `level2`'s first camera `StartLock` ((453.389, 203.602, 15.861), h −111.904, p
+−19.474) reads (−0.09469, 0.14013, −0.81663, 0.55182), the formula's to 4 decimals; confirmed (runtime), run
+r-20261130-camera-level2-start. **Worked example**, `FenceCam` (`level99_lesson2`, checkpoint 3, the shot of Vermin
+going over the chain-link fence):
+`CameraCreateLocked("FenceCam", {47.497, 37.941, 3.507}, 50, 177.78334, −11.85450, 0, 0.1, 150)`. `qh` = (0, 0, sin
+88.892°, cos 88.892°) = (0, 0, 0.99981, 0.01934); `qp` = (sin −5.927°, 0, 0, cos −5.927°) = (−0.10326, 0, 0, 0.99465);
+`q = qh ⊗ qp` = (−0.00200, −0.10325, 0.99447, 0.01924), as read. Forward = (−sin 177.78° · cos 11.85°, cos 177.78° · cos
+11.85°, sin −11.85°) = (−0.0379, −0.9779, −0.2054): south, 11.9° down. Up = (−0.0079, −0.2053, 0.9787), right =
+(−0.9993, 0.0387, 0); look-at point (47.383, 35.007, 2.891), as read at `+0x180`. View translation (right, forward, up
+rows times −eye) = (45.994, 39.622, 4.733). The frame looks down the alley at the fence from above head height; read
+with the pitch's sign flipped it would look 11.9° up, over the fence into the buildings.
 
 ### Path cameras {#path-cameras}
 

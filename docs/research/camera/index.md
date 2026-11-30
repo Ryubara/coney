@@ -148,8 +148,9 @@ code at the cited addresses:
 - Switches 2, 7 and 8 are read only by the rail camera (type 9), which `level99` never makes; switch 7 lets the
   leading modes stand the camera off the rail, the lead from the target in plan
   ([leading](../camera-rail.md#rail-leading), confirmed (code)).
-- Switches 3 and 4 change nothing with one player: both only gate the second player's view and target
-  (`0x00121888`, `0x001282a0`; inferred). `level99` turns them off around its cut-aways and fights.
+- Switches 3 and 4 change nothing with one player: both only gate the second player's view and target (`0x00121888`,
+  `0x001282a0`; inferred from those two readers, which test them only for the second player). `level99` turns them off
+  around its cut-aways and fights.
 
 ### Globals {#globals}
 
@@ -240,12 +241,12 @@ helpers fill in defaults and call the engine. Confirmed (code) for the script (`
 engine at the cited addresses:
 
 1. **`SuperRunScene(t)`** hides the HUD, clears the gang's wanted level, blacks the screen at once
-   (`ScreenQueueEffect(1, 0)`), revives the scene's humans, and preloads the scene (`ScenePreload(id,
-   "gPlayCutScene")`), keeping `t` in `tblScene[id]`.
+   (`ScreenQueueEffect(1, 0)`), revives the scene's humans, and preloads the scene
+   (`ScenePreload(id, "gPlayCutScene")`), keeping `t` in `tblScene[id]`.
 2. **`gPlayCutScene(id)`** sets defaults: `Bars` true, `Delay` 0, and when `BlendCam` is not given, **`BlendCam` = −1
    and `FadeIn` true** (a given `BlendCam` sets `FadeIn` false). It joins each human to the scene (`GoalJoinCinematic`,
-   or the animation / fixed-scene variants), adds the objects, and calls `ScenePlayCinematic(id, Delay,
-   "PreCashTheWorld", Bars, not NoSkip, Looping, Freeze, BlendCam, Final, Chain)`.
+   or the animation / fixed-scene variants), adds the objects, and calls
+   `ScenePlayCinematic(id, Delay, "PreCashTheWorld", Bars, not NoSkip, Looping, Freeze, BlendCam, Final, Chain)`.
 3. **Scene start** (`0x00353818` → `0x0039d870`). When the scene has its own camera (scene data `+0x22`), a scene
    camera (type 4, `0x0011e1b0(4, …)`) is made or reused, given the current camera's view (slot `+0xac` → `+0xb4`),
    and **the current camera is pushed** on the camera stack (`0x00120450`; for a blend, locked or other wrapper camera,
@@ -290,15 +291,16 @@ the new one is not itself a blend (`0x0011ee08` → `0x00143078`). Its update (`
    the destination's by `t` (`0x00336a00`); position = `lerp(start position, destination's position, t)`, then pushed
    out of the collision mesh (`CollisionMesh_SpherePush`). The start values are the source's view when the blend
    began: linear in time, no easing. Confirmed (code).
-4. The field of view is the destination's; a second lens value (slot `+0x20c`, inferred the far clip) is
-   `min(current, lerp(start, destination, t))`.
+4. The field of view is the destination's; a second lens value (slot `+0x20c`, inferred from its place beside the field
+   of view to be the far clip) is `min(current, lerp(start, destination, t))`.
 5. When `elapsed ≥ seconds`, the destination becomes current directly (`0x0011ee08` with 0 s), which runs its
    activation ([Setting up](../camera-follow.md#setting-up), step 4). Confirmed (code).
 
 ### Two players {#two-players}
 
 With two player cameras (`0x0050b19c` = 2) the follow and rail cameras decide each update whether the players share one
-view or split the screen. Confirmed (code) at `0x00126c40` and `0x0013c710`; the purpose of each test is inferred:
+view or split the screen. Confirmed (code) at `0x00126c40` and `0x0013c710`; the purpose of each test is inferred from
+the values it compares:
 
 - **Merging** needs both players inside the shared view, within 11 m of each other and neither colour controller
   fading; **splitting** follows when that stops holding. Either waits until its timer has run 0.72 s (follow,
@@ -317,8 +319,9 @@ view, 0 makes it a rumble only. The callers:
 
 - a hit reaction (`Human_PlayReaction`, `0x0026a6d0`), with the attack's strength bits `(flags & 0x30) >> 4` as the
   level: on the attacker's player camera with view 1 (`0x0026a8fc` / `0x0026a924`), the level raised by one (at most 3)
-  while the attacker has bit `0x80000` in his word `+0xe0` (raging, inferred); and, from strength 2, on the victim's
-  camera with view 0 (`0x0026a988`): **the one hit only feels it in the pad**. Confirmed (code);
+  while the attacker has bit `0x80000` in his word `+0xe0` (raging, inferred from the same bit's meaning in
+  [Rage](../combat-rage.md)); and, from strength 2, on the victim's camera with view 0 (`0x0026a988`): **the one hit
+  only feels it in the pad**. Confirmed (code);
 - rage start (`Human_StartRageMode`, `0x00236e90`): level 1, view 1 (confirmed (code));
 - a landing (`Human_Land`, `0x0023e090`, under the follow camera above): view 1; Confirmed (code).
 - the animation event of **type `0x20`** (`Anim_FireFrameEvents` `0x00101dd8`, at `0x0010354c`): level = the

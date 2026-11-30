@@ -52,7 +52,7 @@ overhead icons. It is the game-over shot's start (below) with the two times as a
 2. **View flags**: `0x0050b1e8` = 1 and `0x0050b1ec` = 0, player 1's and player 2's "view may show" flags
    (`0x00121e30`): player 1's view on, player 2's off. `Cameras_DecideViews` (`0x00121888`) sets both again on its
    next run (both 1 with one player; worked out from who still counts in co-op), so the write matters only until then
-   (inferred: in co-op it drops player 2's half of the screen at once).
+   (inferred from the two flags' meaning: in co-op it drops player 2's half of the screen at once).
 3. Player 0's current camera goes to `+0x1e4`, and `Camera_MakeActive(0, failed, 0)` cuts to the shot. Its activation
    (`0x001236e0`) picks a target (the last target `0x005d91b8` when it is a player, else whichever player stands
    nearer the camera it replaced) and places itself. Confirmed (code).
@@ -67,7 +67,7 @@ overhead icons. It is the game-over shot's start (below) with the two times as a
 7. **Blur pulse**: `ScreenFx_StartBlurPulse(ms / 1000, 0x005fdeb8, 0, ms2)` arms the same manager's blur
    ([Graphics](graphics.md#screen-effects)): its level stays 0 until `ms2` milliseconds have passed (`+0x204`, tested
    by `0x0018d1d0` against the start time `+0x208`), then rises to full over `ms` / 1000 s and holds. With Rumble's
-   100000 the blur waits 100 s, so in practice the arena's death has the tint and no blur (inferred).
+   100000 the blur waits 100 s, so in practice the arena's death has the tint and no blur (inferred from that wait).
 8. `HUD_Hide` with the mask of bits 6, 11, 21 and 22, then `Human_RemoveOverheadIcon` (`0x00227388`, message `0x15` to
    the icon at `+0x360`, [Crimes](crimes.md))
    for every player and for `human`. **Nothing is stopped**: no brain, pad or velocity is touched here.
@@ -105,16 +105,17 @@ cited addresses:
      at most 90 updates (3 s, the same cap as a level completed) with the current camera still running, then
      pushes the Armies game-over (`ANGameOver_Toggle`) instead of `MissionFailed_Toggle`.
    - **`+0x152` bit 2 means a player fell out of the world.** Its only writer besides the level reset (0,
-     `GameState_ResetForLevel`) is `Human_StateUpdate` at `0x002403ec`. When player 1's or player 2's human
-     (handles `+0x228`, `+0x22c`) is more than 20 m below the collision mesh's lowest vertex
+     `GameState_ResetForLevel`) is `Human_StateUpdate` at `0x002403ec`. When player 1's or player 2's human (handles
+     `+0x228`, `+0x22c`) is more than 20 m below the collision mesh's lowest vertex
      ([Characters](characters-ground.md#ground)), it sets the failure reason to global string `0x13`
      (`MissionFailed_SetReason`, `0x001d1fb8`), `+0x118` = 0, `+0x14c` = 1 and `+0x152` = 2. It does this only while
      game-state `+0x150` has bit 2, which `GameState_ResetForLevel` sets (7) and nothing else writes: always, in
-     practice (inferred). That same update the countdown goes to 0 and the mission-failed menu is pushed: no shot,
-     no tint, no wait.
-   - The shot starts only while the failed camera does not yet exist (`Cam_GetFailed(0)` = 0); later updates of the
-     same failure find it and skip the start. The slot `0x0050b170` is cleared again by `Cameras_ClearSlots`
-     (`0x0011ea68`) and `Camera_Release` (`0x0011e7e0`), so each new level's failure gets a fresh shot (inferred).
+     practice (inferred from that single writer). That same update the countdown goes to 0 and the mission-failed menu
+     is pushed: no shot, no tint, no wait.
+   - The shot starts only while the failed camera does not yet exist (`Cam_GetFailed(0)` = 0); later updates of the same
+     failure find it and skip the start. The slot `0x0050b170` is cleared again by `Cameras_ClearSlots` (`0x0011ea68`)
+     and `Camera_Release` (`0x0011e440`, the store at `0x0011e7e0`), so each new level's failure gets a fresh shot
+     (inferred from those two clears).
 2. **Start**, once: `Cam_GetFailed(1)` makes the camera on first use (`0x0050b170`); player 0's current camera is kept
    in `+0x1e4`, and `Camera_MakeActive(0, failed, 0)` makes the shot current with **no blend** (a cut), which runs the
    activation above (target, then placement). It saves the screen tint (`+0x1f8`), the HUD state (`+0x1fc`), the

@@ -52,9 +52,9 @@ Both are per-player cameras made on first use; both start only from a single-vie
 hand-back does not swing. The cut in is not immediate: the start queues the new camera as the follow camera's
 hand-over (`+0x47c`, blend `+0x3c0`), the follow camera turns for **0.15 s** (its collision probes off), and only
 then does the new camera become current, blending over **0.08 s** for a mini-game shot (0 for kind 1) or **0.15 s**
-for a mugging (`CamMini_Start` `0x001363a4`, `CamMug_Start` `0x0013804c`). On the way back the mugging camera turns
+for a mugging (`CamMini_Start` `0x001363a4`, `CamMug_Start` `0x00137e08`). On the way back the mugging camera turns
 the follow camera again (0.35 s, nothing queued; `CamMug_Update` `0x00138ec8`). Confirmed (code) at the cited addresses;
-the shot tables' purpose (variety) is inferred.
+the shot tables' purpose (variety) is inferred from their several entries.
 
 - **The mini-game camera** (`Cam_Mini`, type 8, `0x001361a8`) frames two humans (kind 0, the mount from
   `Player_UpdateMounting`) or a human and the stereo (kind 2, `StereoTheft_Start`); no caller passes kind 1. The shot

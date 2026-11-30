@@ -175,19 +175,16 @@ A door walk is one scripted walk of the player through a clubhouse door, with an
     (`FinalStartLevel` on the opening walk: `CamSetFollowAngle(10)` again).
 
 So the opening walk of `level95` is played on the **follow camera**: no `DoorNEnterCam`, no blend, no switch change;
-the camera is reset behind the player at the start flag, pitched to 10° and follows the walk. The walk happens once.
-In Coney a walk that repeats three times means `StartDoorWalk` runs three times or the walk does not end on the first
-message 8; the script has one `StartTheWalk` (scheduled once, and it sets itself to nil after running), so
-speculative causes are Coney sending message 8 before the turn to the flag's heading, the `env` callers firing at the
-level's opening as well, or the scheduled function running more than once ([q-level95-walk](#q-level95-walk)).
+the camera is reset behind the player at the start flag, pitched to 10° and follows the walk. The walk happens once:
+the script has one `StartTheWalk`, scheduled once, and it sets itself to nil after running.
 
 #### At runtime in the clubhouse {#level95-runtime}
 
-Reference numbers to compare Coney with. Confirmed (runtime), run r-20261130-camera-level95-opening: from the library
-state `fence-run-jump` (`level99`) with the `scripted-pad`, `right-stick` and `call-brains` patches, the
+Reference numbers for the clubhouse's follow camera. Confirmed (runtime), run r-20261130-camera-level95-opening: from
+the library state `fence-run-jump` (`level99`) with the `scripted-pad`, `right-stick` and `call-brains` patches, the
 `load-checkpoint` recipe loaded `level95` (`SetCheckPoint`, then `MenuLoadLevel`, [Front end](frontend.md)), and the
-scenario `level95_opening` read the player and the follow camera every update once control returned after the
-opening (below):
+scenario `level95_opening` read the player and the follow camera every update once control returned after the opening
+(below):
 
 | Moment | Camera |
 | --- | --- |
@@ -203,21 +200,24 @@ recorded from the moment the level starts. Headings are the game's (`Quat_Headin
 [Maths](maths.md)); a recorder heading (2 atan2(q.z, q.w), anticlockwise) is 360° less this. Times are game time from
 the level's start (`*(0x0050b734) + 0x48`, which the load sets back to 0) and updates at 30 a second; the player was
 read every update from 4.65 s on (confirmed (runtime), run r-20261130-camera-level95-opening: the library state
-`fence-run-jump`, the `load-checkpoint` recipe for `level95`, then the scenario `level95_opening` attached); the
-rows before that, marked *older read*, come from the 2026-10 read in [How this was checked](#checked-levels). What
-each step is comes from the scripts (`level95.lua`: `StartLevel`, `FinalStartLevel`, and the `tutorial` table's
-`RunTutorial`, `ShowANewItem`, `StopWalk` and `Setup`), confirmed (code) for the bytecode:
+`fence-run-jump`, the `load-checkpoint` recipe for `level95`, then the scenario `level95_opening` attached). What
+each step is comes from the scripts (`level95.lua`: `StartLevel`, `StartTheWalk`, `StartDoorWalk`,
+`FinalStartLevel`, and the `tutorial` table's `RunTutorial`, `ShowANewItem`, `StopWalk` and `Setup`), confirmed
+(code) for the bytecode.
+
+Before the run's first read the script does this, in order (confirmed (code), `level95.lua`): `AddWarchief` makes the
+player at `fWchiefStart_1` (−188.6, 95, −194.3); `StartLevel` sees the tutorial locked, installs
+`tutorial.RunTutorial` as the message-3 handler of the box `vbTutorialStart`, sets `WCLoc` to 5, prepares the door
+walk and schedules `StartTheWalk` 100 ms on; `StartDoorWalk` teleports him to `fWchiefStart_5` (−185.2, 112.7,
+−193.7, heading 182°), resets the follow camera, takes control away (`DeactivateWarchief`) and gives him **walk 1**,
+`GoalMoveToFlag(player, fWchiefEnd_5, walk, 0.5 m)` to (−185.5, 107.2, −193.8), heading 182°, with `WalkFinish` as
+the flag's message-8 handler; `WalkFinish` ends in `FinalStartLevel`, which, the tutorial being locked, gives
+**walk 2**, `GoalMoveToFlag(player, fWchiefEnd_1, walk, 0.5 m)`. The times and positions an older read gave for
+these steps are in [How this was checked](#checked-levels). From the run:
 
 | Game time (update) | What happens |
 | --- | --- |
-| 0 | the player stands at `fWchiefStart_1` (−188.6, 95, −194.38), where `AddWarchief` makes him (*older read*) |
-| 0.10 s (3) | teleported to `fWchiefStart_5` (−185.2, 112.7, −193.79), facing the flag's 182°; brain "dead" (`+0x09` = 1) (*older read*) |
-| 0.43-0.70 s (13-21) | turns in place towards the end flag (*older read*) |
-| 0.73 s (22) | **walk 1** starts (gait 1, then 2 from 1.23 s), straight down −y at about 1.6 m/s (*older read*) |
-| 4.07 s (122) | stops at (−185.48, 107.63): **5.07 m** walked, 0.43 m short of **`fWchiefEnd_5` (−185.5, 107.2, −193.8), heading 182°**, inside the goal's 0.5 m radius (*older read*) |
-| 4.17 s (125) | turned to 177.4° (recorded 182.6°; within the goal's 15° of the flag's 182°): message 8, so **`WalkFinish`** runs between 4.10 and 4.27 s (updates 123-128), then `FinalStartLevel` (*older read*) |
-| 4.27 s (128) | **walk 2** starts at once: `FinalStartLevel` sees the tutorial locked, puts the player back under script control (`DeactivateWarchief`) and gives him `GoalMoveToFlag(player, fWchiefEnd_1, walk, 0.5 m)` (*older read*) |
-| about 7.65 s (230) | he enters the volume box `vbTutorialStart` (centre (−187.8, 98, −194.1), size (6, 4, 4); entered at y ≈ 102, so the size is a half-extent, inferred): `tutorial.RunTutorial` gives the **same** `GoalMoveToFlag` again (its Resume clears the running move; the new move action waits a random 0-250 ms first, the brain asking for speed 0 meanwhile, [AI](ai-moving.md#move-action)); in the run he slowed to gait 1 for 4 updates there (7.65-7.79 s) and walked on, and it starts the tutorial text and shots |
+| about 7.65 s (230) | he enters the volume box `vbTutorialStart` (centre (−187.8, 98, −194.1), size (6, 4, 4); entered at y ≈ 102, so the size is a half-extent, inferred from that entry point): `tutorial.RunTutorial` gives the **same** `GoalMoveToFlag` again (its Resume clears the running move; the new move action waits a random 0-250 ms first, the brain asking for speed 0 meanwhile, [AI](ai-moving.md#move-action)); in the run he slowed to gait 1 for 4 updates there (7.65-7.79 s) and walked on, and it starts the tutorial text and shots |
 | 11.76 s (353) | walk 2 ends at (−184.92, 95.47), 0.47 m from `fWchiefEnd_1` (−184.9, 95, −194.3), inside the goal's 0.5 m radius: **12.2 m** in 7.5 s, facing 178° (the game's clockwise heading; the recorder's 182° is anticlockwise) |
 | 11.79-12.02 s (354-361) | the goal's face-the-flag turn (`faceFlag` true; facing 178°, he is 89° off the flag's 89°): a turn action at the standing 12° per update, which ends within 15°, at **97.6°** (recorded as 262.4°); then the goal arrives, its End sends the flag message 8, and `tutorial.StopWalk` (the flag's message-8 handler, installed by `RunTutorial`) flushes the player's goals and removes the handler; he stands |
 | **24.67 s (740)** | brain "dead" back to 0: **control returns** (`ActivateWarchief`, at the end of the tutorial's last item) |
@@ -229,11 +229,11 @@ skipped; item 7, 2.5 s, the `exit1` camera on `fClubexit_4`. That is **17.0 s**;
 and no reset) and `ActivateWarchief` (`BrDead(player, false)`, right stick on). From the box at about 7.6 s that
 gives about 24.6 s, as seen (24.67 s).
 
-So in the original the opening has **two walks, not three**: the door walk (5.1 m, 4.1 s) and one walk to `fWchiefEnd_1`
+So in the original the opening has **two walks**: the door walk to `fWchiefEnd_5` and one walk to `fWchiefEnd_1`
 (12.2 m), which the tutorial's second `GoalMoveToFlag` continues rather than restarts, and which ends as walk 1 does:
-arrival inside the radius, the turn to the flag's heading (to within 15°), message 8. Control comes back **about 25 s**
-after the level starts (21 s after `WalkFinish`). A walk 1 that ends at y 108.1 after 3.7 m is 0.9 m from
-`fWchiefEnd_5`, outside the 0.5 m radius, so the original would not have sent message 8 there.
+arrival inside the radius, the turn to the flag's heading (to within 15°), message 8 (the walks from the script,
+confirmed (code); walk 2's end from the run, confirmed (runtime), run r-20261130-camera-level95-opening). Control
+comes back **about 25 s** after the level starts (24.67 s in the run).
 
 ## In Coney {#coneys-implementation}
 
@@ -248,17 +248,32 @@ No open question about the helpers themselves.
 
 ### Coney's repeated `level95` walk {#q-level95-walk}
 
-Which of the causes in [The door walks](#door-walks) makes Coney play the opening walk three times. Found by logging
-message 8 and the calls of `StartDoorWalk` in a Coney run of the level.
+Which cause makes Coney play the opening walk three times. A repeated walk means `StartDoorWalk` runs three times or
+the walk does not end on the first message 8. Since the script starts the walk once ([The door walks](#door-walks)),
+the speculative causes are Coney sending message 8 before the turn to the flag's heading, the `env` callers firing at
+the level's opening as well, or the scheduled function running more than once. A walk 1 that ends at y 108.1 after
+3.7 m is 0.9 m from `fWchiefEnd_5`, outside the 0.5 m radius, so the original would not send message 8 there (inferred
+from the goal's radius). Found by logging message 8 and the calls of `StartDoorWalk` in a Coney run of the level.
 
 ## How this was checked {#checked-levels}
 
-The older clubhouse reads (PCSX2 2.9.94, `level95` loaded from slot 7 by the two writes `MenuLoadLevel` makes: the
-level index 29 to mode 8's `+0x20`, `0x005e5db0`, and 3 to `W_GameState + 0x14c`; the camera `*0x005d9158` read over
-PINE about every 0.1 s) also gave zoom step 4.8 and a lower pitch limit of −6.58° standing, and a run into a wall after
-0.5 s that held the camera at 3.85 m after he stopped, although the wanted and held positions (`+0x250`, `+0x260`) were
-3.50 m away (the cause not traced). The same load gave the first visit's rows marked *older read*, with the player read
-every one or two updates.
+The older clubhouse reads (PCSX2 2.9.94, `level95` loaded from slot 7 by the two writes `MenuLoadLevel` makes: the level
+index 29 to mode 8's `+0x20`, `0x005e5db0`, and 3 to `W_GameState + 0x14c`; the camera `*0x005d9158` read over PINE
+about every 0.1 s) also gave zoom step 4.8 and a lower pitch limit of −6.58° standing, and a run into a wall after 0.5 s
+that held the camera at 3.85 m after he stopped, although the wanted and held positions (`+0x250`, `+0x260`) were 3.50 m
+away (the cause not traced). The same load, with the player read every one or two updates from the level's start, gave
+the first visit's steps before the 2026-11-30 run's first read (game time from the level's start; not repeated, since
+the run attaches 4.65 s in):
+
+| Game time (update) | What the read showed |
+| --- | --- |
+| 0 | the player standing at `fWchiefStart_1` |
+| 0.10 s (3) | teleported to `fWchiefStart_5`, facing the flag's 182°, brain "dead" (`+0x09` = 1) |
+| 0.43-0.70 s (13-21) | turning in place towards the end flag |
+| 0.73 s (22) | walk 1 starts (gait 1, then 2 from 1.23 s), straight down −y at about 1.6 m/s |
+| 4.07 s (122) | stops at (−185.48, 107.63): 5.07 m walked, 0.43 m short of `fWchiefEnd_5`, inside the 0.5 m radius |
+| 4.17 s (125) | turned to 177.4° (within 15° of the flag's 182°): message 8, so `WalkFinish` runs between 4.10 and 4.27 s |
+| 4.27 s (128) | walk 2 starts at once |
 
 The old PCSX2 reads of `CamSetFollowZoom`'s band predate the run records: the `level99` checkpoint 1 states read band
 3.0 / 3.5 m, step 4.8 and 30°; a run left to itself from the state `l99-warriors-fight-start` until lesson 1, and the

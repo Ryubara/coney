@@ -52,8 +52,8 @@ planes (far at most 150) and the look-at offset (`+0x320`, its z also the start 
 (`0x0013b2b8`): no points (`+0x350` count, `+0x352` current segment), mode 0 (`+0x3ed`), the distance, setting 3 and 4
 targets 0, the height target −1 (off), the angle targets off (−FLT_MAX), all ease times 0, the field-of-view target the
 current one, and switches 7 and 8 back on. [`CamAddRailPoint`](../references/bindings/camera.md#camaddrailpoint) appends
-points (`+0x1e0`, 16 bytes each). The camera does nothing until a script makes it current (`CameraMakeActive(rail,
-seconds, nil, player)`). Confirmed (code).
+points (`+0x1e0`, 16 bytes each). The camera does nothing until a script makes it current
+(`CameraMakeActive(rail, seconds, nil, player)`). Confirmed (code).
 
 **Settings.** [`CamModifyRail(setting, value, seconds, player)`](../references/bindings/camera.md#cammodifyrail)
 (`Camera_ModifyRail` `0x0011d228`) stores a target and an ease time; every update `CamRail_EaseValue` (`0x0013f930`)
@@ -298,9 +298,9 @@ it, each with `CamSetupRail("rail", player, 22, {0, −0.25, 1.25}, 0.5, 90)`, t
     4. **Goal.** Segment chosen for `P`, `P` projected to `Q'`; the goal = `Q'` + 2 m toward `P` in plan, at the
        pitch. It is taken (`+0x310` = goal) only when it lies **ahead** of the look-at point along the segment's
        direction (plan dot product > 0): the camera never goes back along the rail.
-    5. **Ends.** On segment 0, a camera within 10⁻⁵ m of the first point, or on the last segment within 10⁻⁵ m of
-       the last point, sets the hold `+0x3e4` ([the hold](#rail)). Inferred: a camera that starts clamped at the
-       first point holds at once, so these levels must start the player ahead of it.
+    5. **Ends.** On segment 0, a camera within 10⁻⁵ m of the first point, or on the last segment within 10⁻⁵ m of the
+       last point, sets the hold `+0x3e4` ([the hold](#rail)). Inferred from this rule: a camera that starts clamped at
+       the first point holds at once, so these levels must start the player ahead of it.
     6. **Move**, when the goal was taken, the hold was off at step 4 and is still off: with `v` = the target's
        **stored velocity** (`Task_GetVelocity` `0x003a1f00`: the task's `+0x30`, zero while its flags `+0x54` have
        `0x600`; for a human what the locomotion writes, so 0 while a clip alone moves the body, and not the move
@@ -321,7 +321,7 @@ it, each with `CamSetupRail("rail", player, 22, {0, −0.25, 1.25}, 0.5, 90)`, t
 
 So the Armies levels' camera trails the hindmost fighter along a one-way rail at a fixed downward pitch, catching up
 at his forward speed + 1 m/s, and pushes everyone back inside the view (0.5 m inside the sides; with −10 or −15
-during the gang fights, inferred: up to that far outside, so the side push stops).
+during the gang fights, inferred from the sign: up to that far outside, so the side push stops).
 
 <span id="rail-leading"></span>**Leading placement, modes 1 and 2** (`CamRail_PlaceLeading`, `0x0013e708`, set by
 [`CamLeadRail(lead, seconds, ahead)`](../references/bindings/camera.md#camleadrail); confirmed (code) at the cited
@@ -354,11 +354,11 @@ addresses unless marked). `s` = +1 in mode 1 (ahead), −1 in mode 2 (behind); t
    `P`'s own segment) to `C`, at `C`'s height (`0x0013f410`-`0x0013f498`). So it stands exactly the lead ahead of
    (or behind) the target in plan, beside the rail point. Off, `X` = `C`, on the rail. `level54_park` turns it off
    (`CamEnable(7, nil, 0)`). Confirmed (code).
-6. **Collision**, only when `X` ≠ `C`: a world ray (`CollisionMesh_RayCast`, mask `0x200`) from `C` toward `X`; on
-   a hit `X` is pulled back toward `C` to stop short of the face (by max(0.5, 2 × the value of vtable slot `+0x5c`)
-   plus that value; inferred: the near plane), and a second ray back from `X` can shorten it again. Then `P` is pushed
-   out of the world by a 0.5 m sphere (`CollisionMesh_SpherePush`) and the look-at point `+0x2f0` = `P`. With the
-   switch off the look-at point is update step 3's.
+6. **Collision**, only when `X` ≠ `C`: a world ray (`CollisionMesh_RayCast`, mask `0x200`) from `C` toward `X`; on a hit
+   `X` is pulled back toward `C` to stop short of the face (by max(0.5, 2 × the value of vtable slot `+0x5c`) plus that
+   value; inferred from the slot's use elsewhere to be the near plane), and a second ray back from `X` can shorten it
+   again. Then `P` is pushed out of the world by a 0.5 m sphere (`CollisionMesh_SpherePush`) and the look-at point
+   `+0x2f0` = `P`. With the switch off the look-at point is update step 3's.
 7. **Finish**: `+0x2e0` = `X`; with setting 1 above 0, `X`'s height **is set** to the first target's feet +
    setting 1 (a fixed height here, not mode 0's ceiling); `Camera_PushOutOfHumans` (`0x00122728`, 3 m); placed;
    faces the look-at point; with `+0x3e8` set, the position and orientation are copied to the caller; frustum; with

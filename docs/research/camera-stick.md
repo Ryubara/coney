@@ -64,9 +64,9 @@ camera options `0x0050b1b0` and `0x0050b1b8` allow it.
     - **Seventh argument (right-stick strafing)**: set only when the top game mode is 1 (`GameModeStack_TopId`
       `0x0015e748`), both strafe options are on (`CfgStrafeRStick` `0x005104d0` and `CfgStrafe` `0x005104a8`) and the
       first target's control function (`+0x1bc`) is the lock-on movement `Human_FightStanceMove` (`0x00241b90`, the
-      member pointer at `0x00548a00`). Both options are 0 in the image and only those two bindings write them, which
-      no script calls, so in the shipped game the argument is always 0 (inferred): the stick always turns the camera.
-      When set, it also skips the pitch.
+      member pointer at `0x00548a00`). Both options are 0 in the image and only those two bindings write them, which no
+      script calls, so in the shipped game the argument is always 0 (inferred from those writers): the stick always
+      turns the camera. When set, it also skips the pitch.
     - **Eighth argument (look-behind)**: switch 11, but 0 unless the target **runs or sprints** and 0 while it is
       tagging (`0x0012b4a0`-`0x0012b4b8`). "Runs or sprints" is the update's local flag (stack `+0x1e4`, cleared at
       `0x0012aff8`) that the [sprint detection](camera-follow.md#sprint-zoom) sets: the first target's gait `+0x1a8` is
@@ -108,14 +108,14 @@ to 0 (none) for the wheelchair mini-game.
 
 #### Looking behind {#reverse}
 
-Only while the game mode on top is 1 (play, inferred), switch 11 is on and the player **runs or sprints** (gait 4 or
-5 with record `+0x08` clear, [the eighth argument](#right-stick)), holding the reverse button stores the pad in
-`+0x458`; letting go clears it, and so does the gate closing while it is held (`0x00129050` at
-`0x001292a4`-`0x001292e8`: the look-behind ends on the update the player slows to a walk, stops or starts an attack,
-as if R1 were let go). Confirmed (code). So **R1 never turns the camera round from a standstill, a walk or a fight
-stance**: a player blocking (standing, gait 0) or locked on (the combat walk is gait 3,
-[Combat](combat-targets.md#fight-stance)) gets no look-behind, and R1 is free for the block. Not checked at runtime.
-`0x001298c0`, confirmed (code), with the 75° and 45° cosines set by `Cam_Follow_StaticInit` (`0x00134ab0`):
+Only while the game mode on top is 1 (play, inferred from the level flow pushing mode 1 with the chosen level,
+[Boot](boot.md)), switch 11 is on and the player **runs or sprints** (gait 4 or 5 with record `+0x08` clear, [the eighth
+argument](#right-stick)), holding the reverse button stores the pad in `+0x458`; letting go clears it, and so does the
+gate closing while it is held (`0x00129050` at `0x001292a4`-`0x001292e8`: the look-behind ends on the update the player
+slows to a walk, stops or starts an attack, as if R1 were let go). Confirmed (code). So **R1 never turns the camera
+round from a standstill, a walk or a fight stance**: a player blocking (standing, gait 0) or locked on (the combat walk
+is gait 3, [Combat](combat-targets.md#fight-stance)) gets no look-behind, and R1 is free for the block. Not checked at
+runtime. `0x001298c0`, confirmed (code), with the 75° and 45° cosines set by `Cam_Follow_StaticInit` (`0x00134ab0`):
 
 1. **First held update**: the band's near edge is saved in `+0x35c`. When the angle between the player's facing and
    the camera's reversed forward is more than **75°** (the usual case: the camera behind the player), the band is

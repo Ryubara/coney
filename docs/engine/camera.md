@@ -30,19 +30,18 @@ by `src/human/player.*` and drawn by `--play-level` ([Running Coney](../guides/r
   then in 3 (the last one a few millimetres);
 - the view faces the **[aim point](../research/camera-follow.md#aim-point)** (`FollowCamera::aimPoint()`, the trace's
   `aim_x`-`aim_lag`), stepped after the world collision: the lead along the target's facing eased 35% an update (0.365 m
-  ahead standing or walking away, as at runtime), the height from the body point (`Human::bodyPoint()`, the hips' bone 2
-  times the scale) with its dead band, the running bob and the sprint sway (Coney's own seeded random numbers), the 1.0
-  m sphere push, the lag from 0.06 (its across test and its 2.5 × overshoot test on the 3D velocity, the speed share on
-  the horizontal speed, as in the original: [Long falls](#long-fall-coney)) and
-  the pull back in plan. **Coney's reading** of the state flags: grabbing (`0xc0`) is holding a
-  victim in a grab's pair; down (`0xe2c00`) is holding one with no pair (a tackle), mounted, grounded, arrested or
-  knocked out; the target counts for the cameras unless dying, dead, knocked out, mounted or arrested (the upgrade
-  and key exception is not built), and a long fall is airborne while not counting or grounded. The long fall's 0.6 and
-  the halving apply to the update's move, not the eased lag (**Coney's reading**); the blocked-wall share uses the main
-  ray's hit face. **Inferred**: the lead's world ray is a mesh ray with no type mask, skipping the see-through
-  materials, and the lead's view direction is taken across the ground (runtime 0.363 m, not the 0.375 m a pitched
-  view gives). Not built: the slope case, the 0.75 s timer after the aim push, the takeover, aiming, other game modes
-  and two targets;
+  ahead standing or walking away), the height from the body point (`Human::bodyPoint()`, the hips' bone 2 times the
+  scale) with its dead band, the running bob and the sprint sway (Coney's own seeded random numbers), the 1.0 m sphere
+  push, the lag from 0.06 (its across test and its 2.5 × overshoot test on the 3D velocity, the speed share on the
+  horizontal speed, as in the original: [Long falls](#long-fall-coney)) and the pull back in plan. **Coney's reading**
+  of the state flags: grabbing (`0xc0`) is holding a victim in a grab's pair; down (`0xe2c00`) is holding one with no
+  pair (a tackle), mounted, grounded, arrested or knocked out; the target counts for the cameras unless dying, dead,
+  knocked out, mounted or arrested (the upgrade and key exception is not built), and a long fall is airborne while not
+  counting or grounded. The long fall's 0.6 and the halving apply to the update's move, not the eased lag (**Coney's
+  reading**); the blocked-wall share uses the main ray's hit face. **Inferred**: the lead's world ray is a mesh ray with
+  no type mask, skipping the see-through materials, and the lead's view direction is taken across the ground, which
+  gives the lead [the page](../research/camera-follow.md#aim-point) reports rather than a pitched view's. Not built: the
+  slope case, the 0.75 s timer after the aim push, the takeover, aiming, other game modes and two targets;
 - the wanted position stays put unless its distance leaves the leash band, 4.8-5.3 m (the default distance and 0.5 m
   more, as in the street), then moves along that line to the band; the camera moves 22% of the way to it each step, held
   inside the hard band (4.56-5.65 m), which widens at once and shrinks by 1% of the difference an update;
@@ -50,16 +49,17 @@ by `src/human/player.*` and drawn by `--play-level` ([Running Coney](../guides/r
   wanted position toward the player's facing at the rule's rate of the angle `a` between the facing and the camera's
   view at the start of the update, at the stored gaits 2, 4 and 5 (walk, run, sprint; so not standing, not in the walk
   start at 0.76 m/s nor at a jog's speed, whatever clip plays). It is held off from a blocked main ray until the player
-  stops (the `+0x45d` latch, set by `+0x45b` and cleared on the second update standing, as at runtime), for 0.334 s
-  after right-stick input, and while the left stick points more than 157.5° from up (`+0x474`). With the
-  option off (the debug menu's *Auto-centre*) the default rule (`0x0012a400`) runs instead, at the run and sprint
-  gaits only. With the stick held sideways the player runs in a circle: Rembrandt in the sandbox turns about 197°/s
-  at a run and 144°/s at a 35 % walk, against the original's 191°/s and 143°/s (disc test `[disc][player][sandbox]`);
+  stops (the `+0x45d` latch, set by `+0x45b` and cleared on the second update standing), for 0.334 s after right-stick
+  input, and while the left stick points more than 157.5° from up (`+0x474`). With the option off (the debug menu's
+  *Auto-centre*) the default rule (`0x0012a400`) runs instead, at the run and sprint gaits only. With the stick held
+  sideways the player runs in a circle: Rembrandt in the sandbox turns about 197°/s at a run and 144°/s at a 35 % walk,
+  against the original's rates in [In the street](../research/camera-follow.md#street) (disc test
+  `[disc][player][sandbox]`);
 - the **sprint zoom** ([Sprint zoom](../research/camera-follow.md#sprint-zoom)) with the page's fields: the first update
   at the sprint gait arms and latches it (`+0x467`, `+0x466`) when the player has no enemies or the nearest is within 12
   m (the brain's query is `ai::Brains::nearestEnemy()`, given to the player through `Player::setNearestEnemy()`; out of
   range the arm waits; a stand-in counts only enemies with health left and measures across the ground, where the
-  original takes each of the brain's 16 enemy handles that resolves and its squared 3D distance, `0x004db5b0`); the
+  original's query differs: [Sprint zoom](../research/camera-follow.md#sprint-zoom)); the
   zoom function (`0x00128cf0`) saves the band, the zoom distance and the
   target pitch, starts the 0.5 s timer, sets the wanted near edge to the minimum distance and steps the zoom to the
   default (upper pitch limit 30°); the band's ease (`0x0012aae0`, early in the next updates) moves the near edge by
@@ -117,8 +117,8 @@ by `src/human/player.*` and drawn by `--play-level` ([Running Coney](../guides/r
 - Beyond 157.5° the auto-centre rule's falling line is carried on for a running player (5°/s at 180°). The other
   gates of [Heading](../research/camera-follow.md#heading) (human flags, the clip's descriptor flag `0x8000`, state flag
   4, the watched target) are not modelled.
-- **The blocked-view latch** clears on the second update the player stands (gait 0, on the ground), as at runtime;
-  the clearing condition is now on the page ([Heading](../research/camera-follow.md#heading)), and `+0x45c` is not
+- **The blocked-view latch** clears on the second update the player stands (gait 0, on the ground);
+  the clearing condition is on the page ([Heading](../research/camera-follow.md#heading)), and `+0x45c` is not
   modelled apart from it.
 - **A fresh camera** (at the start, or after the player is put back) sits behind the player at 4.8 m and 13°. `--start`
   with a distance and a yaw places it there instead, its wanted position with it and the hard band stepped once
@@ -182,7 +182,7 @@ under 5 m above the look-at point, and the wanted position keeps the target pitc
 the look-at point. A disc test, `repo:tests/platform/disc_fall_camera_test.cpp`, plays the same 40 m fall in `level99`
 checkpoint 3 through the game session, once the follow camera has the view back from the checkpoint's opening scene
 and the street end's locked camera (0.192 and 4.70 m). The overshoot test also applies at a run, so the `walk60` and
-`run_circle` diffs are worth rerunning (the runtime lag there is 0.14-0.16).
+`run_circle` diffs are worth rerunning.
 
 ## The right stick {#stick}
 
