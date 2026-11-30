@@ -117,10 +117,17 @@ struct GangLookups {
 /// `0x00310288`, Scout `0x0031a660`). Coney stand-in: the hold and steal tactics' events that give a goal again read
 /// it too, which HoldTactic_OnEvent (`0x00313d18`) and WarriorStealTactic_OnEvent (`0x00321328`, the player byte only)
 /// do not, and so do the scout tactic's update and event, where ScoutTactic_Process (`0x0031b030`) makes no member
-/// test and ScoutTactic_OnEvent (`0x0031a818`) skips only the cuffed.
+/// test and ScoutTactic_OnEvent (`0x0031a818`) skips only the cuffed; HoldTheLine's Start (`0x00314038`) reads no
+/// player byte. The group move and scout GiveGoals also skip the cuffed, which their callers test beside it (cuffed()).
 /// Research: docs/research/ai-gangs.md#warrior-follow
 /// @orig 0x00227e60 Human_IsDownOrDead (unknown)
 [[nodiscard]] bool canAct(const Brain& brain);
+
+/// Whether `brain`'s human is cuffed (`Human_IsCuffed`, `0x00223b70`: state `0x20000`, with a record), a member the
+/// group move and scout tactics' GiveGoals skip beside canAct(). **Coney stand-in**: the script's arrested state stands
+/// for the state bit.
+/// Research: docs/research/ai-gangs.md#warrior-follow
+[[nodiscard]] bool cuffed(const Brain& brain);
 
 /// A gang's turf holds at most this many volume boxes (`+0x15c`, count `+0x17c`).
 inline constexpr std::size_t kTurfBoxes = 8;

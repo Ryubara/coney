@@ -1063,9 +1063,11 @@ A forced dispatch still passes the checks of [Warrior commands](#warrior-command
   `0x80000000` dying, `0x40000` knocked out, `0x10000` tackled; [Combat](combat/index.md#state-flags)). It does not
   read the brain's `+0x09` (`BrDead`), the health, or knocked down (`0x80000`): a member made dead to the AI still gets
   the follow goal. The binding `HuIsAlive` is the same test. The story tactics' GiveGoals make the same test, confirmed
-  (code): MoveToFlag `0x003174e8` (also skipping the cuffed), HanginOut `0x00311d98`, Idle `0x00314aa8`, HoldTheLine's
-  Start `0x00314038`, Pursue `0x00317d38`, Defend `0x00310288` (which also skips a human with no AI brain or knocked
-  out) and Scout `0x0031a660` (also the knocked out and the cuffed). The events that give a goal again do not:
+  (code): HanginOut `0x00311d98`, Idle `0x00314aa8` and Pursue `0x00317d38`; also skipping the cuffed
+  (`Human_IsCuffed`, `0x00223b70`), MoveToFlag `0x003174e8`, TravelPath `0x0031cce0`, WalkinTall `0x0031ed40`, Wander
+  `0x0031f410` and Scout `0x0031a660` (the knocked out too; its player byte is read in `0x0031a728`). HoldTheLine's
+  Start `0x00314038` reads no player byte, and Defend `0x00310288` reads the brain's type instead (`+0x04` not 0, no
+  player's brain) and skips the knocked out too. The events that give a goal again do not:
   `HoldTactic_OnEvent` (`0x00313d18`) holds the human again with no member test, `WarriorStealTactic_OnEvent`
   (`0x00321328`) reads only the player byte, and of the scout tactic `ScoutTactic_Process` (`0x0031b030`) makes no
   member test and `ScoutTactic_OnEvent` (`0x0031a818`) skips only the cuffed, confirmed (code). Start also
@@ -1453,10 +1455,12 @@ player's brain, and not `Human_IsDownOrDead` (`ai::humanIsDownOrDead()`, Coney's
 health, the held-back death and the script's flags). The Warrior tactics (follow, attack, hold, steal), the story
 tactics (`repo:src/ai/story_tactics.cpp`) and the scout tactic (`repo:src/ai/tactic_scout.cpp`) read it, so a Warrior
 knocked down alive at an order gets its goal (#1768; before it they skipped any human whose target state was Grounded,
-and at `level80` checkpoint 4 Cochise or Swan went without `FollowAndAttack` on one AI seed in eight). **Coney
-stand-in**: the hold and steal tactics' events 19 and 22 still skip the chief and a member who is down, which
-`0x00313d18` and `0x00321328` do not, and the scout tactic's update and event make the test where `0x0031b030` makes
-none and `0x0031a818` skips only the cuffed.
+and at `level80` checkpoint 4 Cochise or Swan went without `FollowAndAttack` on one AI seed in eight). The group move
+(MoveToFlag, TravelPath, WalkinTall, Wander) and the scout tactic also skip the cuffed (`ai::cuffed()`, the script's
+arrested state). **Coney stand-in**: the hold and steal tactics' events 19 and 22 still skip the chief and a member who
+is down, which `0x00313d18` and `0x00321328` do not; the scout tactic's update and event make the test where
+`0x0031b030` makes none and `0x0031a818` skips only the cuffed; and HoldTheLine reads the player test, which
+`0x00314038` does not.
 
 ### Attacking on sight in Coney {#aggro-in-coney}
 

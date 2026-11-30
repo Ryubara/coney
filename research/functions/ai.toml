@@ -6755,6 +6755,26 @@ coney = "src/ai/tactic_crowd.h:TacticCrowd::trigger"
 status = "legacy"
 
 [[function]]
+address = 0x003174e8
+name = "MoveToFlagTactic_GiveGoals"
+page = "ai-code.md#t2-move-to-flag"
+kind = "helper"
+role = "the leader walks to the flag (0.5 m, the gait, turning to it); every other member who is no player, not cuffed and not down or dead joins his formation and follows him at 3 m"
+level = "confirmed-code"
+coney = "src/ai/story_tactics.h:GroupMoveTactic::start"
+status = "compared"
+
+[[function.gaps]]
+what = "the leader's walk asks no arrival radius and no turn to the flag's heading"
+relation = "stand-in"
+issue = 699
+
+[[function.gaps]]
+what = "no formation: each follower keeps round the leader with a TrackHuman goal, and nothing is popped to the goal base"
+relation = "stand-in"
+issue = 699
+
+[[function]]
 address = 0x0031a268
 name = "Tactic_Scout"
 page = "ai-code.md#t2-bindings"
@@ -6770,7 +6790,17 @@ name = "ScoutTactic_Start"
 page = "ai-gangs.md#tactic-kinds"
 note = "the import tied no level to this function (made from the progress list, issue 778); read the section"
 coney = "src/ai/tactic_scout.h:ScoutTactic::start"
-status = "legacy"
+status = "compared"
+
+[[function.gaps]]
+what = "always the Scout goal: the PathScout goal of a tactic with a path is not built"
+relation = "stand-in"
+issue = 643
+
+[[function.gaps]]
+what = "the gang's idle fidget clips and its clips for 0x29c, and the first 200 ms check counted from Start"
+relation = "not-ported"
+issue = 643
 
 [[function]]
 address = 0x0031e3b8

@@ -136,7 +136,8 @@ void GroupMoveTactic::start(Gang& gang) {
     m_leader = lead->handle();
     const script::TacticCall& order = call();
     FlagServices* flags = services().flags;
-    // The leader's moving goal.
+    // The leader's moving goal. Coney stand-in: nothing is popped here, as Tactic::process() marked every AI member's
+    // goal base before start(), where the GiveGoals pop the leader to his base and mark it.
     float follow = kFollowMoveToFlag;
     switch (order.kind) {
     case TacticKind::MoveToFlag:
@@ -144,6 +145,8 @@ void GroupMoveTactic::start(Gang& gang) {
         const bool walk = order.kind == TacticKind::WalkinTall;
         follow = walk ? kFollowWalkinTall : kFollowMoveToFlag;
         if (flags != nullptr) {
+            // Coney stand-in (#699): arrival radius 0 and no turn to the flag's heading, where the GiveGoals ask
+            // 0.5 m and MoveToFlag's the turn.
             m_moving = goalMoveToFlag(
                 *lead, MoveToFlagOrder{.flag = order.flags.at(0), .gait = walk ? kWalkGait : order.gait}, *flags);
         }
@@ -164,12 +167,17 @@ void GroupMoveTactic::start(Gang& gang) {
         lead->pushTacticGoal(std::make_unique<IdleGoal>());
         break;
     }
-    // The others follow him.
+    // The others follow him. Coney stand-in: no formation is set up, where the GiveGoals give the leader's formation
+    // its slot set (or set 3 with min(members - 1, 9) slots, shaped) and each follower joins it.
     if (services().scripts == nullptr || services().formations == nullptr) {
         return;
     }
+    // Every other member who can act and is not cuffed: MoveToFlag (0x003174e8), TravelPath (0x0031cce0), WalkinTall
+    // (0x0031ed40) and Wander (0x0031f410) GiveGoals all skip the cuffed.
     for (Brain* member : gang.members()) {
-        if (member != lead && canAct(*member)) {
+        if (member != lead && canAct(*member) && !cuffed(*member)) {
+            // Coney stand-in: a TrackHuman goal on the leader at the kind's distance for Goal_FollowPlayer in his
+            // formation (3 m, mode 3 for MoveToFlag), with nothing popped (as above).
             static_cast<void>(goalTrackHuman(*member, *services().scripts, *services().formations, m_leader, follow));
         }
     }

@@ -83,6 +83,8 @@ class GroupMoveTactic final : public StoryTactic {
     /// The group move of `call`, `path` the points of its path (TravelPath only).
     GroupMoveTactic(const script::TacticCall& call, std::vector<double> path, const TacticServices& services)
         : StoryTactic(call, services), m_path(std::move(path)) {}
+    /// The leader's moving goal by kind; every other member who can act (canAct()) and is not cuffed follows him.
+    /// @orig 0x003174e8 MoveToFlagTactic_GiveGoals (unknown)
     void start(Gang& gang) override;
     [[nodiscard]] int update(Gang& gang) override;
 
@@ -136,7 +138,8 @@ class DefendTactic final : public StoryTactic {
 
 /// HoldTheLine (`0x04`): min(the line's length in metres, 60 % of the members) defenders walk to the line's two flags
 /// in turn (**Coney stand-in** for the even spacing of `HTLDefense`), the others to the third flag; 9 when no member
-/// has an enemy (each 1.75 s). The crossing (12) and hits (14) are not built.
+/// has an enemy (each 1.75 s). The crossing (12) and hits (14) are not built. **Coney stand-in**: the members are the
+/// ones canAct() takes, with its player test, which `HoldTheLineTactic_Start` (`0x00314038`) does not make.
 /// @orig 0x00313e30 Tactic_HoldTheLine (unknown)
 class HoldTheLineTactic final : public StoryTactic {
   public:

@@ -1013,10 +1013,10 @@ adds is under [The report by type](#report-types).
    (`0x0016c3a8`); the callback runs with his gang and the type (`0x0041ae60`).
 3. The `CrimeScene` flag moves to the position when it changed.
 4. **Responders**, when `mode` is 1: `0x0016df68` (given the type, a kind and a count) queues the crime on the nearest
-   spawner of any gang in state 4 or 6 ([Spawners](ai-gangs.md#spawners)); kind 1 for types 0, 2, 3, 5, 8, 11 and 13,
-   kind 3 for 9; count the type's responders, or `count` itself for type 4. Types 6, 7, 10, 12 and 14 send none. For
-   types 0, 2, 3 and 8 the offender's gang also notes the time (gang `+0x5f4`, the assault time of
-   [The report by type](#report-types)). Type 1 (kind 1) queues only in step 5.
+   spawner of any gang in state 4 or 6 whose queue is not full ([Spawners](ai-gangs.md#spawners)); kind 1 for types
+   0, 2, 3, 5, 8, 11 and 13, kind 3 for 9; count the type's responders, or `count` itself for type 4. Types 6, 7, 10,
+   12 and 14 send none. For types 0, 2, 3 and 8 the offender's gang also notes the time (gang `+0x5f4`, the assault
+   time of [The report by type](#report-types)). Type 1 (kind 1) queues only in step 5.
 5. Type 1 acts only when the nearest store front (activity `0xe`) lies within 10 m (squared distance under 100).
    When that store is not yet robbed, it queues its responders with a delay of `CfgBreakAndEnterDelay` and no
    offender (`mode` 1 only), sends message `0x12` to the `strobe` nearest the store's flag when that one is within

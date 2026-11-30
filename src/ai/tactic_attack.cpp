@@ -85,9 +85,6 @@ Brain* nearestListed(const Brain& brain) {
     return nearest;
 }
 
-// Whether `brain`'s human is cuffed. **Coney's reading**: the script's arrested state stands for the cuffs.
-bool cuffed(const Brain& brain) { return brain.human().script().arrested; }
-
 } // namespace
 
 Brain* nearestGangEnemy(Brain& brain, Gangs& gangs) {
