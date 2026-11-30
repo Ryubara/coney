@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-run-circle"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "96d13f5f75e969b11d0d0bccc086feec7bac836a13da546e433dda529122342d"
+
+[who]
+agent = "a26e657c047d18363"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = "run_circle"
+method = ""
+
+[values]
+updates = 231
+missed_updates = 0
+columns = 69
+
+[hashes]
+trace_csv = "78191d3dd5d467ded64ad17ed5c0335c373c26f718bf5a8194977c500b82024f"

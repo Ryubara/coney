@@ -1,0 +1,32 @@
+version = 1
+id = "r-20261130-camera-fall-high-stick"
+date = "2026-11-30"
+kind = "trace"
+tool = "trace original"
+digest = "bff11b0dada7d556fec60138d23bc6da528c8e9ef6604380ef0c165b466938b3"
+
+[who]
+agent = "a26e657c047d18363"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "street-end-run"
+patches = ["right-stick", "scripted-pad"]
+
+[run]
+name = "fall_high_stick"
+method = ""
+
+[values]
+updates = 151
+missed_updates = 0
+columns = 39
+
+[hashes]
+trace_csv = "15b283f80be2002a9b3c874fae361d4c266d43dedeefa919f795cb19ce3e3ef5"

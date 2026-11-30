@@ -5,7 +5,7 @@ description = "a run, then the stick held left: the run circling behind the came
 research = "docs/research/feel.md"
 input = "run_circle.txt"
 updates = 230
-fields = ["player", "camera"]
+fields = ["player", "camera", "camera_state", "turn"]
 
 [original]
 slot = 1

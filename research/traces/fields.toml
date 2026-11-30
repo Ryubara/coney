@@ -1153,3 +1153,30 @@ type = "u32"
 name = "e_stun_until"                     # record +0x100, the time the enemy's stun passes (ms)
 address = "rec(enemy) + 0x100"
 type = "u32"
+
+# The follow camera's turn (docs/research/camera-follow.md#heading): its orientation quaternion +0x20 (x, y, z, w),
+# which the auto-follow rules measure their angle from, and the yaw rate +0x360 that Cam_Follow_Yaw (0x0012d688) writes.
+[[turn]]
+name = "cam_qx"
+address = "camera + 0x20"
+type = "f32"
+
+[[turn]]
+name = "cam_qy"
+address = "camera + 0x24"
+type = "f32"
+
+[[turn]]
+name = "cam_qz"
+address = "camera + 0x28"
+type = "f32"
+
+[[turn]]
+name = "cam_qw"
+address = "camera + 0x2c"
+type = "f32"
+
+[[turn]]
+name = "turn_rate"                        # +0x360, rad/s
+address = "camera + 0x360"
+type = "f32"
