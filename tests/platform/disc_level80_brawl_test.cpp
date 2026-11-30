@@ -486,6 +486,7 @@ TEST_CASE("the disc's level80 checkpoint 4: after the attack order the Destroyer
     // one of the seven at U+300, 5-9 targeting one, 4-6 holders turned to a Warrior, 3-6 crew Warriors on a holder).
     const auto median = [&runs](std::size_t AfterOrder::* count) {
         std::vector<std::size_t> values;
+        values.reserve(runs.size());
         for (const AfterOrder& run : runs) {
             values.push_back(run.*count);
         }

@@ -62,7 +62,7 @@ void keepWithinMove(SweepRoots& hits) {
         const float t = hits.t.at(static_cast<std::size_t>(i));
         if (t < 0.0F || t > 1.0F) {
             for (int j = i; j < hits.count - 1; ++j) {
-                hits.t.at(static_cast<std::size_t>(j)) = hits.t.at(static_cast<std::size_t>(j + 1));
+                hits.t.at(static_cast<std::size_t>(j)) = hits.t.at(static_cast<std::size_t>(j) + 1);
             }
             --hits.count;
         }
