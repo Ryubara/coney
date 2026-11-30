@@ -162,7 +162,7 @@ bool ScoutTactic::event(Gang& gang, Brain& member, const BrainEvent& event) {
     if (m_standInListing && event.id == kEventEnemyAdded) {
         return true;
     }
-    // 1. A cuffed member does nothing (Human_IsCuffed; Coney's reading: the script's arrested state).
+    // 1. A cuffed member does nothing (Human_IsCuffed). **Coney stand-in**: cuffed is the script's arrested state.
     if (member.human().script().arrested) {
         return true;
     }
