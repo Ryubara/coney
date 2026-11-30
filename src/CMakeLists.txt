@@ -108,6 +108,7 @@ add_library(coney_core STATIC
     gamemodes/mission_failed_mode.cpp
     gamemodes/movie_player.cpp
     gamemodes/pause_mode.cpp
+    gamemodes/destroy_let_go.cpp
     gamemodes/play_level_cast.cpp
     gamemodes/play_level_hats.cpp
     gamemodes/play_level_held.cpp

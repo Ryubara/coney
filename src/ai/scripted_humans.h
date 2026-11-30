@@ -100,6 +100,10 @@ class ScriptedHumans final : public script::HumanBindingHost {
     };
     /// Sets the defeat's lookups; with none, no class has a category and the game mode is 0.
     void setDefeatLookups(DefeatLookups lookups) { m_defeatLookups = std::move(lookups); }
+    /// The sound's cut of a beaten human's line, forced (`Human_StopSpeech(h, 1)`).
+    using SpeechStop = std::function<void(double human)>;
+    /// Sets the defeat's speech cut; with none (no sound), nothing is cut.
+    void setSpeechStop(SpeechStop stop) { m_speechStop = std::move(stop); }
     /// The scripts' and statistics' part of `beaten`'s defeat by `foe` (null for none), as `Human_CreditDefeat` runs it
     /// before tearing his brain down: an interrogable human's interrogation fails (succeedInterrogation() with no
     /// mugger and false), then a foe who is a player (setPlayerHuman()) is credited the events ai::defeatStats() gives
@@ -269,6 +273,7 @@ class ScriptedHumans final : public script::HumanBindingHost {
     HeldKind m_heldKind;           // setHeldKind()
     HeldDrop m_heldDrop;           // setHeldDrop()
     DefeatLookups m_defeatLookups; // setDefeatLookups()
+    SpeechStop m_speechStop;       // setSpeechStop()
 };
 
 } // namespace coney::ai

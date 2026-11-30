@@ -1104,6 +1104,28 @@ TEST_CASE("an interrogable human destroyed calls his interrogation callback with
     CHECK_FALSE(script.interrogationIcon);
 }
 
+TEST_CASE("a human destroyed on his feet has his line cut, forced, before his interrogation ends",
+          "[ai][scripted][destroy]") {
+    // Expected: characters/index.md#credit-defeat, confirmed (code) at 0x00230740 (Human_CreditDefeat calls
+    // Human_StopSpeech(h, 1) first, then Interrogation_Succeed while +0x5a0 is set)
+    Level level;
+    coney::ai::ScriptedHumans& humans = level.scripted->humanHost();
+    std::vector<double> cut;
+    std::size_t callsBeforeCut = 99;
+    humans.setSpeechStop([&](double human) {
+        cut.push_back(human);
+        callsBeforeCut = level.rageCalls.size();
+    });
+    level.scene.brains.setDefeatHook([&humans](Brain& beaten, const Brain* foe) { humans.creditDefeat(beaten, foe); });
+    Brain& victim = level.add({44.0F, 40.0F, 0.0F});
+    victim.human().script().interrogationCallback = "RageFull";
+
+    level.scene.brains.destroy(victim.human());
+    CHECK(cut == std::vector<double>{victim.handle()});
+    CHECK(callsBeforeCut == 0);
+    CHECK(level.rageCalls.size() == 1);
+}
+
 TEST_CASE("the throw goal throws only on a brain update that is a multiple of 30", "[ai][scripted]") {
     // Expected: ai-goals.md#goal-throw-object, confirmed (code): facing the target within range, the throw waits for
     // a brain update whose counter is a multiple of 30 (Virgil, class 0xb2, at once)
