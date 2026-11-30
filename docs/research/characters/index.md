@@ -771,8 +771,8 @@ locomotion and the follow camera ([Camera](../camera.md#coneys-implementation)):
   destroyed while not dead. The tear-down asks a started action to abort before freeing it, as `Brain_PopAction`
   does; **Coney's choice**: one that refuses is freed all the same, where the original's loop would ask it again.
   What he holds goes first through `letGoOnDestroy()` (`src/gamemodes/destroy_let_go.h`), his line is cut by
-  `ai::ScriptedHumans::creditDefeat()` through the gameplay mode's `stopSpeech` lookup. **Gap**: Coney's `HuDelete`
-  (`ai::ScriptedBrains::humanDelete()`) removes the human at once, where the original's (`Human_Delete`,
+  `ai::ScriptedHumans::creditDefeat()` through the speech cut the gameplay mode sets (`setSpeechStop()`). **Gap**:
+  Coney's `HuDelete` (`ai::ScriptedBrains::humanDelete()`) removes the human at once, where the original's (`Human_Delete`,
   `0x00233ef0`) only sets the take-away bit `0x200000000`, clears his foe and his own script handlers, so the human
   fades out and `Human_Destroy` runs on him (confirmed (code); [Falling out of the world](../characters-ground.md#out-of-world),
   step 3). So a living gang member a script deletes gets no knock-out (no event 18 to his gang's handler), no credit
