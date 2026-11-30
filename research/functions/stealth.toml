@@ -57,7 +57,27 @@ page = "stealth.md#original-structure"
 role = "a member hit or seeing an enemy: fight, call the gang"
 level = "confirmed-code"
 coney = "src/ai/tactic_scout.h:ScoutTactic::event"
-status = "legacy"
+status = "compared"
+
+[[function.gaps]]
+what = "a hit: Coney takes the hitter and ignores one out of sight; the original tests the hit flag or a seen threat, and investigates an unseen hit"
+relation = "stand-in"
+issue = 643
+
+[[function.gaps]]
+what = "only the Scout goal goes on; the original also goes on from chase, help-respond and 0x5e goals, and pops back to a chase goal"
+relation = "stand-in"
+issue = 643
+
+[[function.gaps]]
+what = "the cuffed test, Brain_MayEngage, the help calls (Brain_CallForHelp, Gang_BroadcastHelpCall), the tactic's +0x54 byte in the call radius and Brain_NoteSpotter are not ported; a member with no goal does nothing"
+relation = "not-ported"
+issue = 643
+
+[[function.gaps]]
+what = "Coney lists a hitter or an attacker and sets the target before the melee; the original's melee goal picks the target"
+relation = "stand-in"
+issue = 643
 
 [[function]]
 address = 0x0031b030
