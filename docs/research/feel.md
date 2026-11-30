@@ -235,7 +235,8 @@ The fixes in order of how much they change the feel:
   under it, so the 0.19 m dip is real ([Characters](characters-ground.md#falling)); why 0.17 m in the code is open.
 - **The circling rate** (answered): about 191°/s running and 143°/s walking in the original, the rule's turn plus the
   leash's drag ([Camera](camera-follow.md#street)); Coney's 190°/s matches. The 122°/s compared before was the rule's
-  share.
+  share. [Camera](camera-follow.md#street) now measures the run's rate as 196°/s; this page's 191 and 190°/s are the
+  older reading.
 - **The slow first updates** (answered): the original's start clips and run stop move the body at the clip's root
   speed from their first moving update, with no ramp ([Characters](characters-locomotion.md#locomotion)). Coney's were
   slow because it lerped from a clip's frame 0, whose root speed is 0; the original's cursor already stands on the key

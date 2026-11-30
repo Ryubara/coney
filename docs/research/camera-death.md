@@ -113,9 +113,9 @@ cited addresses:
      practice (inferred from that single writer). That same update the countdown goes to 0 and the mission-failed menu
      is pushed: no shot, no tint, no wait.
    - The shot starts only while the failed camera does not yet exist (`Cam_GetFailed(0)` = 0); later updates of the same
-     failure find it and skip the start. The slot `0x0050b170` is cleared again by `Cameras_ClearSlots` (`0x0011ea68`)
-     and `Camera_Release` (`0x0011e440`, the store at `0x0011e7e0`), so each new level's failure gets a fresh shot
-     (inferred from those two clears).
+     failure find it and skip the start. The slot `0x0050b170` is cleared again by `Cameras_ClearSlots` (`0x0011e9c0`,
+     the store at `0x0011ea68`) and `Camera_Release` (`0x0011e440`, the store at `0x0011e7e0`), so each new level's
+     failure gets a fresh shot (inferred from those two clears).
 2. **Start**, once: `Cam_GetFailed(1)` makes the camera on first use (`0x0050b170`); player 0's current camera is kept
    in `+0x1e4`, and `Camera_MakeActive(0, failed, 0)` makes the shot current with **no blend** (a cut), which runs the
    activation above (target, then placement). It saves the screen tint (`+0x1f8`), the HUD state (`+0x1fc`), the

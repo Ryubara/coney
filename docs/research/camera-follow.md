@@ -344,18 +344,19 @@ With one target that is a player (with any other target, only a 1.0 m sphere pus
      Confirmed (code).
 3. **Push.** Unless the camera aims, `P` is pushed out of the world by a sphere of radius 1.0 (0.95 with two targets ×
    the target's scale; `CollisionMesh_SpherePush`).
-4. **Lag** `+0x418`, worked out afresh each update from 0.06: × (1 + (1 − `c`) × 0.5) where `c` =
-   `|unit(velocity) · camera forward|`, both in **3D** (the velocity's z too; the forward is the y axis of the
-   orientation `+0x20`, `Quat_AxisY` `0x003363b0` called at `0x00133434`, the view as the last update left it, toward
-   the aim point, not the look-at point; confirmed (code)), once the target is faster than his walk speed (else `c` =
-   1); + `s` × it × ((1 − `c`) × 0.5625 + 0.1875) with `s` = (horizontal speed − walk speed) ÷ sprint speed (≥ 0; `s` is
-   scaled by (0.75 − `+0x38c`) × 4/3 while the timer `+0x38c` runs down, set to 0.375 s after a blocked view clears and
-   0.75 s after a sphere push ends); × 2.5 when the target's **3D** speed is above walk + 18% of (run − walk) and either
-   the new aim point would end farther from `P` than the look-at point is, or the stick is not his (`+0x1b` of the
-   per-player record 0) ([below](#long-fall)); × 1.25 when slower and the latches `+0x45b`/`+0x45d` are set on a slope
-   (`+0x460`). Then `+0x418` = last update's value + 3% of the difference; 0.6 while the human has state flag
-   `0x1000000000` (a long fall); at least 0.8 when the main ray is blocked while aiming; at least 0.3 during a takeover;
-   halved while the target does not count or the game mode is not 1. Runtime: 0.061 standing, 0.14-0.16 running.
+4. **Lag** `+0x418`, worked out afresh each update from 0.06: × (1 + (1 − `c`) × 0.5) where `c` = `|unit(velocity) ·
+   camera forward|`, both in **3D** (the velocity's z too; the forward is the y axis of the orientation `+0x20`,
+   `Quat_AxisY` `0x003363b0` called at `0x00133434`, the view as the last update left it, toward the aim point, not the
+   look-at point; confirmed (code)), once the target is faster than his walk speed (else `c` = 1); + `s` × it × ((1 −
+   `c`) × 0.5625 + 0.1875) with `s` = (horizontal speed − walk speed) ÷ sprint speed (≥ 0; `s` is scaled by (0.75 −
+   `+0x38c`) × 4/3 while the timer `+0x38c` runs down, set to 0.375 s after a blocked view clears and 0.75 s after a
+   sphere push ends); × 2.5 when the target's **3D** speed is above walk + 18% of (run − walk) and either the new aim
+   point would end farther from `P` than the look-at point is (the lag being built is kept in `+0x418` for that test:
+   stored at `0x00133be8` and `0x00133d4c`, read at `0x00133e20`), or the stick is not his (`+0x1b` of the per-player
+   record 0) ([below](#long-fall)); × 1.25 when slower and the latches `+0x45b`/`+0x45d` are set on a slope (`+0x460`).
+   Then `+0x418` = last update's value + 3% of the difference; 0.6 while the human has state flag `0x1000000000` (a long
+   fall); at least 0.8 when the main ray is blocked while aiming; at least 0.3 during a takeover; halved while the
+   target does not count or the game mode is not 1. Runtime: 0.061 standing, 0.14-0.16 running.
 5. **Move**: `+0x240` = old + (`P` − old) × `+0x418` (when the main ray is blocked by a wall whose normal is nearly
    level, by `min(1, (3.5 − the feet's distance in front of it) × 0.4) × 0.3` instead); then, if that left it farther
    from the look-at point than `P` is, it is pulled back in plan to `P`'s distance.
@@ -852,15 +853,15 @@ Confirmed (code) at each function; where the reading of a direction or a gate is
       the camera is raised off the uphill ground and lowered a little toward downhill ground (the sign inferred from
       the two cases). `+0x460` also ends the height hold, bounds the stick's target pitch (update step 16) and picks
       the 0.22 lag under a ceiling.
-- **Tilt over camera obstacles** (`0x0012ec50`, before the collision step). The objects listed at `0x00715280`
-  are the **moving vehicles**: `WorldObject_Init` (`0x00391adc`) adds an object only when its type's kind byte `+0x86`
-  is 29 (`TYPE_MOVINGVEHICLE`) and player 1's follow camera already exists (`Cam_GetFollow(0, 0)`); no other flag is
-  tested. On the disc that is six object types (`dyn_coney_car_a`, `dyn_hearse`, `dyn_ridecart`, `dyn_rogues_car`,
-  `dyn_s_train_kill_p`, `dyn_turnbul_bus`, [Objects](../references/objects.md)). `WorldObject_Delete` removes it, the
-  follow camera's constructor clears the list, and a 32nd vehicle is not listed.
-  They are boxes: their type's size (`+0x78`, `+0x7c`, `+0x80`) halved,
-  at their position and rotation. A sphere of radius max(the near plane, the player's capsule radius) is swept from
-  the look-at point to the wanted position against each (`Sweep_SphereOrientedBox`); the first hit `t` < 1 is used:
+- **Tilt over camera obstacles** (`0x0012ec50`, before the collision step). The objects listed at `0x00715280` are the
+  **moving vehicles**: `WorldObject_Init` (`0x003918b8`, the call at `0x00391adc`) adds an object only when its type's
+  kind byte `+0x86` is 29 (`TYPE_MOVINGVEHICLE`) and player 1's follow camera already exists (`Cam_GetFollow(0, 0)`); no
+  other flag is tested. On the disc that is six object types (`dyn_coney_car_a`, `dyn_hearse`, `dyn_ridecart`,
+  `dyn_rogues_car`, `dyn_s_train_kill_p`, `dyn_turnbul_bus`, [Objects](../references/objects.md)). `WorldObject_Delete`
+  removes it, the follow camera's constructor clears the list, and a 32nd vehicle is not listed. They are boxes: their
+  type's size (`+0x78`, `+0x7c`, `+0x80`) halved, at their position and rotation. A sphere of radius max(the near plane,
+  the player's capsule radius) is swept from the look-at point to the wanted position against each
+  (`Sweep_SphereOrientedBox`); the first hit `t` < 1 is used:
     - when `t` = 0 or the view runs within 10° of the object's −y axis (`cos 170°`), the camera **tilts over** it:
       with `D` the camera's distance, `h` its height over the look-at point and `top` the box top + 1.0 m over the
       look-at point, if `h` < `top` the target is `asin(h / D) − asin(top / D)` and `+0x3a8` eases 90% toward it
@@ -1025,13 +1026,12 @@ were 1 (the auto-centre rule) and `0x0050b19c` was 1: confirmed (runtime), run r
   r-20261130-camera-trashcan-climb.
 - **Fences.** Through a running fence climb (slot 7, material 30) the camera stayed 4.9-5.4 m away while the fence stood
   between it and the player (confirmed (runtime), run r-20261130-camera-fence-climb), and passed through the fence
-  afterwards without pulling in: its collision does not see that
-  fence, because every ray of the collision step excludes its material ([World collision](#collision)). Nor did a
-  **disabled** two-sided panel of
-  `level99`'s mesh (triangles 26 and 27, material 91, flags `0xf442`: bit 0 clear, 4.06 m wide and 2.65 m tall across
-  the run's path at `y` = 31.17), read from the save's RAM; slot 7 has 8 disabled triangles (that panel, two of material
-  187 `STOREDOOR_GLASS`, four of material 2 `GLASS`) and slot 1 none, while every triangle on the disc is enabled, so
-  the game switched them off ([Collision](collision.md#chunks), `0x0034fba0`). The main ray tests disabled triangles but
+  afterwards without pulling in: its collision does not see that fence, because every ray of the collision step excludes
+  its material ([World collision](#collision)). Nor did a **disabled** two-sided panel of `level99`'s mesh pull the
+  camera in (triangles 26 and 27, material 91, flags `0xf442`: bit 0 clear, 4.06 m wide and 2.65 m tall across the run's
+  path at `y` = 31.17, read from the save's RAM); slot 7 has 8 disabled triangles (that panel, two of material 187
+  `STOREDOOR_GLASS`, four of material 2 `GLASS`) and slot 1 none, while every triangle on the disc is enabled, so the
+  game switched them off ([Collision](collision.md#chunks), `0x0034fba0`). The main ray tests disabled triangles but
   recasts without them when the look-at point is within 0.5 m of the plane ([World collision](#collision)), which is the
   case here (inferred from the recast rule; the panel's data and the disabled counts are confirmed (runtime), run
   r-20261130-camera-mesh-disabled-fence, and for slot 1 confirmed (runtime), run

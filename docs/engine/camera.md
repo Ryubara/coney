@@ -144,24 +144,23 @@ The fix, now in `stepAim()`: it takes `c` from the 3D velocity against the view'
 left it (from the camera's place before the update to the old aim point; **Coney's reading** of the orientation
 `+0x20`), with its gate on the 3D speed; keeps `s` on the horizontal speed; gates the ×2.5 on the 3D speed and
 applies it when |`P` − look-at|² > 10⁻⁵ and |`P` − look-at|² < |`P` − `new`|² (`new` = the old aim point + (`P` − the
-old aim point) × the lag being built, which the original keeps in `+0x418` while it builds it: written at
-`0x00133be8` and `0x00133d4c`, read for the
-test at `0x00133e20`; confirmed (code)), else when the stick is not the player's. **Open
-question**: the slope latch `+0x460`, which also passes the first test, is not modelled (Coney has no slope latches
-yet), a marked stand-in in the code. A first version took `c` against the direction to the look-at point, which in
-a fall points down along the velocity (`c` near 1), and the synthetic test's lag only reached 0.141 with the aim point
-8.8 m above the look-at point; read against the view toward the aim point it passes.
+old aim point) × the lag being built; the original's test is on [the aim
+point](../research/camera-follow.md#aim-point)), else when the stick is not the player's. **Open question**: the
+slope latch `+0x460`, which also passes the first test, is not modelled (Coney has no slope latches yet), a marked
+stand-in in the code. A first version took `c` against the direction to the look-at point, which in a fall points
+down along the velocity (`c` near 1), and the synthetic test's lag only reached 0.141 with the aim point 8.8 m above
+the look-at point; read against the view toward the aim point it passes.
 
-The camera's own height was a second difference: Coney's pitch step turned the wanted position toward its target at
-most 85°/s, so in a fall the leash dragged it up its line to the falling look-at point and the camera ended almost
-overhead (84-87° above the look-at point, against the original's 52-62°). The original's update step 11 turns the
-wanted position the whole way to the target pitch every update (`0x0012d4e8` called at `0x0012beac`, the pitch measured
-by `0x0012d908`; confirmed (code), [update](../research/camera-follow.md#update)); the 85°/s is only step 16's return
-without a stick. Coney now does the same (`FollowCamera::update()`).
+The camera's own height was a second difference: Coney's pitch step turned the wanted position toward its target at most
+85°/s, so in a fall the leash dragged it up its line to the falling look-at point and the camera ended almost overhead
+(84-87° above the look-at point, against the original's 52-62°). Coney now turns the wanted position the whole way to
+the target pitch every update, as step 11 of [the original's update](../research/camera-follow.md#update) does, and
+keeps the 85°/s for step 16's return without a stick (`FollowCamera::update()`).
 
-After both fixes (Coney's `--trace`, the same four falls from `level99` checkpoint 1's yard with the noclip
-rise, the stick at rest; the original's from the table above). The view pitch is the highest before the last three
-updates in the air, in both traces:
+After both fixes (Coney's `--trace`, the same four falls from `level99` checkpoint 1's yard with the noclip rise, the
+stick at rest; the original's from the table of several heights under [Long
+falls](../research/camera-follow.md#long-fall)). The view pitch is the highest before the last three updates in the air,
+in both traces:
 
 | Rise | Highest lag (Coney / original) | Aim point above look-at | View pitch | Camera pitch |
 | --- | --- | --- | --- | --- |

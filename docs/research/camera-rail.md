@@ -129,11 +129,10 @@ height set negative eases back to the present height before it switches off. Set
    `P` (in plan) until it is exactly that far: the camera leaves the rail to stay within reach. Confirmed (code).
 3. While the blend is on, `Q` = camera + (`Q` − camera) × blend and the blend is multiplied by 1.05 a frame
    (`0x0013d7c4`); it ends (0) when the unblended step `Q` − camera is under 1 cm in plan (its square under 1e-4,
-   `0x0013d7ec`) or the grown blend reaches 1, and on that last frame `Q` stays unblended (the blended point is
-   kept only at `0x0013d814`, while the blend goes on): a soft hand-over between segments. Confirmed (code).
-   `Q` += the vector at `+0x330`, which is always zero:
-   only the constructor (zero, `0x0013b25c`) and `CamRail_CopySettings` (`0x0013b3d0`) write it (mode 3 also
-   subtracts it, `0x0013e4a8`). Confirmed (code).
+   `0x0013d7ec`) or the grown blend reaches 1, and on that last frame `Q` stays unblended (the blended point is kept
+   only at `0x0013d814`, while the blend goes on): a soft hand-over between segments. Confirmed (code). `Q` += the
+   vector at `+0x330`, which is always zero: only the constructor (zero, `0x0013b25c`) and `CamRail_CopySettings`
+   (`0x0013b358`, the store at `0x0013b3d0`) write it (mode 3 also subtracts it, `0x0013e4a8`). Confirmed (code).
 4. **Height**: with setting 1 above 0 (`0x0013d838`: exactly 0 is off), `Q.z` is lowered to the first target's
    feet + setting 1 when it is higher (a ceiling, it never raises the camera). The first target is entry 0 of the
    gathered list (`+0x340`, read at `0x0013d848`): the first kept entry of the shared list, so player 1 on a
@@ -175,10 +174,10 @@ height set negative eases back to the present height before it switches off. Set
   `CamLockRail(1, -5)`, 0 after `CamLockRail(nil)`, and stayed 1 through `Rail1()` (`CamSetupRail` and its points)
   and `CameraMakeActive`: confirmed (runtime), run r-20261122-level60-570-bindings.
 - **Every writer**: the constructor (0, `0x0013b1fc`); `Camera_LockRail` (`0x0011d180`, the script's value);
-  `CamRail_CopySettings` (`0x0013b498`, copies player 1's, so a joining player inherits his lock); the mode 0 ends
-  test (1) and step 7 (the start value); mode 3 (1, below). `CamRail_Reset` (`0x0013b2b8`), `CamRail_Activate`
-  (`0x0013b508`), `CamSetupRail` and switching modes never write it: a lock survives `CamSetupRail` and
-  `CameraMakeActive`. Confirmed (code).
+  `CamRail_CopySettings` (`0x0013b358`, the copy at `0x0013b498`: player 1's, so a joining player inherits his lock);
+  the mode 0 ends test (1) and step 7 (the start value); mode 3 (1, below). `CamRail_Reset` (`0x0013b2b8`),
+  `CamRail_Activate` (`0x0013b508`), `CamSetupRail` and switching modes never write it: a lock survives `CamSetupRail`
+  and `CameraMakeActive`. Confirmed (code).
 - **Modes 1 and 2** (`CamRail_PlaceLeading`, `0x0013e708`) never read it: a lock does not stop them. Confirmed (code).
 - **Mode 3** (`0x0013dcc8`) sets it when the camera reaches the rail's first or last point (squared distance under
   10⁻¹⁰, `0x0013e260`, `0x0013e2ec`) and, while it is set, no longer moves along the rail toward the target: the
@@ -269,13 +268,13 @@ it, each with `CamSetupRail("rail", player, 22, {0, −0.25, 1.25}, 0.5, 90)`, t
 - **The angle is a pitch.** The look-at point `+0x2f0` is always put 2 m from the camera in plan and
   2 × tan(angle) above it, so the camera looks at a fixed pitch: −7° in those levels, looking down. The camera
   itself stays on the rail (setting 1 aside, below); nothing raises it.
-- **Start**, once, on the first update after `CamRail_Activate` (`0x0013b544` sets `+0x3e7`; the update clears it at
-  its end, `0x0013d678`, and `CamRail_GatherTargets` sets it again only outside mode 3, `0x0013b9a0`): the base
-  speed `+0x1a4` = 1 m/s; `P` = the targets' mean (`CamRail_UpdateTargetPoint`), segment chosen and `P` projected
-  (`CamRail_ChooseSegment`, `CamRail_ProjectOnSegment`); the camera is placed at that point `Q`; the look-at point at
-  2 m from `Q` toward `P` in plan, at the pitch; the goal `+0x310` = the look-at point. `+0x3ea` = 1 when the first
-  target stands to the left of the segment's direction (z of the cross product > 0). Switching setting 5 on later
-  does not restart: the next start is the next activation. Confirmed (code).
+- **Start**, once, on the first update after `CamRail_Activate` (`0x0013b508`; its store at `0x0013b544` sets `+0x3e7`;
+  the update clears it at its end, `0x0013d678`, and `CamRail_GatherTargets` sets it again only outside mode 3,
+  `0x0013b9a0`): the base speed `+0x1a4` = 1 m/s; `P` = the targets' mean (`CamRail_UpdateTargetPoint`), segment chosen
+  and `P` projected (`CamRail_ChooseSegment`, `CamRail_ProjectOnSegment`); the camera is placed at that point `Q`; the
+  look-at point at 2 m from `Q` toward `P` in plan, at the pitch; the goal `+0x310` = the look-at point. `+0x3ea` = 1
+  when the first target stands to the left of the segment's direction (z of the cross product > 0). Switching setting 5
+  on later does not restart: the next start is the next activation. Confirmed (code).
 - **The pitch's start.** While setting 5 is off its current value is the lowest float; switched on, the update first
   sets it to the camera's present pitch (`CamRail_PitchToPoint`, `0x0013f9b0`) and then eases it to the angle over
   the time given (0 s in the Armies levels). An activation (`0x0013b508`) sets it, the field of view and the lead,

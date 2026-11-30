@@ -399,9 +399,10 @@ and 604.1 s (46.7 s apart: the scene plus the 30 s wait). Each pass:
   sample**, with the pad's actuators enabled (`+0x4c` = 1). Confirmed (runtime), run r-20261130-camera-train-shake.
 
 **The other world shakes** on slot 0 (confirmed (code), the arguments at the cited calls): `PartPelhamSubway_Update`
-(`0x003da744`) and `PartLevel2Subway_Update` (`0x003d9bcc`) set a level of **0.02** for **4 s** on each view's
-camera while within 30 m and 50 m of one; also `PartExplosionScreenShake_Init`, `PartMotorbikeGang`'s message and
-update, `PartPlasterDrop_OnMessage`, `SubPlasterDrop_Init` and `SubShk_Update` (arguments not traced).
+(`0x003da5c0`, the call at `0x003da744`) and `PartLevel2Subway_Update` (`0x003d9a48`, the call at `0x003d9bcc`) set a
+level of **0.02** for **4 s** on each view's camera while within 30 m and 50 m of one; also
+`PartExplosionScreenShake_Init`, `PartMotorbikeGang`'s message and update, `PartPlasterDrop_OnMessage`,
+`SubPlasterDrop_Init` and `SubShk_Update` (arguments not traced).
 
 ### Slow motion {#slow-motion}
 
