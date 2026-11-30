@@ -545,10 +545,10 @@ Its rate is random (confirmed (code), above), so its length varies from one land
   end (`ai::AiHumans::destroy()`). **Coney's choice**: the player is put back at the start instead of failing the
   mission or, outside one, being destroyed. The rest of `Human_Destroy` ([Destroying a
   human](characters/index.md#destroy)): his held object dropped and destroyed and his carried props released
-  (`PlayLevelSimulation::letGoOnDestroy()`, through `ai::AiHumans::setLetGo()`); a human not dead credited
-  (`ai::Brains::destroy()`, [The defeat's credit](characters/index.md#credit-defeat)): his line stopped, his
-  interrogation failed and the foe player's statistics (`ai::ScriptedHumans::creditDefeat()`, `ai::defeatStats()`), his
-  brain torn down (`ai::Brain::tearDown()`), out of his gang (`ai::Gangs::leave()`) and event 2 about his foe; his
+  (`letGoOnDestroy()`, through `ai::AiHumans::setLetGo()`); a human not dead credited (`ai::Brains::destroy()`, [The
+  defeat's credit](characters/index.md#credit-defeat)): his line stopped, his interrogation failed and the foe player's
+  statistics (`ai::ScriptedHumans::creditDefeat()`, `ai::defeatStats()`), his brain torn down (`ai::Brain::tearDown()`,
+  a started action asked to abort first), out of his gang (`ai::Gangs::leave()`) and event 2 about his foe; his
   overhead icon removed (`human::Human::removeOverheadIcon()`). **Stand-ins**: the crew list drops him at its next
   update, as his handle no longer resolves; his hat goes at the hats' next step and his carried prop at the props'; a
   spawner counts him off at its next update; Coney keeps no context action, voice line or grab sound handle on a human,

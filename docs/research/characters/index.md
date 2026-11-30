@@ -687,7 +687,10 @@ dead). In order:
    - types 4 and 5 (civilians, dealers): crime event 2;
    - any other type (the players, the Warriors, type 6): nothing.
 4. His brain is **torn down** (`Brain_TearDown` `0x0028c4f8`, with the foe or the object): the reaction goal ended, the
-   goals cleared, the actions popped, the enemies cleared (which also stops the brain), the target dropped; he leaves
+   goals cleared, the actions popped from the front while any is left (`Brain_PopAction(brain, 0)`, `0x0028da60`), each
+   through `Action_AbortAndDestroy` (`0x002f9de0`), which asks an action that has started to abort first (its vtable
+   `+0x1c`) and frees one never started unasked (one that refused would stay at the front, `Brain_PopAction` returning
+   0, and the loop would ask it again), the enemies cleared (which also stops the brain), the target dropped; he leaves
    his gang (`Gang_RemoveMember(gang, him, 0)` `0x001664d8`: no longer its leader, out of its list, popped to his goal
    base under a tactic, and event `0x16` offered with the count left and 0); then he is sent **event 2** about the foe
    through his own event function (`Human_OnEvent` `0x0021d480`): his own message-2 handler, his gang's (his brain
@@ -696,6 +699,13 @@ dead). In order:
    the gang's tactic while the gang has members (the attack tactic's `TacMemberDied` callback), then his brain. Last,
    a spawner that made him is told (`GangSpawner_OnHumanGone`) and his spawner slot set to -2.
 5. His radar blip is removed (`HUD_RadarRemoveHandle`) and his overhead icon (`Human_RemoveOverheadIcon`).
+
+At runtime, for a pedestrian (brain type 4) who fell out of the world with no fight: `Human_CreditDefeat` ran once,
+from `Human_Destroy` with second argument 0; his record's foe (`+0xcc`) and last hitter (`+0xd0`) were both none
+(`0xffffffff`), so no statistic was credited and the tear-down got 0; and his brain's action queue (`+0x2e`) was
+already empty at the destroy and at the tear-down, the knock-out's `Brain_ClearActions` having emptied it, so a fall
+reaches the tear-down's aborts only with an action that refused that clear (confirmed (runtime), run
+r-20261130-fall-credit-defeat).
 
 The level scripts' gang message-2 handlers are their "died" callbacks (`CP.GateCopDied`, `df.DealerDied`,
 `GS.RunnerDied`), and the scripts clear them before they delete a gang's humans (`df.CleanseFactory` sets the handler
@@ -758,7 +768,16 @@ locomotion and the follow camera ([Camera](../camera.md#coneys-implementation)):
   `ai::Brains::destroy()` only ([In Coney](../characters-ground.md#coneys-implementation), Out of the world). **Not
   ported** ([#685](issue:685)): `Human_OnHealthOut`'s call, so a human whose health runs out is not credited, stays in
   his gang until he is deleted and sends no event 2: the scripts' gang message-2 handlers run only for a human
-  destroyed while not dead.
+  destroyed while not dead. The tear-down asks a started action to abort before freeing it, as `Brain_PopAction`
+  does; **Coney's choice**: one that refuses is freed all the same, where the original's loop would ask it again.
+  What he holds goes first through `letGoOnDestroy()` (`src/gamemodes/destroy_let_go.h`), his line is cut by
+  `ai::ScriptedHumans::creditDefeat()` through the gameplay mode's `stopSpeech` lookup. **Gap**: Coney's `HuDelete`
+  (`ai::ScriptedBrains::humanDelete()`) removes the human at once, where the original's (`Human_Delete`,
+  `0x00233ef0`) only sets the take-away bit `0x200000000`, clears his foe and his own script handlers, so the human
+  fades out and `Human_Destroy` runs on him (confirmed (code); [Falling out of the world](../characters-ground.md#out-of-world),
+  step 3). So a living gang member a script deletes gets no knock-out (no event 18 to his gang's handler), no credit
+  (no failed interrogation, no event 2 to his gang's "died" handler, no leaving the gang with its event `0x16`), and
+  drops no held object; no statistic is lost, as his foe is cleared. (Issue to be filed.)
 - **Names**: `@orig` names for addresses the research describes but does not name (such as `Human_SnapToGround`,
   `GaitBlend_Advance`, `PhysicsBody_PushOutOfWalls`) are Coney's.
 
@@ -791,7 +810,9 @@ that last hit him (record `+0xd0`) to the tear-down ([The defeat's credit](#cred
 brain's target stands for the foe, and with none no object is passed. Open: how often the two differ for a human who
 falls out of the world (a knock-out drops the target; what it does to the record's foe is not traced). How to answer:
 in PCSX2, at the breakpoint on `Human_CreditDefeat` (`0x00230740`) for a fallen human, read record `+0xcc` and `+0xd0`
-and the target that `Human_DropTarget` (`0x00226f70`) clears, and compare.
+and the target that `Human_DropTarget` (`0x00226f70`) clears, and compare. Partly answered: for a pedestrian who fell
+with no fight both were none, as Coney's brain target is (confirmed (runtime), run r-20261130-fall-credit-defeat); a
+human who falls in a fight, with a foe, is still to be read.
 
 ## How this was checked
 
