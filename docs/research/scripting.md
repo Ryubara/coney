@@ -1699,12 +1699,12 @@ branch:
    twelve at once target Cochise or Swan or have a Spectate goal, and from then to update 30 at most one fails it at
    any update ([the timeline](#level80-fight-timeline): 7-9 and at most one, in four runs); within 60 updates at least
    eight are more than 0.5 m from their flag; no Destroyer targets Cleon before the attack order. After the order,
-   with the player standing still and pressing nothing (three runs of the original [above](#level80-after-order) and
-   five in [the timeline](#level80-fight-timeline)): Cochise and Swan have `FollowAndAttack` within 2 updates; by update
-   300 at least 9 of the 12 Destroyers list one of the seven Warriors (Cleon and the crew), at least 4 target one, at
-   least 3 of the Destroyers that held a slot on Cochise or Swan at the order have targeted a Warrior, and at least 2
-   crew Warriors have targeted such a holder. Cochise and Swan are never knocked out. How many target the idle player
-   within 30 updates varies (5, 0 and 2), so a test must not require it.
+   with the player standing still and pressing nothing (eight runs of the original, [above](#level80-after-order)
+   and [the timeline](#level80-fight-timeline)): Cochise and Swan have `FollowAndAttack` within 2 updates; by update
+   300 at least 9 of the 12 Destroyers list one of the seven Warriors (Cleon and the crew), at least 4 target one,
+   at least 3 of the Destroyers that held a slot on Cochise or Swan at the order have targeted a Warrior, and at
+   least 2 crew Warriors have targeted such a holder. Cochise and Swan are never knocked out. How many target the idle
+   player within 30 updates varies (5, 0 and 2), so a test must not require it.
 6. After the order: the forced `IssueWarriorCommand(1, true)` rebuilds the attack tactic although command 1 is
    current, and gives Cochise and Swan `FollowAndAttack`; `GangAddMember` empties a moved human's enemy list; the
    enemy scan applies the 110° field of view beyond the near radius ([After the order](#level80-after-order)).
