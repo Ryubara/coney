@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The follow camera's own Auto Adjust option (docs/research/camera.md#heading): each camera reads its player's option
-// (the byte of its pad), not a setting shared by every camera.
+// The follow camera's own Auto Adjust option (docs/research/camera-follow.md#heading): each camera reads its player's
+// option (the byte of its pad), not a setting shared by every camera.
 #include <cstdint>
 #include <numbers>
 
@@ -41,7 +41,7 @@ float turnOf(bool on, std::uint8_t gait) {
 
 TEST_CASE("a follow camera with its own Auto Adjust off runs the default rule, other cameras and the tuning untouched",
           "[camera]") {
-    // Expected: camera.md#heading, confirmed (code)
+    // Expected: camera-follow.md#heading, confirmed (code)
     // Off: a walk is not followed, a run at 60° turns at the default rule's 60°/s.
     CHECK(turnOf(false, coney::camera::kGaitWalk) == 0.0F);
     CHECK(turnOf(false, coney::camera::kGaitRun) == Approx(60.0F * kDegree * kStep).epsilon(1e-3));

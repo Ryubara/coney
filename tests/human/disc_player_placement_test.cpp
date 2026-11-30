@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Checks against the player's own disc: Rembrandt in level99 moved mid-play by the scripts' Teleport and
-// TeleportToFlag, which leave the follow camera alone (docs/research/teleports.md, docs/research/camera.md#update).
-// They run only when the environment variable CONEY_DISC names the disc and skip otherwise; they print nothing of the
-// data (LEGAL.md).
+// TeleportToFlag, which leave the follow camera alone (docs/research/teleports.md,
+// docs/research/camera-follow.md#update). They run only when the environment variable CONEY_DISC names the disc and
+// skip otherwise; they print nothing of the data (LEGAL.md).
 
 #include <cmath>
 #include <cstdint>
@@ -79,7 +79,7 @@ struct Standing {
 TEST_CASE("a short Teleport mid-play does not cut the camera: the follow camera glides to the new place",
           "[disc][player]") {
     // Expected: teleports.md#motion-reset, confirmed (code) (Object_Teleport 0x00385bb8 and Object_TeleportToFlag
-    // 0x00385db0 call no camera code; the look-at point closes 20% of a gap over 0.8 m, camera.md#update)
+    // 0x00385db0 call no camera code; the look-at point closes 20% of a gap over 0.8 m, camera-follow.md#update)
     const char* discPath = SDL_getenv("CONEY_DISC");
     if (discPath == nullptr || *discPath == '\0') {
         SKIP("CONEY_DISC is not set: no disc to check");

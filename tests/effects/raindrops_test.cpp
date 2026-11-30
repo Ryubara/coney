@@ -428,7 +428,7 @@ TEST_CASE("StartRain's layer switches the raindrops on, a second start gives it 
 TEST_CASE("a view's rain camera has its window's forward axis and its left, right and near planes", "[effects][rain]") {
     // Expected: particles.md#rain, confirmed (code)
     // Raindrops_GatherGround (0x00183f48) clips to the camera's planes 2 (near), 0 (left) and 1 (right)
-    // (camera.md#rail-frame), each facing in.
+    // (camera-rail.md#rail-frame), each facing in.
     const EffectsViewer viewer{.position = {0.0F, 0.0F, 0.0F},
                                .target = {0.0F, 1.0F, 0.0F},
                                .window = ViewWindow{.tanHalfWidth = 1.0F, .nearClip = 0.1F}};

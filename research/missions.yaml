@@ -162,7 +162,7 @@ missions:
     research:
       - {title: "Story order and what loads each level", path: "research/scripting.md#run-next-mission"}
       - {title: "The mission's script", path: "research/scripting.md#level2"}
-      - {title: "Rail cameras", path: "research/camera.md#rail"}
+      - {title: "Rail cameras", path: "research/camera-rail.md#rail"}
     test: "coney_tests \"[disc][story]\""
   - level: 3
     group: story
@@ -185,7 +185,7 @@ missions:
     research:
       - {title: "Story order and what loads each level", path: "research/scripting.md#run-next-mission"}
       - {title: "The mission's script and the rooftop chase", path: "research/scripting.md#level3"}
-      - {title: "Rail cameras", path: "research/camera.md#rail"}
+      - {title: "Rail cameras", path: "research/camera-rail.md#rail"}
       - {title: "AI: GoalDevilRun", path: "research/ai-scripting.md#devil-run"}
     test: "coney_tests \"[disc][story]\""
   - level: 5

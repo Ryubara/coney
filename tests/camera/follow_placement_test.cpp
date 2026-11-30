@@ -2,7 +2,8 @@
 // The follow camera when its target is moved by a placement (a teleport): it is not cut, its look-at point follows the
 // new place and it resets itself behind the target only when lost (update step 7); a reset or an activation reads where
 // the target stands now, and a scene's end hands the camera back behind the place the scene left the player
-// (docs/research/camera.md#update, docs/research/camera.md#setting-up, docs/research/camera.md#scenes).
+// (docs/research/camera-follow.md#update, docs/research/camera-follow.md#setting-up,
+// docs/research/camera/index.md#scenes).
 #include <cmath>
 #include <cstdint>
 #include <numbers>
@@ -65,7 +66,7 @@ struct TuningGuard {
 } // namespace
 
 TEST_CASE("a camera more than 30 m above or below the look-at point is put behind the target", "[camera]") {
-    // Expected: camera.md#update, confirmed (code) (step 7's height test, 0x0012b988-0x0012b9bc)
+    // Expected: camera-follow.md#update, confirmed (code) (step 7's height test, 0x0012b988-0x0012b9bc)
     FollowCamera camera = settled();
     // Put 35 m up in the air (followed directly, no length limit): the camera, 1 m up, is 35 m below.
     FollowTarget up = standing(Vec3{0.0F, 0.0F, 35.0F});
@@ -78,10 +79,11 @@ TEST_CASE("a camera more than 30 m above or below the look-at point is put behin
 TEST_CASE("a follow camera far behind its target is put behind it at once but not after a short move or with two "
           "player cameras",
           "[camera]") {
-    // Expected: camera.md#update, confirmed (code) (step 7 at 0x0012b918-0x0012b9c8, Cam_Follow_Reset 0x00124d00; it
-    // runs only while 0x0050b19c is 1). The reset is the half of the case that fails before the fix; the glide after a
-    // short move and the no-reset with two player cameras are its other sides, which the unchanged camera already
-    // had, so they sit in this case (the same step 7 decides all three) instead of in cases that could not fail first.
+    // Expected: camera-follow.md#update, confirmed (code) (step 7 at 0x0012b918-0x0012b9c8, Cam_Follow_Reset
+    // 0x00124d00; it runs only while 0x0050b19c is 1). The reset is the half of the case that fails before the fix; the
+    // glide after a short move and the no-reset with two player cameras are its other sides, which the unchanged camera
+    // already had, so they sit in this case (the same step 7 decides all three) instead of in cases that could not fail
+    // first.
     {
         // A target moved beyond 1.3 times the maximum distance: put 30 m ahead facing -x, the look-at point closes
         // 20% (6 m), which leaves the held position 10.7 m from it across the ground, more than 1.3 x 6.6 = 8.58 m:
@@ -116,8 +118,8 @@ TEST_CASE("a follow camera far behind its target is put behind it at once but no
 }
 
 TEST_CASE("CameraReset right after a teleport puts the camera behind the new place, read from the target", "[camera]") {
-    // Expected: camera.md#setting-up, confirmed (code) (Cam_Follow_PlaceAtHeading 0x001250a8 gathers the targets and
-    // snaps the look-at point first, Cam_Follow_RefreshLookAt 0x00127d48)
+    // Expected: camera-follow.md#setting-up, confirmed (code) (Cam_Follow_PlaceAtHeading 0x001250a8 gathers the targets
+    // and snaps the look-at point first, Cam_Follow_RefreshLookAt 0x00127d48)
     FollowPlace where{.feet = Vec3{0.0F, 0.0F, 0.0F}, .heading = 0.0F};
     FollowCamera camera = settled();
     camera.setTargetSource([&where] { return where; });
@@ -132,8 +134,8 @@ TEST_CASE("CameraReset right after a teleport puts the camera behind the new pla
 }
 
 TEST_CASE("a scene's end hands the follow camera back behind the place the scene left the player", "[camera]") {
-    // Expected: camera.md#scenes, confirmed (code) (SceneTask_End 0x0039f450: pop, reset, make current, the cameras'
-    // update with 0.17 s)
+    // Expected: camera/index.md#scenes, confirmed (code) (SceneTask_End 0x0039f450: pop, reset, make current, the
+    // cameras' update with 0.17 s)
     FollowPlace where{.feet = Vec3{0.0F, 0.0F, 0.0F}, .heading = 0.0F};
     FollowCamera follow(where.feet, 0.0F);
     follow.setTargetSource([&where] { return where; });
@@ -152,7 +154,7 @@ TEST_CASE("a scene's end hands the follow camera back behind the place the scene
 }
 
 TEST_CASE("CamSetFollowPos snaps the look-at point onto where the target stands now", "[camera]") {
-    // Expected: camera.md#fn-script, confirmed (code) (Camera_SetFollowPosition 0x0011c638 calls
+    // Expected: camera-levels.md#fn-script, confirmed (code) (Camera_SetFollowPosition 0x0011c638 calls
     // Cam_Follow_RefreshLookAt 0x00127d48 before it places the camera)
     FollowPlace where{.feet = Vec3{0.0F, 0.0F, 0.0F}, .heading = 0.0F};
     FollowCamera camera = settled();
@@ -165,9 +167,9 @@ TEST_CASE("CamSetFollowPos snaps the look-at point onto where the target stands 
 
 TEST_CASE("a follow camera made current right after a teleport looks at the new place and takes its field of view",
           "[camera]") {
-    // Expected: camera.md#setting-up, confirmed (code) (Cam_Follow_Activate 0x00125cc0 runs Cam_Follow_ActivateStep
-    // 0x00125e50, which snaps the look-at point through Cam_Follow_RefreshLookAt 0x00127d48 and sets the field of view
-    // to the wanted one at once, slot +0x194)
+    // Expected: camera-follow.md#setting-up, confirmed (code) (Cam_Follow_Activate 0x00125cc0 runs
+    // Cam_Follow_ActivateStep 0x00125e50, which snaps the look-at point through Cam_Follow_RefreshLookAt 0x00127d48 and
+    // sets the field of view to the wanted one at once, slot +0x194)
     FollowPlace where{.feet = Vec3{0.0F, 0.0F, 0.0F}, .heading = 0.0F};
     FollowCamera follow(where.feet, 0.0F);
     follow.setTargetSource([&where] { return where; });

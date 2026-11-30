@@ -361,7 +361,7 @@ target_sources(coney_core PRIVATE
     characters/orbit_camera.cpp
     characters/reference_render.cpp)
 # The player: animation tasks, the human's locomotion, body and ground, sprint, jump and climbs, the follow camera
-# (docs/research/characters/index.md, docs/research/camera.md).
+# (docs/research/characters/index.md, docs/research/camera/index.md).
 target_sources(coney_core PRIVATE
     animation/anim_task.cpp
     camera/camera_blend.cpp

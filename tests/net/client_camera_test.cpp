@@ -257,7 +257,8 @@ TEST_CASE("client camera: a replicated human becomes the follow camera's target 
     CHECK_FALSE(followTargetOf(dead, nullptr, kSpeeds, kStep).counts);
 }
 
-// Expected: unverified, #1333 (Coney's own; the placing behind is camera::FollowCamera's, docs/research/camera.md)
+// Expected: unverified, #1333 (Coney's own; the placing behind is camera::FollowCamera's,
+// docs/research/camera/index.md)
 TEST_CASE("client camera: with no human it has no view, and with one it stands behind him looking at him",
           "[net][client_camera]") {
     Feed feed;
@@ -292,7 +293,7 @@ TEST_CASE("client camera: with no human it has no view, and with one it stands b
     CHECK(yawOf(seen) == Approx(std::numbers::pi_v<float> / 2.0F).margin(0.05));
 }
 
-// Expected: unverified, #1333 (Coney's own; the leash band is Cam_Follow's, docs/research/camera.md#leash)
+// Expected: unverified, #1333 (Coney's own; the leash band is Cam_Follow's, docs/research/camera-follow.md#update)
 TEST_CASE("client camera: a human running away is trailed within the leash band and the camera keeps him in view",
           "[net][client_camera]") {
     Feed feed;
@@ -332,8 +333,8 @@ TEST_CASE("client camera: a human running away is trailed within the leash band 
     CHECK(farthest <= follow->bandFar() + 2.0F);
 }
 
-// Expected: unverified, #1333 (Coney's own; the right stick's turn is Cam_Follow's, camera.md#right-stick, 150 degrees
-// a second at the stick's end, positive turning the view anticlockwise)
+// Expected: unverified, #1333 (Coney's own; the right stick's turn is Cam_Follow's, camera-stick.md#right-stick, 150
+// degrees a second at the stick's end, positive turning the view anticlockwise)
 TEST_CASE("client camera: the client's own right stick turns its own view and the human's state is untouched",
           "[net][client_camera]") {
     const auto yawAfter = [](std::uint8_t rawRightX) {

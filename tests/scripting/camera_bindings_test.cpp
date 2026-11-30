@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// The camera bindings level99 calls (docs/research/camera.md#script-calls): global.lua's CameraCreateFollow and
+// The camera bindings level99 calls (docs/research/camera-levels.md#script-calls): global.lua's CameraCreateFollow and
 // level99's AddCameras, a tutorial cut-away and the blend back, CamSetFollowZoom, CamSetFollowAngle, CamEnable,
 // CamTarget and CamSetSecondary, and the same calls with no cameras.
 #include "scripting/camera_bindings.h"
@@ -211,7 +211,7 @@ TEST_CASE("CamLockLocked lists a human on a locked camera and takes him off agai
 
 TEST_CASE("a chase's rail camera calls: set-up, points, lead and settings; fixed and third-person cameras",
           "[camera_bindings]") {
-    // Expected: camera.md#rail, confirmed (code)
+    // Expected: camera-rail.md#rail, confirmed (code)
     Harness h;
     // A point before any rail camera is not added; a NilHandle target makes none.
     CHECK(h.call("CamAddRailPoint", {triple(0, 0, 2)}).isNil());
@@ -251,8 +251,8 @@ TEST_CASE("a chase's rail camera calls: set-up, points, lead and settings; fixed
 
 TEST_CASE("CamLockRail(on, player) holds player 1's rail camera for -1 (the default), 0 or any negative player",
           "[camera_bindings]") {
-    // Expected: camera.md#rail, confirmed (code): lua_CamLockRail (0x00366880) reads `on` as a boolean (nil false) and
-    // `player` truncated, -1 when left out; Camera_LockRail (0x0011d180) reads a negative player as player 0.
+    // Expected: camera-rail.md#rail, confirmed (code): lua_CamLockRail (0x00366880) reads `on` as a boolean (nil false)
+    // and `player` truncated, -1 when left out; Camera_LockRail (0x0011d180) reads a negative player as player 0.
     Harness h;
     h.call("CamLockRail", {Value(1.0)}); // no rail camera yet: nothing
     CHECK(h.call("CamSetupRail", {str("rail"), Value(5.0), Value(60.0), triple(0, 0, 1.5), Value(0.1), Value(90.0)})
@@ -274,7 +274,7 @@ TEST_CASE("CamLockRail(on, player) holds player 1's rail camera for -1 (the defa
 
 TEST_CASE("the rail camera's set-up, point, lead and setting calls read any negative player as player 1's",
           "[camera_bindings]") {
-    // Expected: camera.md#rail, confirmed (code): Camera_SetupRail (0x0011cce8), Camera_AddRailPoint (0x0011d098),
+    // Expected: camera-rail.md#rail, confirmed (code): Camera_SetupRail (0x0011cce8), Camera_AddRailPoint (0x0011d098),
     // Camera_SetRailLead (0x0011cf70) and Camera_ModifyRail (0x0011d228) read a negative player as player 0.
     Harness h;
     CHECK(h.call("CamSetupRail",

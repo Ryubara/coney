@@ -89,7 +89,7 @@ the AI flags back. The human stays in the world as an AI member of its gang.
 
 1. When player 1 already belongs to `gang`, return at once.
 2. Every listed player of **player 1's gang** is released (`Human_ReleasePlayer(h, 0, 1)`), its pad remembered, and
-   taken off the camera target list ([Camera](camera.md)). Their count is the number of players to hand over (at
+   taken off the camera target list ([Camera](camera/index.md)). Their count is the number of players to hand over (at
    least 1).
 3. A listed player already in `gang` is released and made a player again with a remembered pad, and put on the
    camera target list.
@@ -225,9 +225,9 @@ without a `.lev` file.
 
 - **Make the player first.** For `level99`, checkpoint 1: one human named `Rembrandt`, model `warr_re_cv` (found
   through the Character List), at `(-284.4, 120.4, 0.3)` heading 0°, snapped to the ground with a 2.5 m ray from 1 m
-  above; pad 0; the follow camera targeting it ([Camera](camera.md)). Any other level: its entry for the checkpoint
-  in [Level starts](../references/level-starts.md) (checkpoint 1 by default, the first mode's flag in a Rumble arena,
-  `fWchiefStart_1` in the hub), with that entry's character type.
+  above; pad 0; the follow camera targeting it ([Camera](camera/index.md)). Any other level: its entry for the
+  checkpoint in [Level starts](../references/level-starts.md) (checkpoint 1 by default, the first mode's flag in a
+  Rumble arena, `fWchiefStart_1` in the hub), with that entry's character type.
 
 ## Open questions
 

@@ -341,14 +341,14 @@ def _f32(word: int) -> float:
 
 
 #: Player 1's current camera, the one shown (`Camera_GetPlayerCamera`, `0x0011f9b0`: `0x005d9150`[player]); a rail,
-#: locked or scene camera as well as the follow camera (docs/research/camera.md).
+#: locked or scene camera as well as the follow camera (docs/research/camera/index.md).
 CURRENT_CAMERA_POINTER = 0x005D9150
 
 
 def view_of(eye: tuple[float, float], rotation: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
     """A camera's (eye x, y, a point ahead x, y) from its position and its orientation quaternion (x, y, z, w), whose
-    local +y is the view direction (docs/research/camera.md#the-base-camera-object): the point is 1 m along the view's
-    direction across the ground."""
+    local +y is the view direction (docs/research/camera/index.md#the-base-camera-object): the point is 1 m along the
+    view's direction across the ground."""
     x, y, z, w = rotation
     ahead_x, ahead_y = 2.0 * (x * y - w * z), 1.0 - 2.0 * (x * x + z * z)
     return eye[0], eye[1], eye[0] + ahead_x, eye[1] + ahead_y

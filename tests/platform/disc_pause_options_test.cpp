@@ -122,7 +122,7 @@ TEST_CASE("the disc's pause menu: Options changes the music volume and the camer
 
 TEST_CASE("the disc's pause menu: Auto Adjust P1 Cam off reaches player 1's camera, not every camera",
           "[disc][pause_menu][options]") {
-    // Expected: camera.md#heading, confirmed (code)
+    // Expected: camera-follow.md#heading, confirmed (code)
     std::optional<coney::io::Wad> wad = coney::test::openDisc();
     if (!wad) {
         SKIP("CONEY_DISC is not set: no disc to check");

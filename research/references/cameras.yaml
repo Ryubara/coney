@@ -4,7 +4,7 @@
 title: "Camera types and switches"
 about: |
   The camera classes the game makes, by the type number each class reports, and the switches `CamEnable`
-  turns on and off ([Camera](../research/camera.md#types), [camera bindings](bindings/camera.md)). A script
+  turns on and off ([Camera](../research/camera/index.md#types), [camera bindings](bindings/camera.md)). A script
   holds a camera by handle; the type says which class the handle is.
 complete: |
   All fourteen classes the code makes are listed: types 10, 14 and 15 belong to no class. The types, tags and
@@ -45,7 +45,7 @@ entries:
     made_by: [CamSetupFollow]
     calls: 1
     scripts: [global.lua]
-    meaning: "The player's follow camera ([Camera](../research/camera.md))"
+    meaning: "The player's follow camera ([Camera](../research/camera/index.md))"
   - id: type-3
     kind: type
     number: 3
@@ -224,7 +224,7 @@ entries:
     read_by: "`0x00126a30` (sprint zoom)"
     calls: 2
     scripts: [level81_chase.lua, level81_cracker.lua]
-    meaning: "The follow camera's [sprint zoom](../research/camera.md#sprint-zoom)"
+    meaning: "The follow camera's [sprint zoom](../research/camera-follow.md#sprint-zoom)"
   - id: switch-6
     kind: switch
     number: 6

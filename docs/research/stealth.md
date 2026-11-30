@@ -105,8 +105,8 @@ goals for Warriors. While hidden the player does not enter the fight stance by h
 Confirmed (code) at the callers of `0x00230140`.
 
 **What hidden changes for the AI**: [the enemy scan](ai-fights.md#enemy-scan) and the spot test skip him ([Seen or
-not](#seen)); the follow camera raises its look-at point to 1.65 m ([Camera](camera.md#update)); his footsteps play at
-half volume ([Characters](characters/index.md)); the AI's enemy picks drop him ([AI: the
+not](#seen)); the follow camera raises its look-at point to 1.65 m ([Camera](camera-follow.md#update)); his footsteps
+play at half volume ([Characters](characters/index.md)); the AI's enemy picks drop him ([AI: the
 score](ai-fights.md#enemy-score)).
 
 **The player's Warriors hide too** (`Player_UpdateHideOrder`, `0x0023e7e0`, while hidden on shadow ground, standing

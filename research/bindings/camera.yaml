@@ -38,7 +38,7 @@
     Makes a camera the current camera of a player, blending from the previous one over the given time: a linear blend
     of position and look-at point and a slerp of the orientation from the previous view to the new camera's live view,
     which becomes current directly when the time is up. While a scene camera is current it replaces the camera the
-    scene returns to instead. See [Camera](../../research/camera.md#blends).
+    scene returns to instead. See [Camera](../../research/camera/index.md#blends).
   evidence: confirmed-code
   depth: thorough
   usage: {chunks: 193, calls: 629, boot: true, mission1: true, result_used: false, levels: [80, 87, 95, 34, 2, 3, 5, 81, 86, 93, 31, 14, 9, 51, 52, 54, 55, 84, 82, 92, 83, 20, 11, 60, 61, 62, 63, 64]}
@@ -134,7 +134,7 @@
     Resets a camera to its starting state (camera vtable slot `+0x13c`). A follow camera is placed behind its target
     at the band's nearest preset distance, its target pitch and field of view set back to the configured ones; the
     band is not moved; the other player's follow camera is reset too. level99 resets its follow camera before every
-    return to it ([Camera](../../research/camera.md#setting-up)).
+    return to it ([Camera](../../research/camera-follow.md#setting-up)).
   evidence: confirmed-code
   depth: thorough
   usage: {chunks: 167, calls: 310, boot: true, mission1: true, result_used: false, levels: [80, 87, 95, 34, 2, 3, 5, 81, 86, 93, 31, 14, 9, 51, 52, 54, 55, 84, 82, 92, 83, 20, 11, 60, 61, 62, 63, 64]}
@@ -151,7 +151,7 @@
     - {lua: number, desc: "The follow camera's handle, or NilHandle when the target or camera is missing."}
   description: >-
     Puts the player's follow camera on a target, places it behind the target and returns its handle; used through
-    global.lua's CameraCreateFollow. See [Camera](../../research/camera.md#setting-up).
+    global.lua's CameraCreateFollow. See [Camera](../../research/camera-follow.md#setting-up).
   evidence: confirmed-code
   depth: thorough
   usage: {chunks: 1, calls: 1, boot: true, mission1: true, result_used: true, levels: [80, 87, 95, 34, 2, 3, 5, 81, 86, 93, 31, 14, 9, 51, 52, 54, 55, 84, 82, 92, 83, 20, 11, 60, 61, 62, 63, 64]}
@@ -170,7 +170,7 @@
   description: >-
     Edits the shared list of humans the cameras follow (at 0x005d91a8): the players. A follow camera takes its
     targets from the first two entries and keeps its last target when the list is empty, so with one player removing
-    and re-adding him (level99_lesson1) changes nothing ([Camera](../../research/camera.md#script-calls)).
+    and re-adding him (level99_lesson1) changes nothing ([Camera](../../research/camera-levels.md#script-calls)).
   evidence: confirmed-code
   depth: thorough
   usage: {chunks: 42, calls: 214, boot: false, mission1: true, result_used: false, levels: [5, 81, 55, 84, 82, 11]}
@@ -193,7 +193,7 @@
     Does nothing when player 1 has no follow camera yet (0x0011f9e0(0, 0)). Players 2 and up (count `W_GameState+0x224`)
     are placed without the snap. With no target the heading is measured from the world's forward axis. The
     "from the character's facing" reading is inferred from 0x001250a8; distance rule and pitch reset:
-    [Camera](../../research/camera.md#setting-up).
+    [Camera](../../research/camera-follow.md#setting-up).
   usage: {chunks: 68, calls: 85, boot: false, mission1: false, result_used: false, levels: [80, 87, 5, 81, 93, 51, 52, 55, 82, 92, 83, 20, 11]}
   coney: implemented
 
@@ -206,7 +206,7 @@
   description: >-
     Sets the target pitch of every player's follow camera, clamped to its pitch limits, and turns the view to it at
     once; it lasts until the next CameraReset or CfgFollowCamera. level99's -10 clamps to the lower limit, about -4.3
-    degrees ([Camera](../../research/camera.md#script-calls)).
+    degrees ([Camera](../../research/camera-levels.md#script-calls)).
   evidence: confirmed-code
   depth: thorough
   usage: {chunks: 76, calls: 94, boot: false, mission1: true, result_used: false, levels: [80, 87, 95, 34, 2, 3, 5, 81, 93, 51, 52, 82, 92, 83, 20, 11]}
@@ -222,7 +222,7 @@
   description: >-
     Moves the follow camera's distance band (0.5 m deep) to one of its three zoom distances (set by CfgFollowCamera),
     snaps the look-at point and sets the zoom step and upper pitch limit (30, 40 or 50 degrees for presets 0, 1, 2). The
-    camera is not moved: the leash drags it into the new band. See [Camera](../../research/camera.md#script-calls).
+    camera is not moved: the leash drags it into the new band. See [Camera](../../research/camera-levels.md#script-calls).
   evidence: confirmed-code
   depth: thorough
   notes: >-
@@ -269,7 +269,7 @@
     - {lua: number, desc: "The new camera's handle, or NilHandle when it could not be made."}
   description: >-
     Creates a locked camera: one at a fixed position looking in a fixed direction. The front end's black camera is
-    one; level99's tutorial cut-aways are nine more ([Camera](../../research/camera.md#locked-cameras)).
+    one; level99's tutorial cut-aways are nine more ([Camera](../../research/camera-scripted.md#locked-cameras)).
   evidence: confirmed-code
   depth: thorough
   notes: >-
@@ -417,7 +417,7 @@
     when that is above 0 and pulls it back from world collision. Switch 7 (on by default and after every
     CamSetupRail) stands the camera off the rail, exactly the lead from the target in plan, and makes the look-at
     point the target point pushed out of the world; off, the camera stays on the rail
-    ([Camera: leading](../../research/camera.md#rail-leading)). Mode 0 (after CamSetupRail, 0x0013d6b0): [Camera: rail cameras](../../research/camera.md#rail).
+    ([Camera: leading](../../research/camera-rail.md#rail-leading)). Mode 0 (after CamSetupRail, 0x0013d6b0): [Camera: rail cameras](../../research/camera-rail.md#rail).
     No rail camera: nothing.
   usage: {chunks: 9, calls: 15, boot: false, mission1: false, result_used: false, levels: [2, 81, 9, 51, 54, 84]}
   coney: implemented
@@ -463,7 +463,7 @@
     A player with no rail camera is skipped (Camera_GetPlayerRail returns none). Any negative player reads as player
     0; only -1 also sets the other players', and only when player 0 has a rail camera (0x0011d180). Modes 1 and 2
     ignore the lock; mode 3 sets it itself at the rail's ends. Every reader and writer: [Camera: rail
-    cameras](../../research/camera.md#rail). In level60, `CamLockRail(1)`, `CamLockRail(1, -5)` and a later
+    cameras](../../research/camera-rail.md#rail). In level60, `CamLockRail(1)`, `CamLockRail(1, -5)` and a later
     `CamSetupRail` with `CameraMakeActive` left the hold at 1, and `CamLockRail(nil)` set it to 0: confirmed
     (runtime), run r-20261122-level60-570-bindings.
   usage: {chunks: 15, calls: 118, boot: false, mission1: false, result_used: false, levels: [60, 61, 62, 63, 64]}
@@ -476,7 +476,7 @@
     - {addr: 0x0013d010, name: CamRail_Update}
     - {addr: 0x0013f930, name: CamRail_EaseValue}
   args:
-    - {name: param, lua: number, ctype: unsigned, desc: "Which setting: 0 the most the camera stays from its target point in plan (m, 0 off), 1 the most it stands above the target's feet (m, negative off), 2 field of view (degrees, negative ignored), 3 the target point's shift along the rail (m), 4 the look-at point's further shift along the rail (m), 5 an angle that switches the rail to mode 3, 8 a fixed look-at pitch (degrees; below -360 switches 5 and 8 off), 9 the look-at offset's height (m); 6 is eased but never read; 7 is mode 3's margin for keeping the targets inside the view's sides (m); others do nothing. Meanings for mode 0: [Camera: rail cameras](../../research/camera.md#rail)."}
+    - {name: param, lua: number, ctype: unsigned, desc: "Which setting: 0 the most the camera stays from its target point in plan (m, 0 off), 1 the most it stands above the target's feet (m, negative off), 2 field of view (degrees, negative ignored), 3 the target point's shift along the rail (m), 4 the look-at point's further shift along the rail (m), 5 an angle that switches the rail to mode 3, 8 a fixed look-at pitch (degrees; below -360 switches 5 and 8 off), 9 the look-at offset's height (m); 6 is eased but never read; 7 is mode 3's margin for keeping the targets inside the view's sides (m); others do nothing. Meanings for mode 0: [Camera: rail cameras](../../research/camera-rail.md#rail)."}
     - {name: value, lua: number, ctype: float, desc: "The new value, in the setting's unit."}
     - {name: seconds, lua: number, ctype: float, desc: "Time in seconds to ease linearly from the current value to the new one; 0 for at once."}
     - {name: player, lua: number, ctype: int, default: -1, desc: "Player index, or -1 (default) for every player's rail camera."}
@@ -583,7 +583,7 @@
   results:
     - {lua: boolean, desc: "true when the path camera exists (it is created on first use, so false only when that allocation fails)."}
   description: >-
-    Turns the path camera ([Camera: path cameras](../../research/camera.md#path-cameras)) round: its points'
+    Turns the path camera ([Camera: path cameras](../../research/camera-scripted.md#path-cameras)) round: its points'
     positions and orientations are put in reverse order, the segment times shifted to match (a point's time is to
     the next point), the progress reset to the start, the camera placed at the new first point and the path started
     again with the new end callback. Scripts use it to fly a path back to where it began.
@@ -689,7 +689,7 @@
     Gives a player's follow camera a secondary target to keep in view alongside the player, in place of auto-follow:
     the camera yaws 35% of the excess per update (at most 270 degrees/s) whenever the target is more than a quarter of
     the field of view off centre (the tutorial points it at Vermin). A range above 0 limits it to targets within the
-    range and in sight ([Camera](../../research/camera.md#heading)).
+    range and in sight ([Camera](../../research/camera-follow.md#heading)).
   evidence: confirmed-code
   depth: thorough
   notes: >-

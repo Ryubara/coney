@@ -19,18 +19,18 @@ constexpr float kNoRailUp = 1.0F;
 constexpr float kPitchReach = 6.0F;
 // A pitch of exactly 0 is taken as this (0x0013fb30).
 constexpr float kZeroPitch = -0.05F;
-// Mode 0's hand-over between segments (CamRail_UpdatePosition, docs/research/camera.md#rail step 3): it starts at this
-// share and is multiplied by kBlendGrowth an update; it ends once the grown share reaches 1 or the unblended step is
-// under kBlendDone metres in plan.
+// Mode 0's hand-over between segments (CamRail_UpdatePosition, docs/research/camera-rail.md#rail step 3): it starts at
+// this share and is multiplied by kBlendGrowth an update; it ends once the grown share reaches 1 or the unblended step
+// is under kBlendDone metres in plan.
 constexpr float kBlendStart = 0.1F;
 constexpr float kBlendGrowth = 1.05F;
 constexpr float kBlendDone = 0.01F;
 // Mode 0's camera point counts as at a rail end this near to it, squared (0x0013d98c, 0x0013da48).
 constexpr float kLevelEndSquared = 1e-10F;
-// Mode 3 (docs/research/camera.md#rail-mode3): the look-at point stands this far from the camera in plan; it moves at
-// most this share of the gap to its goal in one update, at the target's forward speed plus the base speed (`+0x1a4`);
-// the segment hand-over grows by kTrailBlendGrowth an update and ends at 1 or once the step is under kTrailBlendDone in
-// plan; a camera this near (squared) to the rail's first or last point holds there.
+// Mode 3 (docs/research/camera-rail.md#rail-mode3): the look-at point stands this far from the camera in plan; it moves
+// at most this share of the gap to its goal in one update, at the target's forward speed plus the base speed
+// (`+0x1a4`); the segment hand-over grows by kTrailBlendGrowth an update and ends at 1 or once the step is under
+// kTrailBlendDone in plan; a camera this near (squared) to the rail's first or last point holds there.
 constexpr float kTrailReach = 2.0F;
 constexpr float kTrailGapShare = 0.4F;
 constexpr float kTrailBaseSpeed = 1.0F;
@@ -87,7 +87,8 @@ void RailCamera::setup(const RailSetup& setup) {
     m_lead.secondsLeft = 0.0F;
     m_mode3Pitch.set(-std::numeric_limits<float>::max(), 0.0F);
     m_blend = 0.0F;
-    // The hold (`+0x3e4`) is left as it is: a CamLockRail lock outlasts CamSetupRail (docs/research/camera.md#rail).
+    // The hold (`+0x3e4`) is left as it is: a CamLockRail lock outlasts CamSetupRail
+    // (docs/research/camera-rail.md#rail).
 }
 
 void RailCamera::setHeld(bool on) { m_held = on; }
@@ -642,7 +643,7 @@ void RailCamera::placeTrailing(std::optional<anim::Vec3> feet, anim::Vec3 veloci
         m_goal = m_lookAt;
         m_placed = true;
         // **Coney's stand-in**: the original also sets `+0x3ea` from the side the first target faces, which nothing
-        // reads (docs/research/camera.md#rail-mode3).
+        // reads (docs/research/camera-rail.md#rail-mode3).
         return;
     }
     // No target: the camera keeps its place.

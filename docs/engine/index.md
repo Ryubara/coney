@@ -19,6 +19,7 @@ Add each page to this one; the rules for writing a page, and how they are checke
 
 | Page | Subsystem |
 | --- | --- |
+| [Camera](camera.md) | The follow, locked, path, rail, fixed, third-person, death and win cameras, the blends, the shake and slow motion (`src/camera/`, the camera bindings in `src/scripting/`) |
 | [Combat](combat.md) | The player's attacks, grabs, blocks, meters and reactions (`src/combat/`, the fighter in `src/human/`) |
 | [Mesh and texture formats](asset-formats.md) | Coney's own mesh and texture data, the store that holds them by id, and their conversion from librw (`src/graphics/`, `src/platform/asset_convert.h`) |
 | [Renderer](renderer.md) | How Coney draws, and the design for its frame rates, backend, lighting, anti-aliasing, presets and performance (`src/platform/`, `src/graphics/`) |

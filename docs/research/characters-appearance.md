@@ -253,7 +253,7 @@ copied to `+0xc8` at the next update; `0xRRGGBBAA`), which multiplies the model'
   ([World objects: the tint](objects.md#tint)).
 - **Removal**: when the human is beaten (`Human_CreditDefeat`, `0x00230740`) or destroyed ([Destroying a
   human](characters/index.md#destroy), message `0x15` to `+0x360`), by the death sequence's camera (which removes the
-  players' icons, [Camera](camera.md)), and by the goals that made it.
+  players' icons, [Camera](camera/index.md)), and by the goals that made it.
 
 **Drawing**: as any world object (`ObjectRender_Draw` `0x0017fd78`, [World objects: the tint](objects.md#tint)):
 the model with its own materials, lit and Z-tested like the other world objects, the tint multiplying it, alpha

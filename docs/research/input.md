@@ -135,7 +135,7 @@ stick turned by the player's camera. `Pads_Update` (`0x001454a8`) hands `Pad_Upd
 (`0x00336500`, rows the rotated axes) of one of these, confirmed (code):
 
 - the quaternion kept at `0x005ddc90 + player × 0x10`, while the player's follow camera exists, is his base camera
-  (`Camera_GetPlayerBase`) and its `+0x473` is 0 ([Camera, in the street](camera.md#street)); confirmed (code);
+  (`Camera_GetPlayerBase`) and its `+0x473` is 0 ([Camera, in the street](camera-follow.md#street)); confirmed (code);
 - otherwise the player camera's orientation (its vtable slot `+0x224`), which is first copied into that slot;
   confirmed (code);
 - the identity (`0x005117a0`) for a pad with no player; confirmed (code).
@@ -167,7 +167,7 @@ The step, at `0x001450a0`-`0x0014522c`, confirmed (code):
 1. **No matrix, no step:** with a null matrix `+0x00`/`+0x04` keep their last values.
 2. **The stick** is `(x, y)` = `+0x08`, `+0x0c` (the left stick, y up). When the pad belongs to a player (`+0x42` ≥
    0) whose player camera (`Camera_GetPlayerCamera`, `0x0011f9b0`) is his follow camera (`Cam_GetFollow(player, 0)`,
-   `0x0011f9e0`, not null) and that camera looks behind (`+0x455`, [Looking behind](camera.md#reverse)), both are
+   `0x0011f9e0`, not null) and that camera looks behind (`+0x455`, [Looking behind](camera-stick.md#reverse)), both are
    negated. Confirmed (code).
 3. **Its length** `L = sqrt(x² + y²)` (VU0, `vmul.xy`, `vaddy.x`, `vsqrt`).
 4. **A stick off centre** (`L > 0`): `t = x × row 0 + y × row 1` (the `z` and `w` of the stick are 0, so rows 2 and

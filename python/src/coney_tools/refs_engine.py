@@ -11,7 +11,8 @@ make them through the binding list in research/bindings/. Only names, ids and nu
 Each `topic_*` function returns the entries of one list, in page order; the pure functions under them take a word
 reader and the walked scripts, so the tests can feed them synthetic memory and calls.
 
-Research: docs/research/camera.md#types, docs/research/graphics.md#screen-effects, docs/research/ai/index.md#goals.
+Research: docs/research/camera/index.md#types, docs/research/graphics.md#screen-effects,
+docs/research/ai/index.md#goals.
 """
 
 from __future__ import annotations
@@ -154,7 +155,7 @@ def _scripts(calls: list[str]) -> list[str] | None:
 CAMERA_FACTORY = 0x0011E1B0
 CAMERA_TYPE_SLOT = 0x1EC
 #: Each camera class: type -> (vtable, class tag string, how the game makes it, object size, bindings that make it).
-#: Confirmed (code) at the factory and the getters `0x0011f9e0`-`0x00120188` (docs/research/camera.md#types).
+#: Confirmed (code) at the factory and the getters `0x0011f9e0`-`0x00120188` (docs/research/camera/index.md#types).
 CAMERA_CLASSES: dict[int, tuple[int, int, str, int, tuple[str, ...]]] = {
     0: (0x00535A90, 0x00548590, "factory, constructor `0x00123ea0`", 0x210, ("CameraCreateFixed",)),
     1: (0x005362D0, 0x00548580, "factory, constructor `0x001352f0`", 0x220, ("CameraCreateLocked",)),
@@ -172,7 +173,7 @@ CAMERA_CLASSES: dict[int, tuple[int, int, str, int, tuple[str, ...]]] = {
     16: (0x00535250, 0x005485A0, "factory, constructor `0x001204f0`", 0x230, ("CameraCreateThird",)),
 }
 #: `CamEnable`'s switches (`0x0011de58`): switch -> (what it sets, scope, value after a level's reset `0x00122b80`,
-#: the code that reads it). Confirmed (code) at those addresses (docs/research/camera.md#switches).
+#: the code that reads it). Confirmed (code) at those addresses (docs/research/camera/index.md#switches).
 CAMERA_SWITCHES: dict[int, tuple[str, str, int, str]] = {
     0: ("`0x0050b1b8[player]`", "per player", 1, "`0x00129050` (right stick and zoom), `0x001af010`"),
     1: ("`0x0050b1cc`", "global", 0, "`0x00130990` (follow camera collision)"),

@@ -17,7 +17,7 @@ Names and functions (the layouts are on the research pages named; every address 
 - `tf(h)`: its transform, `0x00714b00 + index * 0x20`: position `x, y, z` at `+0x0`, rotation quaternion at `+0x10`.
 - `brain(h)`: its second per-human record, `0x006d53f0 + index * 0x2f0`.
 - `heading(h)`: its heading in radians, `2 * atan2(qz, qw)` of the transform's rotation (0 faces +y, anticlockwise).
-- `camera`: the player's follow camera, `*(0x005d9158)` (docs/research/camera.md).
+- `camera`: the player's follow camera, `*(0x005d9158)` (docs/research/camera/index.md).
 - `game_time`: the address of the game time in milliseconds, `*(0x0050b734) + 0x48` (docs/research/boot.md).
 - `u8 s8 u16 s16 u32 s32 f32 (address)`: the value in memory.
 - `hidx(handle)`: the handle index a handle names (its high half), or -1 for the null handle `0xffffffff` or a stale

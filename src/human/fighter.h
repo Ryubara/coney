@@ -237,8 +237,8 @@ struct FighterInput {
     return std::ranges::find(input.calm, target) != input.calm.end();
 }
 
-/// The camera shake a reaction asks for (docs/research/camera.md#shake): on the attacker's camera when a player hit,
-/// and from level 2 on the victim's when it is a player.
+/// The camera shake a reaction asks for (docs/research/camera/index.md#shake): on the attacker's camera when a player
+/// hit, and from level 2 on the victim's when it is a player.
 struct ReactionShake {
     int level = 0;                 ///< The hit code's strength bits, 0-3 (0 stops a shake).
     bool attackerIsPlayer = false; ///< A player's hit.

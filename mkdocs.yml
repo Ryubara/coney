@@ -207,7 +207,15 @@ nav:
           - "AI pathing: holes, claims, jumps and status": research/ai-pathing.md
           - "AI reimplementation plan: units and specifications": research/ai-reimpl.md
           - Cars: research/cars.md
-          - Camera: research/camera.md
+          - Camera: research/camera/index.md
+          - "Camera: the follow camera": research/camera-follow.md
+          - "Camera: the right stick, looking behind and head look": research/camera-stick.md
+          - "Camera: the script helpers and the levels' calls": research/camera-levels.md
+          - "Camera: rail cameras": research/camera-rail.md
+          - "Camera: locked, fixed, path, third-person and hood cameras": research/camera-scripted.md
+          - "Camera: the death and win cameras": research/camera-death.md
+          - "Camera: the mugging and mini-game cameras": research/camera-minigame.md
+          - "Camera: the power-move camera": research/camera-power.md
           - "Slow motion: what turns it on and off": research/slow-motion.md
           - Scenes (cutscenes): research/scenes.md
           - Sound: research/sound.md
@@ -245,6 +253,7 @@ nav:
       - Xbox lighting and shadows: research/xbox-lighting.md
   - "Engine: how Coney works":
       - engine/index.md
+      - Camera: engine/camera.md
       - Combat: engine/combat.md
       - Mesh and texture formats: engine/asset-formats.md
       - Renderer: engine/renderer.md
