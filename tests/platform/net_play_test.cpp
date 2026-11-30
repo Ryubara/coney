@@ -493,6 +493,8 @@ TEST_CASE("the host's own port 2 plays until a guest joins and again once they l
     CHECK(games.hostSees[1].buttons == coney::pad::kTriangle);
 }
 
+// Expected: Coney's own (docs/guides/multiplayer.md#player-two: a guest with no pad plugged in sends an unplugged pad,
+// and port 2 stays unplugged)
 TEST_CASE("a guest with no pad plugged in leaves the host's port 2 unplugged", "[net][net_play]") {
     TwoGames games;
     games.hostPads.samples[1] = padWith(coney::pad::kTriangle);
