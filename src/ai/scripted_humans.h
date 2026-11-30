@@ -107,6 +107,12 @@ class ScriptedHumans final : public script::HumanBindingHost {
     /// docs/research/characters/index.md#credit-defeat
     /// @orig 0x00230740 Human_CreditDefeat (unknown)
     void creditDefeat(Brain& beaten, const Brain* foe);
+    /// The interrogation of `victim` ends (`Interrogation_Succeed`): while it is his overhead icon, the interrogation's
+    /// icon goes (Human::removeOverheadIcon()); his callback, when he has one, is called with him, the `mugger`'s
+    /// handle (NilHandle for none) and `ok` (Lua 4's false is nil, so a failure passes two arguments); then the
+    /// callback and the four lines are cleared, so it ends once. Research: docs/research/crimes.md#interrogation
+    /// @orig 0x00226168 Interrogation_Succeed (unknown)
+    void succeedInterrogation(Brain& victim, const Brain* mugger, bool ok);
     void setPushable(double human, bool pushable) override;
     void setMoney(double human, int dollars) override;
     /// Kept with a 100 % chance (`+0x278` = 100).

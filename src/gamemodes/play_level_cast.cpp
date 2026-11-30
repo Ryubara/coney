@@ -82,6 +82,8 @@ void PlayLevelSimulation::makeCast(const ScriptedCast& cast, const ai::AiConfig&
     cast.scripted->setRemover([this](ai::Brain& brain) { m_ai->remove(brain.human()); });
     // A human the characters' step destroys (a fall out of the world) is forgotten by the scripts too.
     m_ai->setDestroyed([scripted = cast.scripted](ai::Brain& brain) { scripted->humanDestroyed(brain); });
+    // What he holds goes first: his held object dropped and destroyed, his carried props released.
+    m_ai->setLetGo([this](human::Human& human) { letGoOnDestroy(human); });
     // HuSwitchPlayer hands the pad to a team-mate; the human left behind fights as its class's brain. Outside level99
     // a kind-0 gang's human may take over too.
     cast.scripted->setSwitcher(

@@ -173,6 +173,10 @@ void AiHumans::destroy(human::Human& human) {
     if (&human == &m_player.human()) {
         return;
     }
+    // What he holds goes first (Human_Destroy's held object and props, before the knock-out).
+    if (m_letGo) {
+        m_letGo(human);
+    }
     if (Brain* brain = m_brains->find(human); brain != nullptr) {
         m_brains->destroy(human);
         if (m_destroyed) {

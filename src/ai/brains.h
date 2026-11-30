@@ -54,14 +54,17 @@ class Brains {
     /// has none.
     /// @coney-only Coney's table of brains; the original frees a fixed slot, in code not traced here
     void remove(const human::Human& human);
-    /// The brains' part of destroying `human` (`Human_Destroy(human, 0)`, once a human taken away has faded out): one
-    /// not already down or dead is knocked out (`Human_KnockOut`): state `0x40000` (his script knock-out), BLOCKHUMANS
-    /// and a player's slow motion gone, his brain's goals, actions, target and enemies dropped (Brain::knockOut()),
-    /// and event 18 about his foe sent to him (`Brain_OnKnockedOut`): his own message-18 handler, his gang's (which no
-    /// longer counts him standing) and his brain. His leaving the scripts, his gang and the world is the caller's
-    /// (ai::AiHumans::destroy()). Nothing for a human with no brain. **Not ported** (#1640): the rest of
-    /// `Human_Destroy` (`Human_CreditDefeat`'s statistics and event 2, the held object, sounds, icons, the spawner).
-    /// Research: docs/research/characters-ground.md#out-of-world
+    /// The brains' part of destroying `human` (`Human_Destroy(human, 0)`, once a human taken away has faded out). A
+    /// human not dead (Human::dead()) is first knocked out unless down or dead already (`Human_KnockOut`): state
+    /// `0x40000` (his script knock-out), BLOCKHUMANS and a player's slow motion gone, his brain's goals, actions,
+    /// target and enemies dropped (Brain::knockOut()), and event 18 about his foe sent to him (`Brain_OnKnockedOut`):
+    /// his own message-18 handler, his gang's (which no longer counts him standing) and his brain. Then his defeat
+    /// is credited (`Human_CreditDefeat`): the defeat hook (setDefeatHook(): his line, his interrogation, the foe
+    /// player's statistics), his brain torn down (Brain::tearDown()), out of his gang (Gangs::leave()) and event 2
+    /// about his foe sent to him, his gang's message-2 handler and its tactic (a member died). Last, dead or not, his
+    /// overhead icon goes (Human::removeOverheadIcon()). His held object, his leaving the scripts and the world are
+    /// the caller's (ai::AiHumans::destroy()). Nothing for a human with no brain. **Not ported** (#1402): his radar
+    /// blip. Research: docs/research/characters/index.md#destroy
     /// @orig 0x0021c7c8 Human_Destroy (unknown)
     void destroy(human::Human& human);
     /// What the game does for a defeat beyond the brains (`Human_CreditDefeat`'s first steps, before the brain is torn
@@ -171,6 +174,13 @@ class Brains {
     // run-out health counts as 0, though he keeps 1), and a hit on a downed human, which takes nothing, sends none.
     // @coney-only stand-in for Human_DealDamage's event 1, sent after the hit is applied since the attacker is not kept
     void reportDamage();
+
+    // `beaten`'s defeat by `foe` (null for none): the defeat hook (his line, his interrogation and the statistics),
+    // then the tear-down: his brain's (Brain::tearDown()), out of his gang (Gangs::leave()) and event 2 about the foe;
+    // last his overhead icon. Research: docs/research/characters/index.md#credit-defeat
+    // @orig 0x00230740 Human_CreditDefeat (unknown)
+    // @orig 0x0028c4f8 Brain_TearDown (unknown)
+    void creditDefeat(Brain& beaten, Brain* foe);
 
     // Declared before the brains, so they outlive them (a gang's tactic and a formation refer to brains).
     Gangs m_gangs;

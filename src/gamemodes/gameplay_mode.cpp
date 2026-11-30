@@ -1393,6 +1393,19 @@ void GameplayMode::wireHub() {
         const HumanCreation* player = m_humans.player(slot + 1);
         return player != nullptr ? std::optional<double>(player->handle) : std::nullopt;
     });
+    // A defeat Human_Destroy credits (ai::Brains::destroy()): the statistics read the class's category and the game
+    // mode; first his line is stopped, forced (Human_StopSpeech(h, 1)), then his interrogation and the statistics.
+    m_scripted->humanHost().setDefeatLookups({.category = [types](int type) -> std::optional<int> {
+                                                  const characters::CharacterType* found = types->find(type);
+                                                  return found != nullptr ? found->category : std::nullopt;
+                                              },
+                                              .gameMode = [this] { return m_state.gameMode.mode; }});
+    m_brains->setDefeatHook([this](ai::Brain& beaten, const ai::Brain* foe) {
+        if (m_context.sound != nullptr) {
+            m_context.sound->shutUp(beaten.handle(), true);
+        }
+        m_scripted->humanHost().creditDefeat(beaten, foe);
+    });
 }
 
 // @coney-only Coney's handle lookup (a human, a flag or a spawn record)

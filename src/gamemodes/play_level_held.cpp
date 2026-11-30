@@ -82,6 +82,22 @@ std::optional<PlayLevelSimulation::HeldDraw> PlayLevelSimulation::heldDrawOf(dou
                     .pose = world_objects::heldWorldPose(feet, heading, bones.at(attachment->bone), 1.0F, *attachment)};
 }
 
+void PlayLevelSimulation::letGoOnDestroy(human::Human& human) {
+    // Only a world object (Object_AsWorldObject): a handle with no record is a hand emptied and nothing more.
+    human::ScriptState& script = human.script();
+    const double held = std::exchange(script.heldObject, world_objects::kNoObject);
+    script.heldObjectName.clear();
+    if (held != world_objects::kNoObject && m_records != nullptr && m_records->find(held) != nullptr) {
+        if (m_pickups != nullptr) {
+            dropHeld(human, held);
+        }
+        static_cast<void>(m_records->destroy(held));
+    }
+    // Stand-ins: no player is destroyed (ai::AiHumans::destroy()), so the gear (Player_RemoveGear) has nothing to
+    // do; Coney links no object to a human (+0x358, Human_ReleaseLinkedObject).
+    human.releaseCarriedProps();
+}
+
 void PlayLevelSimulation::stepPlacedHeld() {
     if (m_records == nullptr || m_objectTypes == nullptr || m_pickups == nullptr) {
         return;

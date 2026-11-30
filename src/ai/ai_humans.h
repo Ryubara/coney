@@ -85,10 +85,16 @@ class AiHumans {
     using Destroyed = std::function<void(Brain& brain)>;
     /// Sets what is told of a destroyed human (destroy()); empty: no one.
     void setDestroyed(Destroyed destroyed) { m_destroyed = std::move(destroyed); }
+    /// What a destroyed human lets go of before his knock-out (the play mode: his held object dropped and destroyed,
+    /// his carried props released).
+    using LetGo = std::function<void(human::Human& human)>;
+    /// Sets what a destroyed human lets go of (destroy()); empty: nothing.
+    void setLetGo(LetGo letGo) { m_letGo = std::move(letGo); }
     /// Destroys `human` (one of these), which the characters' step calls once a human taken away has faded out
-    /// (human::Humans::setDestroy()): the brains knock him out (Brains::destroy(), event 18 to his scripts), the
-    /// setDestroyed() callback hears of him, and he leaves the world at the end of the step (remove()). **Coney's
-    /// choice**: the human the pad drives is never destroyed (a fallen player is put back, human::Player).
+    /// (human::Humans::setDestroy()): he lets go of what he holds (setLetGo()), the brains knock him out
+    /// (Brains::destroy(), event 18 to his scripts), the setDestroyed() callback hears of him, and he leaves the world
+    /// at the end of the step (remove()). **Coney's choice**: the human the pad drives is never destroyed (a fallen
+    /// player is put back, human::Player).
     void destroy(human::Human& human);
     /// Removes every AI human.
     void clear();
@@ -179,6 +185,7 @@ class AiHumans {
     std::vector<AiHuman> m_humans;
     std::vector<const human::Human*> m_removing; // deleted, to leave at the next step
     Destroyed m_destroyed;                       // told of a destroyed human: setDestroyed()
+    LetGo m_letGo;                               // what a destroyed human lets go of: setLetGo()
     bool m_engaging = true;
     bool m_playerReleased = false; // releasePlayer() ran
     FighterSides m_sides;

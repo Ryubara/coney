@@ -363,6 +363,21 @@ Brain* Brain::knockOut(bool humanKnockedOut) {
     return foe;
 }
 
+void Brain::tearDown() {
+    endReactionGoal();
+    clearGoals();
+    // Popped while any is left (Brain_PopAction with 0): none is asked to stop, as clearActions() would.
+    while (m_actionCount > 0) {
+        popAction();
+    }
+    // Brain_ClearEnemies: the enemies go and the brain stops (its enabled byte +0x08 cleared).
+    m_enemies.clear();
+    m_knockedOut = true;
+    m_stoppedPastKnockOut = false;
+    // Human_DropTarget, from the tear-down (one of the callers TargetCause::Other counts).
+    setTarget(nullptr);
+}
+
 // @orig 0x0028ceb8 Brain_StoreType (unknown)
 void Brain::setType(BrainType type) {
     // Coney's choice: the same type again changes nothing, where the original installs the handlers again.

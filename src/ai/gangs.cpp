@@ -463,6 +463,22 @@ void Gangs::addMember(int id, Brain& brain) {
     static_cast<void>(gang->onEvent(brain, BrainEvent{.id = kGangMessageMembers, .other = &brain, .value = 1}));
 }
 
+void Gangs::leave(Brain& brain) {
+    Gang* gang = brain.gang();
+    if (gang == nullptr || std::ranges::find(gang->m_slots, &brain) == gang->m_slots.end()) {
+        return;
+    }
+    // The spawner's count is not touched here: the defeat passes 0 for it (the tear-down tells the spawner itself).
+    if (gang->leader() == &brain) {
+        gang->m_orders.leader = 0;
+    }
+    gang->clearSlot(brain);
+    if (gang->m_tactic != nullptr) {
+        brain.popToGoalBase();
+    }
+    static_cast<void>(gang->onEvent(brain, BrainEvent{.id = kGangMessageMembers, .other = &brain, .value = 0}));
+}
+
 void Gangs::removeMember(Brain& brain) {
     Gang* gang = brain.gang();
     if (gang == nullptr) {

@@ -425,6 +425,15 @@ class Gangs {
     /// `brain` leaves its gang, if it has one: out of its slot, its gang cleared.
     /// @coney-only the slot and gang bookkeeping; Gang_RemoveMember's other steps (0x001664d8) are its callers'
     void removeMember(Brain& brain);
+    /// `brain` leaves its gang as a defeat takes him out (`Gang_RemoveMember(gang, him, 0)`, from `Brain_TearDown`):
+    /// when one of the 16 slots holds him, he no longer leads it (Gang::leader(), as `Gang_GetLeader` picks one), his
+    /// slot is cleared, a tactic's member is popped to his goal base, and the gang hears event kGangMessageMembers
+    /// with 0 about him. His brain still names the gang (`+0x20c` is not cleared) until removeMember(), so the
+    /// event 2 the tear-down sends next reaches the gang. Nothing for a brain with no gang or in no slot. **Coney's
+    /// stand-in**: event `0x16`'s second word (the count left) is not carried, as at addMember(). Research:
+    /// docs/research/characters/index.md#credit-defeat
+    /// @orig 0x001664d8 Gang_RemoveMember (unknown)
+    void leave(Brain& brain);
 
     /// Gangs `a` and `b` become enemies both ways: the friend bit cleared, the enemy bit set, in use or not. The bit is
     /// the other record's stored id (Gang_Create's), so a gang made later in a slot made and deleted before keeps the
