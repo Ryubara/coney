@@ -459,7 +459,7 @@ TEST_CASE("the disc's level80 checkpoint 4: after the attack order the Destroyer
         SKIP("CONEY_DISC is not set: no disc to check");
     }
     // The brawl is chaotic in the human contacts' normal: one seed's counts move both ways with any change to it, so
-    // the AI's eight seeds (`--ai-seed` 0-7, as many runs as the original's) are played and the spread is checked.
+    // the AI's eight seeds (`--ai-seed` 0-7) are played and the spread is checked.
     // Measured over seeds 0-7: with the original's capsule sweep (PhysicsSweep_CapsuleCapsule 0x00343cd8) 7-12
     // listing, 4-10 targeting, 1-7 holders turned, 4-6 crew on holders; with Coney's earlier sweep 11-12, 6-9, 5-8,
     // 5-6. Each sweep had one seed with Cochise or Swan knocked down at the order.
@@ -483,8 +483,9 @@ TEST_CASE("the disc's level80 checkpoint 4: after the attack order the Destroyer
     }
     // The stand-in may skip the follow check on at most two seeds.
     CHECK(standingAtOrder >= 6);
-    // The median of the eight lies in the original's range for each count (its eight runs: 10-12 Destroyers listing
-    // one of the seven at U+300, 5-9 targeting one, 4-6 holders turned to a Warrior, 3-6 crew Warriors on a holder).
+    // The median of the eight lies in the original's range for each count (its five PCSX2 runs,
+    // scripting.md#level80-fight-timeline: 10-12 Destroyers listing one of the seven at U+300, 5-9 targeting one, 4-6
+    // holders turned to a Warrior, 3-6 crew Warriors on a holder).
     const auto median = [&runs](std::size_t AfterOrder::* count) {
         std::vector<std::size_t> values;
         values.reserve(runs.size());
