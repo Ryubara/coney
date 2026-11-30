@@ -136,15 +136,15 @@ view is pulled out (step 18).
 ([Combat](combat/index.md#dispatch)), but the block's fight test `Human_CanFight` (`0x00224f28`) fails while the human
 runs or sprints free: gait `+0x1a8` 4 (`0x00223a60`) or 5 (`0x00223a98`) with record `+0x08` clear. Confirmed
 (code). So at a run R1 leaves the gait, the speed and the run clip alone and only turns the view; the block starts
-on the first update the gait drops below 4 with R1 still held. Confirmed (runtime), PCSX2 2.9.94, scenario
-`run_block` (level99's street, slot 1; stick 98 % straight up, R1 held at the run twice, then held while the stick
-went back to rest):
+on the first update the gait drops below 4 with R1 still held, though its clip waits for the run stop. Confirmed
+(runtime), run r-20261130-camera-run-block, scenario `run_block` (level99's street, slot 1; stick 98 % straight up, R1
+held at the run twice, then held while the stick went back to rest):
 
 | Update | Gait, speed | Clip, state | Camera |
 | --- | --- | --- | --- |
 | R1 pressed at the run (51) | 4, 7.80 m/s, unchanged for the 40 held updates | 410 (the run), state 0, record `+0x08` 0 | `+0x458` = 0 (pad 0) and `+0x455` = 1 on the first held update; the yaw jumped from 90.9° to −89.0° that update; the band's near edge (`+0x32c`) 4.8 → 6.1 m |
 | R1 let go (91) | 4, 7.80 m/s | 410 | `+0x458` back to 255, `+0x455` 0, the yaw back to 91.0° at once, the near edge 4.8 m |
-| The stick to rest with R1 held (141) | 0, 0 m/s that update | **606** `BLOCK_SUSTAIN`, state `0x8001`, record `+0x08` `0x80000` for 5 updates | the look ends that update (`+0x458` 255, the yaw back behind) |
+| The stick to rest with R1 held (141) | 0, 0 m/s that update, then the body slides on at up to 5.4 m/s and slows to 0 by 165 | **417**, the run stop, from 141, state `0x8001` from 141; **606** `BLOCK_SUSTAIN` only from 165, 24 updates later | the look ends at 141 (`+0x458` 255, the yaw back behind) |
 
 ### Head look {#head-look}
 

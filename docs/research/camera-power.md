@@ -427,13 +427,11 @@ Confirmed (code) at the gate and `CamPower_Begin`, except where marked:
 
 #### At runtime {#power-runtime}
 
-Confirmed (runtime) for every reading below, made in PCSX2 as this subsection says.
-
-Confirmed (runtime), PCSX2 2.9.94, a copy of quick-save slot 6 (`level99`, PoizoCiv placed 1.0 m in front and made a
-puppet), scenarios `power_camera`, `power_camera_ext` and `power_camera_rage` in
-`repo:research/traces/scenarios/` (circle to grab, cross held and square for the power strike, cross taps for the
-extension; L1 + R1 with the rage meter written full for the raging one), the player's current camera (`0x005d9150`)
-and the power camera's fields read every update:
+The runs (each bullet names its own): the library state `pedestrian-grab` (`level99`,
+PoizoCiv placed 1.0 m in front and made a puppet), scenarios `power_camera`, `power_camera_ext` and `power_camera_rage`
+in `repo:research/traces/scenarios/` (circle to grab, cross held and square for the power strike, cross taps for the
+extension; L1 + R1 with the rage meter and its hold timer written full for the raging one), the player's current
+camera (`0x005d9150`) and the power camera's fields read every update:
 
 - **The power strike 57** (`gen_grab_front_power10_p1`) started on update 67, the begin came on update 67 (mode 2,
   count 0, `0x005d9188` set), the shots and the cut on update 68: count 8, mask `0xff` (every shot clear in the open
@@ -442,15 +440,18 @@ and the power camera's fields read every update:
   the clip's events turned by the player's heading at the begin (160.7°) and added to his position, to the
   millimetre. The camera stayed still until update 100, the end event at frame 28 of 33, when the follow camera came
   back at (36.24, 43.00, 2.76), where it had been; `0x005d9188` read 0 from then on. The counter `0x0050b2a0` went
-  from 4 to 5.
+  from 4 to 5. Confirmed (runtime), run r-20261130-camera-power-camera.
 - **With the extension 59** (`gen_grab_front_power10_p2`, a part with no cut) the shot held from update 68 through
-  59, and the follow camera came back on update 181 (the end at the part's last frame).
-- **Raging, 63 then 65** (`gen_grab_front_power14_p1~2`, `_p2~2`): the begin on update 134, the cut on 135 to shot 4
-  at (31.33, 39.27, 3.48), looking down 53°, with 5 the alternate; the extension started on update 157 and its cut on
-  158 jumped to shot 5 at (35.06, 40.31, 1.93) in one update; the follow camera came back on 189 at its position from
-  before the move. Both shots' orientations equal `q_h ⊗ q_e` from the clip.
+  59, and the follow camera came back on update 180 (the end at the part's last frame). Confirmed (runtime), run
+  r-20261130-camera-power-camera-ext.
+- **Raging, 63 then 65** (`gen_grab_front_power14_p1~2`, `_p2~2`): rage started on update 5 (clip 643); the begin on
+  update 134, the cut on 135 to shot 4 at (31.33, 39.27, 3.48), looking down 53°, with 5 the alternate; the extension
+  started on update 157 and its cut on 158 jumped to shot 5 at (35.06, 40.31, 1.93) in one update; the follow camera
+  came back on 189 at its position from before the move. Confirmed (runtime), run
+  r-20261130-camera-power-camera-rage-full.
 - Slow motion did not come in (`0x005102cc` stayed 1/30 s): neither `gen_grab_front_power10` nor `power14~2` has the
-  pair.
+  pair. Confirmed (runtime), run r-20261130-camera-power-camera; confirmed (runtime), run
+  r-20261130-camera-power-camera-rage-full.
 
 Not seen at runtime: a blocked shot, mode 1, two players, a boss's counter.
 

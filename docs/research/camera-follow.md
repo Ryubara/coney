@@ -326,7 +326,7 @@ With one target that is a player (with any other target, only a 1.0 m sphere pus
    look-at height + `d`; the new height is the old aim point's height moved 35% toward `zt`, but where that does not lie
    between the look-at height and `zt` it is `zt` itself; the result is stored as the look-at point's height `+0x188`
    (`0x001339c0`). (With `+0x465`, the target takeover of `0x00126558`, no dead band and 75%.) Confirmed (code); the
-   body point's heights confirmed (runtime).
+   body point's heights confirmed (runtime), run r-20261130-camera-fence-climb.
 
    **Running and sprinting** (`0x00133674`-`0x001337d0`), confirmed (code): `+0x450` is a switch the constructor sets
    to 1 (`0x00124940`, its only writer), so it is always on. The update (`0x0012b310`-`0x0012b3f4`) passes the
@@ -425,14 +425,16 @@ band) is set only when a fall starts limp or while the drop's held flag `0x40000
 does not set it. What keeps the view on the player is the [aim point](#aim-point)'s lag, which climbs from 0.06 toward
 about 0.21 because a fall is fast in 3D.
 
-**The trace** (confirmed (runtime), PCSX2 2.9.94, scenarios `repo:research/traces/scenarios/fall_high.toml`
-and `fall_high_stick.toml`, field set `fall` of `repo:research/traces/fields.toml`): slot 1, Rembrandt in `level99`'s
-street; at frame 5 his feet are put 40 m up and he falls for 71 updates (2.4 s), to 34 m/s. Every update:
+**The trace** (confirmed (runtime), run r-20261130-camera-fall-high; confirmed (runtime), run
+r-20261130-camera-fall-high-stick; scenarios `repo:research/traces/scenarios/fall_high.toml` and `fall_high_stick.toml`,
+field set `fall` of `repo:research/traces/fields.toml`): slot 1, Rembrandt in `level99`'s street; at frame 5 his feet
+are put 40 m up and he lands about 70 updates (2.3 s) later, at 35 m/s. Every update:
 
-- **State**: the drop starts at once (clip 428, anim state 26 by `Human_BuildFallClip` `0x0025d020`, held flag
-  `0x400000` for 4 updates, state `0x800000000` falling). The state word's `0x1000000000` (`state_hi` `0x10`) is
+- **State**: the drop starts at once (clip 428, anim state 26 by `Human_BuildFallClip` `0x0025d020`, state
+  `0x800000000` falling). The state word's `0x1000000000` (`state_hi` `0x10`) is
   **never** set, with the stick at rest or at 45 %: the fall clip is built once. The landing gives state `0x80001`
-  (knocked down) and clip 294 with the stick at rest, the roll 436 with it held. Confirmed (runtime).
+  (knocked down) and clip 429 for one update, then 294 with the stick at rest; the roll 436 with it held. Confirmed
+  (runtime), run r-20261130-camera-fall-high.
 - **Look-at point** `+0x180`: follows the feet + 1.4 m exactly, every update ([step 5](#update)).
 - **Aim lag** `+0x418`: from the update the fall passes about 3 m/s, the value built each update is 0.06 × (1 + (1 −
   `c`) × 0.5) × **2.5** = 0.211-0.224 (`c` 0.03-0.2: the fall runs across the view; the ratio to 0.06 × (1 + (1 − `c`)
@@ -447,12 +449,13 @@ street; at frame 5 his feet are put 40 m up and he falls for 71 updates (2.4 s),
   limit is not reached once falling), and the hard band only eases in (far edge 5.65 to 5.01 m).
 - **Camera, the stick at 45 %**: the target pitch drops to 7° and the camera keeps 3.5 m from the look-at point, near
   its height, so the aim point's trail tilts the view up: +16° (step 30), +38° (42), +46° (54), +55° (72). The original
-  looks up a good way too in a long fall with the stick held, but its view stays under about 55°.
+  looks up a good way too in a long fall with the stick held, but its view tops out at about 56°.
 
-**Several heights** (confirmed (runtime); does the original's camera fly up too?). PCSX2-MCP 2.9.129, scenario
-`repo:research/traces/scenarios/fall_heights.toml` recorded with
-`--let rise=20`, `40`, `70` and the default 120: the same spot, slot 1, the stick at rest, 300 updates sampled every
-update. While he falls (vertical speed under −0.5 m/s):
+**Several heights** (does the original's camera fly up too? confirmed (runtime), run r-20261130-camera-fall-20;
+confirmed (runtime), run r-20261130-camera-fall-40; confirmed (runtime), run r-20261130-camera-fall-70;
+confirmed (runtime), run r-20261130-camera-fall-120): scenario
+`repo:research/traces/scenarios/fall_heights.toml` recorded with `--let rise=20`, `40`, `70` and the default 120: the
+same spot, slot 1, the stick at rest, 300 updates sampled every update. While he falls (vertical speed under −0.5 m/s):
 
 | Rise | Updates falling | Top speed | Highest lag | Aim point above look-at | Camera pitch | View pitch | Look-at off the view's centre |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -463,11 +466,10 @@ update. While he falls (vertical speed under −0.5 m/s):
 
 The columns are each the largest value of the fall: the camera's pitch above the look-at point, the view's pitch
 (camera to aim point, positive up) and the angle between the view and the look-at point. The fall caps at 50 m/s.
-So **the original's camera rises too**: it stays 4.5-5.2 m from the look-at point and climbs above it to about 62°,
+So **the original's camera rises too**: it stays 4.4-5.4 m from the look-at point and climbs above it to about 62°,
 and in a fall of 20 m or more the player leaves the frame below (the look-at point is more than 57° off the view's
 centre); from about 70 m the view also tilts up, to 55° at 120 m. What it never does is face straight up: at 40 m the
-view stays within 15° of level and shows the horizon and the buildings (a PCSX2 frame at 56 updates, 14 m above the
-street, checked by eye). After the landing the lag eases back to 0.061 by about 140 updates.
+view stays within 15° of level. After the landing the lag eases back to 0.061 by about 150 updates.
 
 ### Climbs {#climbs}
 
@@ -479,8 +481,9 @@ There are no ladders or drainpipes: the executable holds no such names, and clim
 distance limit (step 5) and the aim point.
 
 Does the original's camera jump when the player climbs? **No**, the climb itself moves it smoothly; one level spot
-pulls it in once. Confirmed (runtime), PCSX2 2.9.94, slot 7 (`level99` checkpoint 3, the street fence), scenario
-`fence_climb` (left stick 100 % straight ahead, triangle every 2 updates from 4.6 m before the fence), every update:
+pulls it in once. Confirmed (runtime), run r-20261130-camera-fence-climb: slot 7 (`level99` checkpoint 3, the street
+fence), scenario `fence_climb` (left stick 100 % straight ahead, triangle every 2 updates from 4.6 m before the fence),
+every update:
 
 | Updates | Body | Camera |
 | --- | --- | --- |
@@ -488,7 +491,7 @@ pulls it in once. Confirmed (runtime), PCSX2 2.9.94, slot 7 (`level99` checkpoin
 | 440, the 2 snap updates | feet 1.11 m, then 1.17 m forward in one update each | look-at point moves 0.22 m, then 0.41 m (20% of the gap, [step 5](#update)); the camera 0.22 m, then 0.41 m: **no jump** |
 | 440, to the fence | the clip carries the body 0.18 m per update | camera 0.37, 0.33, 0.30, … 0.22 m per update as the look-at point catches up; its distance stays 5.65 m |
 | 440's last update | the body point rises to 1.49 m | the camera moves **0.91 m in one update** (5.65 → 4.93 m from the look-at point) |
-| 441, over the fence | body point 1.59 → 2.37 → 1.79 m; feet stay at ground height | aim point height 1.67 → 2.23 m (eased: 0.03-0.05 m per update); camera moves 0.07-0.11 m per update and creeps back out (4.93 → 5.15 m) |
+| 441, over the fence | body point 1.59 → 2.37 → 1.79 m; feet stay at ground height | aim point height 1.67 → 2.23 m (eased: 0.03-0.05 m per update); camera moves 0.23, 0.34 and 0.29 m on its first three updates, then 0.07-0.11 m per update, and creeps back out (4.93 → 5.15 m) |
 | 442, landing | body point 2.37 → 0.62 → 0.98 m | aim point height eases back down to 1.60 m over 10 updates |
 
 The one 0.91 m move is the street's **disabled panel** ([In the street](#street)): the camera, held 5.65 m behind, is
@@ -1002,10 +1005,10 @@ rule) and `0x0050b19c` was 1. Confirmed (runtime) unless marked:
   look-at point, which is why the rule's turn came out 3-10°/s above the formula. The rule measures `a` against the
   camera's orientation, which faces the aim point. Re-recorded (the `run_circle` scenario, with the
   orientation `+0x20`, the aim point and the turn rate `+0x360` that `0x0012d688` writes): with `a` taken from the
-  previous update's orientation and this update's facing, the formula gives the written rate to 0.1°/s on every
-  update except the three on the 90° boundary itself. At the run's steady circle that `a` is 76.6° (122.3°/s), while
-  the view to the look-at point gives 74.8°: the aim point sits 0.17-0.40 m off the look-at point. Confirmed
-  (runtime).
+  previous update's orientation and this update's facing (−sin h, cos h) for the heading h, the formula gives the
+  written rate to 0.1°/s on every update except two on the 90° boundary itself. At the run's steady circle that `a` is
+  76.6° (122.2°/s), while the view to the look-at point gives 74.0°: the aim point sits 0.17-0.40 m off the look-at
+  point. Confirmed (runtime), run r-20261130-camera-run-circle.
 - **Sprint zoom.** From the first update at the sprint gait the band's near edge went 4.8 → 4.569, 4.379, 4.221,
   4.085, 3.968, 3.863, 3.770, 3.686, 3.607, 3.533, 3.462, 3.391, 3.315, 3.216, 3.0 (the far edge 0.5 more), and the
   target pitch `+0x3b4` fell by 0.4286° per update from 13° to **7°**: both over 14 updates. In the sprint the camera
@@ -1081,6 +1084,9 @@ what each read showed is kept here with its method.
   aim point.
 - **The blocked-view latch**: slot 1, stick 100 % sideways: the rule turned 110-129°/s every update at gait 4; with
   `+0x45b` written to 1 before each of 21 updates it turned 0 on each of them, and 129°/s again on the next.
+
+- **The 40 m fall by eye**: a PCSX2 frame at 56 updates, 14 m above the street, showed the horizon and the buildings
+  (the screenshot method below); the 2026-11-30 runs did not repeat it.
 
 **Several heights**, how it was done (a recipe for `coney-tools pcsx2`): the scenario's `setup` adds `rise` to the
 player's transform height (`tf(player) + 0x8`, `f32`) at frame 5, once; for a single frame, launch the scenario's

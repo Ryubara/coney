@@ -1,12 +1,12 @@
 version = 1
-id = "r-20261130-camera-power-camera-rage"
+id = "r-20261130-camera-power-camera-rage-full"
 date = "2026-11-30"
 kind = "trace"
 tool = "trace original"
-digest = "f099dd420a0ee0dc93afedbf2d2462b066b839605c7bd3d9963c2aa445d81cb1"
+digest = "4d36564a650d260b66d9ab92f1e9e9a0022107b98daf3a15df67481ebeab6767"
 
 [who]
-agent = "a26e657c047d18363"
+agent = "aad044662875570d8"
 type = "engineer"
 model = "claude-opus-5-5"
 source = "hook"
@@ -29,4 +29,4 @@ missed_updates = 0
 columns = 67
 
 [hashes]
-trace_csv = "0ad7629660df6d80f160e7dd7510da3a1cb3702f5c8e528ddb1375e26fe23e5d"
+trace_csv = "0631f3f3cd5a491650b323f31d0756cdd5aeac8ccad410ef80116a4268ddf7ed"
