@@ -569,8 +569,10 @@ TEST_CASE("a guest that waits for a stalled host's next step counts none of the 
     }
     CHECK(waits == 400);
     CHECK(games.guest.status().role == NetRole::Client);
+    // The host's next step lets the guest take one of its own.
+    const std::uint64_t before = games.guestFrame;
     games.step(false);
-    CHECK(games.guest.takeHostStep());
+    CHECK(games.guestFrame == before + 1);
 }
 
 // Expected: Coney's own (docs/guides/multiplayer.md#levels: the host holds its steps, sending no snapshot, while a
