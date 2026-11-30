@@ -7,6 +7,6 @@ description = "level80 checkpoint 4: the attack order 15 s into the brawl, Cochi
 level = "level80"
 input = "tools/clips/level80-attack-order.txt"
 checkpoint = 4
-ai_seed = 4
+ai_seed = 6
 start_frame = 1870
 seconds = 10
