@@ -23,6 +23,7 @@
 #include "ai/story_goals.h"
 #include "ai/story_tactics.h"
 #include "ai/tactic_attack.h"
+#include "ai/threats.h"
 #include "ai/track_human_goal.h"
 #include "combat/meters.h"
 #include "human/combatant.h"
@@ -73,21 +74,29 @@ script::StoryPoint pointOf(anim::Vec3 v) { return script::StoryPoint{v.x, v.y, v
 // Whether `brain` is an AI human's (no player's).
 bool isAi(const Brain& brain) { return brain.type() != BrainType::Player; }
 
-// The attack command's shared target (`WarriorCommand_Dispatch`, docs/research/gang-fights.md#targets rule 4): the AI
-// human the chief is locked onto, when not of a friendly gang; null otherwise. The original sets none either when the
-// chief is locked onto no one, a friend or a non-AI. **Coney stand-ins**: Coney reads the chief's lock-on walk target
-// (Fighter::lockTarget()) where the original tests the lock (`Human_IsLocked` `0x00227c88`, called at `0x0041c8e0`)
-// and takes his kept target (`Human_GetTarget` `0x00226e60`, `+0xc8`) (#1754); and only when the chief is not locked
-// on does the original fall back to the humans in game state `+0x280` (crime reporter) and `+0x284` (gang caller), not
-// tested for being AI, which Coney does not fill.
+// The attack command's shared target, as the dispatcher picks it (docs/research/gang-fights.md#targets rule 4). A
+// chief L1 has locked on (`Human_IsLocked` `0x00227c88`, called at `0x0041c8e0`) shares his kept target
+// (`Human_GetTarget` `0x00226e60`, `+0xc8`) when it is an AI human who is not friendly to him (`Human_IsFriendly`
+// `0x00222a90`); a locked chief with no target, a friendly one or a player's shares none. The lock is the state's,
+// not the movement's: the fight stance's own lock-on without L1 does not count, and a throw's free movement does not
+// end it. **Coney stand-in**: only when the chief is not locked on does the original fall back to the humans in game
+// state `+0x280` (crime reporter) and `+0x284` (gang caller), not tested for being AI; Coney keeps neither and
+// shares no target there (docs/research/gang-fights.md#q-attack-fallback).
+// @orig 0x0041c4e0 WarriorCommand_Dispatch (unknown)
 Brain* chiefsTarget(const Brain& chief) {
-    const human::Combatant* locked = chief.human().fighter().lockTarget();
-    if (locked == nullptr || chief.peers() == nullptr) {
+    const human::Fighter& fighter = chief.human().fighter();
+    // Coney stand-in: the fallback of a chief who is not locked on is not built, so he shares no target.
+    if (!fighter.l1Locked()) {
         return nullptr;
     }
+    const human::Combatant* kept = fighter.target();
+    if (kept == nullptr || chief.peers() == nullptr) {
+        return nullptr;
+    }
+    // The kept target as a brain: the original's handle resolves to the human, whose brain the tests read.
     for (const std::unique_ptr<Brain>& peer : *chief.peers()) {
-        if (static_cast<const human::Combatant*>(&peer->human()) == locked) {
-            return isAi(*peer) && !Gangs::friends(chief.gang(), peer->gang()) ? peer.get() : nullptr;
+        if (static_cast<const human::Combatant*>(&peer->human()) == kept) {
+            return !isFriendly(chief, *peer) && isAi(*peer) ? peer.get() : nullptr;
         }
     }
     return nullptr;
