@@ -469,9 +469,10 @@ TEST_CASE("the disc's level80 checkpoint 4: after the attack order the Destroyer
         INFO("--ai-seed " << seed);
         const AfterOrder run = brawlAfterOrder(*wad, seed);
         // Cochise and Swan follow and attack within 2 updates of joining the crew (the original: update 0 or 1), and
-        // are never knocked out. **Coney stand-in**: only checked when both stand at the order, as Coney's attack
-        // tactic passes over a member on the ground (canAct, src/ai/crew.cpp) where the original passes over only a
-        // knocked-out, tackled, dying or dead one (Human_IsDownOrDead 0x00227e60, ai-gangs.md).
+        // are never knocked out.
+        // @coney-only stand-in: the follow check runs only when both stand at the order, as Coney's canAct
+        // (src/ai/crew.cpp) skips a knocked-down member and the original's Human_IsDownOrDead 0x00227e60 does not
+        // (ai-gangs.md); #1768 ports canAct and removes this guard.
         if (!run.pairGrounded) {
             ++standingAtOrder;
             CHECK(run.followAt != 0);
