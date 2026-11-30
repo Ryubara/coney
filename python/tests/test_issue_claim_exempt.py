@@ -105,13 +105,14 @@ def test_a_contributor_is_exempt_too_on_a_labelled_issue(engine: Engine, github:
 def test_the_sweep_never_releases_a_workflow_claim_for_the_limit(
     engine: Engine, github: FakeGitHub, clock: Clock
 ) -> None:
-    for number in range(1, 6):
+    units = range(1, MAINTAINER_LIMIT + 2)  # one more than the limit, if workflow claims counted
+    for number in units:
         github.add_issue(number, labels=WORKFLOW)
-    for number in range(1, 6):
+    for number in units:
         take(engine, github, number)
     clock.advance(hours=1)
     result = make_engine(github, clock).sweep()
-    assert result.errors == [] and held_by(github, range(1, 6)) == list(range(1, 6))
+    assert result.errors == [] and held_by(github, units) == list(units)
     assert not any("released" in line for line in result.lines)
 
 
@@ -213,16 +214,18 @@ def test_the_studio_label_is_in_the_conventions_and_the_label_list() -> None:
 
 
 def test_a_studio_claim_is_outside_the_limit_and_the_card_says_studio(engine: Engine, github: FakeGitHub) -> None:
-    for number in (1, 2, 3):
+    counted = tuple(range(1, MAINTAINER_LIMIT + 1))  # the limit, used up
+    studio = (100, 101)
+    for number in counted:
         github.add_issue(number, labels=READY)
-    for number in (5, 6, 7, 8):
+    for number in studio:
         github.add_issue(number, labels=STUDIO)
-    for number in (1, 2, 3, 5, 6, 7, 8):
+    for number in (*counted, *studio):
         take(engine, github, number)
-    assert held_by(github, (1, 2, 3, 5, 6, 7, 8)) == [1, 2, 3, 5, 6, 7, 8]
-    card = card_of(github, 5)
+    assert held_by(github, (*counted, *studio)) == [*counted, *studio]
+    card = card_of(github, 100)
     assert card.exempt and card.studio
-    assert "not counted toward the open-claims limit (`studio`)" in github.cards(5)[-1].body
+    assert "not counted toward the open-claims limit (`studio`)" in github.cards(100)[-1].body
     workflow = card_of(github, 1)
     assert not workflow.studio and not workflow.exempt
 

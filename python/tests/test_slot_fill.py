@@ -30,6 +30,7 @@ from test_task_slots import USER, Scene, reserve_minutes, set_slots, start_agent
 
 from coney_tools import slot_fill, slot_fill_blocks, slot_waivers, task_slots
 from coney_tools.config import ConfigError
+from coney_tools.issue_claim_rules import open_task_keys
 from coney_tools.pr_hold import Hold
 from coney_tools.slot_fill import FailedPull
 from coney_tools.watched_drives import Drive
@@ -178,6 +179,7 @@ def test_the_claim_limit_is_named_when_only_studio_work_is_eligible(scene: Scene
     scene.unit("c-fix", kind="fix")
     hold_claims(scene, sources)
     sources.claims += [claimed(n) for n in range(21, 21 + RULES.limits.maintainer - 1)]  # with c-fix's, the limit
+    assert len(open_task_keys(sources.claims, USER, 0)) == RULES.limits.maintainer
     sources.ready_issues = [issue(7, "studio", "P-high"), issue(8, "P-low")]
     result = check(scene, sources)
     assert not result.blocked and "the open-claims limit is reached (" in result.message
@@ -357,7 +359,9 @@ def test_a_networking_issue_is_outside_the_claim_limit(scene: Scene, sources: Fa
     scene.unit("b-game")
     scene.unit("c-fix", kind="fix")
     hold_claims(scene, sources)
-    sources.claims += [claimed(n) for n in (21, 22, 23)]  # the open-claims limit is reached
+    held = len(open_task_keys(sources.claims, USER, 0))  # the three units' claims all count
+    sources.claims += [claimed(n) for n in range(21, 21 + RULES.limits.maintainer - held)]
+    assert len(open_task_keys(sources.claims, USER, 0)) == RULES.limits.maintainer  # the limit is reached
     sources.ready_issues = [issue(7, NETWORKING)]
     result = check(scene, sources)
     assert result.blocked and "#7 " in result.message
@@ -500,7 +504,9 @@ def test_a_renderer_issue_is_outside_the_claim_limit(scene: Scene, sources: Fake
     scene.unit("b-game")
     scene.unit("c-fix", kind="fix")
     hold_claims(scene, sources)
-    sources.claims += [claimed(n) for n in (21, 22, 23)]  # the open-claims limit is reached
+    held = len(open_task_keys(sources.claims, USER, 0))  # the three units' claims all count
+    sources.claims += [claimed(n) for n in range(21, 21 + RULES.limits.maintainer - held)]
+    assert len(open_task_keys(sources.claims, USER, 0)) == RULES.limits.maintainer  # the limit is reached
     sources.ready_issues = [issue(7, RENDERER)]
     result = check(scene, sources)
     assert result.blocked and "#7 " in result.message
@@ -687,8 +693,6 @@ def test_a_claim_whose_place_is_free_leaves_the_count(scene: Scene, sources: Fak
 def test_a_claim_paused_by_a_label_still_counts_as_the_claim_action_counts_it(
     scene: Scene, sources: FakeSources, paused: str
 ) -> None:
-    from coney_tools.issue_claim_rules import open_task_keys
-
     assert paused in RULES.paused_labels
     limit = RULES.limits.maintainer
     sources.claims = [*(claimed(n) for n in range(1, limit)), claimed(limit, paused=paused)]

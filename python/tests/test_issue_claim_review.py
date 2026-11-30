@@ -76,6 +76,8 @@ def test_a_task_holds_at_most_three_issues(engine: Engine, github: FakeGitHub) -
 def test_many_issues_without_a_task_are_still_held_to_the_limit(engine: Engine, github: FakeGitHub) -> None:
     numbers = list(range(10, 10 + MAINTAINER_LIMIT + 1))  # one more than the limit, each its own task
     for number in numbers:
+        if number not in github.items:
+            github.add_issue(number)  # the fixture's issues run out if the limit grows
         say(github, number, "Ryubara", f"/claim task: t{number}")
         engine.reconcile(number)
     assert [n for n in numbers if github.view(n).assignees] == numbers[:-1]
