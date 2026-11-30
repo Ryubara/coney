@@ -777,7 +777,7 @@ locomotion and the follow camera ([Camera](../camera.md#coneys-implementation)):
   fades out and `Human_Destroy` runs on him (confirmed (code); [Falling out of the world](../characters-ground.md#out-of-world),
   step 3). So a living gang member a script deletes gets no knock-out (no event 18 to his gang's handler), no credit
   (no failed interrogation, no event 2 to his gang's "died" handler, no leaving the gang with its event `0x16`), and
-  drops no held object; no statistic is lost, as his foe is cleared. (Issue to be filed.)
+  drops no held object; no statistic is lost, as his foe is cleared. ([#1772](issue:1772))
 - **Names**: `@orig` names for addresses the research describes but does not name (such as `Human_SnapToGround`,
   `GaitBlend_Advance`, `PhysicsBody_PushOutOfWalls`) are Coney's.
 
