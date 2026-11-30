@@ -214,22 +214,26 @@ so a stealth kill out of their sight goes unnoticed; noises still carry 50 m ([D
 
 `ScoutTactic_OnEvent` (`0x0031a818`, events 1, `0xb` and `0x10` of a member, consumed), confirmed (code):
 
-1. Who: for `0xb` (a new enemy) and `0x10` (an attack coming), the human in the event; for 1 (hit), the hitter when
-   it counts as an attack, or when he is a threat in line of sight. Nothing for a cuffed member, a friend, or one he
-   may not engage (`Brain_MayEngage`).
-2. A member with no goal does nothing more. A thrower hitting him first calls for help (done if answered); for a
-   seen enemy, a help call within 15 m (`Gang_BroadcastHelpCall`).
-3. Already fighting: on 1 or `0x10`, the human becomes his target. Chasing: back to his Scout goal. A top goal other
-   than Scout, PathScout, Investigate (`0x5e`) or HelpRespond (`0x1d`): nothing; Investigate and HelpRespond are
-   popped.
+1. Who: for `0xb` (a new enemy) and `0x10` (an attack coming), the human in the event; for 1 (hit), the hitter when the
+   hit hurts (the event's `+0x11` byte, read at `0x0031a8d0`), with no sight test; a hit that does not hurt names him
+   only when he is a threat (`Brain_IsThreat`) in line of sight, confirmed (code). Nothing for a cuffed member, a
+   friend, or one he may not engage (`Brain_MayEngage`).
+2. A member with no goal skips to step 4 (or 5): the test of his top goal jumps straight to the melee. A thrower
+   hitting him first calls for help (done if answered); for a seen enemy, a help call within 15 m
+   (`Gang_BroadcastHelpCall`).
+3. Already fighting: on 1 or `0x10`, the human is listed (`Brain_AddEnemy` `0x0028d538`, confirmed (code)) and becomes
+   his target. Chasing: he pops back down to his Scout or PathScout goal and stops there. A top goal other than Scout,
+   PathScout, Investigate (`0x5e`) or HelpRespond (`0x1d`): nothing; Investigate and HelpRespond are popped.
 4. With a human: **`GoalMelee`** on himself (he fights), then the **call**: only when a responder spawner exists (a
    spawner in state 9 or 10, [Spawners](ai-gangs.md#spawners)), the enemy's gang has no call timer running (gang
    `+0x5f0` = 0) and no other caller is active (game state `+0x284`, one caller at a time): he becomes the caller and
    gets **CallGang** (`0x6e`) with radius = the tactic's range (10 m in level87; twice his brain `+0x140` for a path
-   scout or a negative range), the two call bytes, and the phone option on. The spotter is noted in brain
-   `+0x260`/`+0x264`.
-5. Without a human (a hit from someone he cannot see): **Investigate** (`0x5e`) at the hitter's position (5 m, gait
-   2, line 13, two looks), replacing an Investigate already on top.
+   scout or a negative range), the two call bytes, and the phone option only with the range (off, the goal looks for no
+   phone, `CallGang_FindPhone` `0x002d6130`, and he calls where he stands, confirmed (code)). The spotter is noted in
+   brain `+0x260`/`+0x264`. Nobody is listed in this step: for a sighting the [enemy scan](ai-fights.md#enemy-scan) that
+   sent the `0xb` lists him after the event, confirmed (code).
+5. Without a human (a hit that does not hurt, from someone he cannot see or who is no threat): **Investigate** (`0x5e`)
+   at the hitter's position (5 m, gait 2, line 13, two looks), replacing an Investigate already on top.
 
 **The call** (`CallGangGoal_Process`, `0x002d6638`): blip type 6 in **mode 4** (icon 353 with a flashing ring 33),
 a spinning icon over him, line `0xa9` and the call clip `0x29c`; he runs (gait 5) to the farthest phone flag
@@ -240,7 +244,7 @@ Killing or knocking out the caller before he reaches the phone stops the call. T
 hint `0x17`. Confirmed (code).
 
 `ScoutTactic_Process` (`0x0031b030`) every 200 ms pushes `GoalMelee` on any member with enemies and no fight or chase,
-and sets the gang's alert state to whether any member fights or chases.
+and sets the gang's alert state to whether any member fights or chases. Confirmed (code).
 
 **What `CheckIfWanted` reads.** `CheckIfWanted` is not a binding: it is a function of level87's chapter 5 script.
 Every 500 ms it calls `GangIsWanted(GangWarriors, nil)`; the explicit `nil` second argument reads as **false**
@@ -314,7 +318,8 @@ throw does to a guard, confirmed (code) at the addresses cited:
    thrower as offender, sent to every human whose noise hearing (brain `+0x134`, 50 m) reaches it
    (`AI_AlertNearby`, `Brain_IsInHearRange`). A thrown object that breaks a world object makes a third one
    (`WorldObject_OnImpact`, `0x003939a8`). A thrown object hitting the guard himself is a hit instead (event 1,
-   [Spotted](#spotted) step 5: he investigates the thrower's position if he cannot see him).
+   [Spotted](#spotted): it hurts unless he is the thrower's friend, so he fights the thrower seen or not; a hit that
+   does not hurt sends him to investigate the thrower's position when he cannot see him, step 5).
 2. **Who reacts** (`Brain_MayReactToCrime`, `0x002913c0`): his **investigate response** (brain `+0x224`,
    `GangSetInvestigateResponse`, `BrSetInvestigateResponse`) must be non-zero and he must not be scripted "dead"
    (`BrDead`, brain `+0x09`). Under the Scout tactic he reacts only while his top goal is Scout or PathScout (so not
@@ -407,15 +412,21 @@ Chapter 5 of `level87` (`level87_chap5_club.lua`) is the stealth tutorial. What 
   dispatcher after them (#1499); the knocked-down branch of the grabbable test (#684); the creep's ready clips (635,
   636, #1498). Letting go of L1 while hidden clears L1's bit and opens the 264 ms window in a throw aim too
   (`Fighter::updateL1`); the aim itself is not ended, as out of hiding (a throw aim is a script's in Coney).
-- **Scouts and the call** (`repo:src/ai/tactic_scout.h`, [AI: Coney](ai/index.md#in-coney)): TacticScout's guards keep their
-  posts and scan every 500 ms; one who spots, is hit by or is warned of an enemy fights him, and when the level allows
-  it runs to the farthest phone flag in range and, 1.5 s later, starts the enemy gang's second wanted timer
-  ([Crimes](crimes.md#coneys-implementation)), which `GangIsWanted(gang, false)` reads.
+- **Scouts and the call** (`repo:src/ai/tactic_scout.h`, [AI: Coney](ai/index.md#in-coney)): TacticScout's guards keep
+  their posts and scan every 500 ms; one who spots, is hit by or is warned of an enemy fights him, and when the level
+  allows it runs to the farthest phone flag in range and, 1.5 s later, starts the enemy gang's second wanted timer
+  ([Crimes](crimes.md#coneys-implementation)), which `GangIsWanted(gang, false)` reads. A member with a goal first calls
+  for help within 15 m on a sighting or a warning; one with no goal goes straight to the fight and the call; a cuffed
+  one (Coney: arrested) does nothing. A hit names the hitter when it hurts, seen or not; one that does not hurt only
+  when he is in sight (Coney tests no threat), and else nothing (the investigation is a stand-in). A sighting's enemy is
+  listed by the scan, not by the tactic (#1752); a hit or a warning lists the human there, a stand-in. The thrower's
+  call for help (`Brain_CallForHelp`), `Brain_MayEngage`, the spotter note, the chase and investigate goals are not
+  built (#643).
 
 Coney does not build the other players' Warriors hiding and their hide order, the camera's raised look-at, the
-half-volume footsteps, the scouts' clips, glances, roaming and radar blips, the help call, the investigation of an
-unseen hit, the caller's lines and clips, the responders the call brings (only logged), the stealth creep's ready
-clips (#1498), distractions and level87's checkpoint 5 as a whole.
+half-volume footsteps, the scouts' clips, glances, roaming and radar blips, the thrower's call for help, the
+investigation of an unseen hit that does not hurt, the caller's lines and clips, the responders the call brings (only
+logged), the stealth creep's ready clips (#1498), distractions and level87's checkpoint 5 as a whole.
 
 ## Open questions
 

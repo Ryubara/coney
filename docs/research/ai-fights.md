@@ -863,7 +863,20 @@ Every distance is measured in three dimensions and compared squared (`Vec_DistSq
 4. More than 16 filed: sorted by key (`SortByKeyAscending` `0x003868d0`, the library's sort, [The library
    sort](ai-code.md#library-sort)) and the first 16 kept; 16 or fewer are not sorted and stay in the order filed (the
    gangs' order, then the chosen target, then the old entries). Each human new to the list, in that order, is sent to
-   the scanner's own event handler as event `0xb` (a new enemy; a tactic hears of it through `Brain_AddEnemy`); then
+   the scanner as event `0xb` (a new enemy) through his human's event entry, vtable `+0x44`, `Human_OnEvent`
+   `0x0021d480`: his script handler, then `Gang_OnEvent` `0x00164c20` (the gang's script message handler for the id,
+   then, while the gang has members, the gang's tactic, vtable `+0x4c`, with no `+0x3c` test), then his brain's
+   handler; each step that takes the event ends it. The scan lists no one before these events: it never calls
+   `Brain_AddEnemy` `0x0028d538`, so the handlers and the tactic find the list as step 3 left it. When a handler has
+   listed him meanwhile the scan takes him off again (`Brain_UncountEnemy` `0x0028d6a0`: his hostile count lowered,
+   unless both are players, and his slot removed), as the rewrite lists and counts him once more; the scanner's later
+   new-enemy events find him gone. Confirmed (code) at `0x0028b358`, lines 139-156 of its decompile; confirmed
+   (runtime), run r-20261130-scan-new-enemy-unlisted: at the event the scanner's list was empty, `Gang_OnEvent` ran
+   next from `Human_OnEvent`, the list was still empty after the event and held the new enemy after the rewrite. A
+   gang member's type handler (`GangBrain_OnEvent` `0x00304fa8`) has no case for `0xb` and falls through to
+   `Brain_DefaultOnEvent` `0x00292d80`, whose case `0xb` broadcasts a help call and may pop goal `0x5e` or clear
+   goal `0x0c`'s actions; neither lists anyone, confirmed (code) (`GangBrain_OnEvent` calls `Brain_AddEnemy` only for
+   a hit, event 1). Then
    the list is rewritten in that order (cleared first when fewer than 16), every listed human's brain `+0x152` is
    raised by one (`Brain_CountHostile` `0x0028ef20`), and the radar marks the list (`HUD_RadarMarkEnemies`). An entry
    dropped in step 3 or past 16 only loses his slot of the list. The rewrite writes every filed entry, whatever the
@@ -1133,7 +1146,8 @@ chance, `+0x37` the pattern-reading threshold ([Power classes](characters-classe
   of sight, every distance in three dimensions), files the gang's shared target with key 0, keeps old entries within the
   range, valid and near or in sight, sorts past 16 with the original's sort (`coney::sortByKeyAscending`, [The library
   sort](ai-code.md#library-sort)) and keeps the first 16, tells the scanner of each new one in the list's order as event
-  `0xb` (its script's handler, else its type's; a tactic through `Brain::addEnemy`) and rewrites the list in that order.
+  `0xb` through `deliverEvent` (its script's handler, then its gang's, which reaches the gang's tactic, then its type's)
+  with the list still as before the events, and rewrites the list in that order (#1752).
   A gang always seen (`GangSetAlwaysSeen`) skips the spectate test and the sight step, and the spectate test is
   `Human_MaySpectate`'s (`maySpectate`). `ScanSchedule` runs it every interval (2 s, cops 1 s, × 4 locked on in the
   stance, or a goal's own) with five scans an update at most, and past 60 brains in gangs five per 60 of them, at most

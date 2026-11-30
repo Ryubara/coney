@@ -1289,7 +1289,7 @@ relation = "not-ported"
 issue = 1011
 
 [[function.gaps]]
-what = "the hostile counts (Brain_CountHostile, Brain_UncountHostile) are not kept"
+what = "the hostile counts (Brain_CountHostile, Brain_UncountHostile, and Brain_UncountEnemy's count after a handler listed a new enemy) are not kept"
 relation = "not-ported"
 issue = 1011
 

@@ -1439,7 +1439,7 @@ A gang member runs off to call his gang, with a radar blip, a spinning icon and 
 | `0x002d5f98` | `CallGangGoal_End` | End | removes the icon and the blip | confirmed (code) |
 | `0x002d6050` | `CallGangGoal_Destroy` | Destroy | releases the clips; clears the game's dealer customer | confirmed (code) |
 | `0x002d6080` | `CallGang_SetClips` | helper | the call clips (`0x00566420`, anim `0x29c`; a second, `0x29d`) or their release | confirmed (code) |
-| `0x002d6130` | `CallGang_FindPhone` | helper | with the phone option, the nearest phone flag (activity 6) within range | confirmed (code) |
+| `0x002d6130` | `CallGang_FindPhone` | helper | with the phone option (`+0x33`), the farthest phone flag (activity 6) within range; without it none | confirmed (code) |
 | `0x002d6228` | `CallGangGoal_FindCallSpot` | helper | a spot to call from: ray casts round the caller pick the side with most room; 1 when the point is on his turf and he can walk straight to it or reach it (`Nav_CanReach`) | confirmed (code) |
 | `0x002d6638` | `CallGangGoal_Process` | Process | state 0: when idle, says line `0xa9`, a spinning icon, looks at the target, plays the call clip (`0x29c`); state 1: moves (gait 5) to the phone flag or a call spot; state 2: when idle, the second line (`0x16`) and the call; then done | confirmed (code) |
 

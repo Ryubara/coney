@@ -148,6 +148,7 @@ TEST_CASE("with no responder spawner, or the gang called on already, the spottin
 }
 
 TEST_CASE("a CallGang goal with no phone calls where the caller stands", "[ai][scout]") {
+    // Expected: stealth.md#spotted, confirmed (code)
     AiScene scene;
     Brain& caller = scene.add(Vec3{30.0F, 30.0F, 0.0F}, 0.0F);
     Level level(true, std::nullopt);
@@ -159,4 +160,122 @@ TEST_CASE("a CallGang goal with no phone calls where the caller stands", "[ai][s
     REQUIRE(level.calls.size() == 1);
     CHECK(level.calls[0].point.x == 30.0F);
     CHECK(level.wanted == std::vector<int>{4});
+}
+
+namespace {
+
+// A guard of a ScoutTactic gang, posted at (20, 20) and facing away from the player at (40, 40), and his gang's
+// tactic, for events sent to the tactic directly (ScoutTactic::event, docs/research/stealth.md#spotted).
+struct PostedGuard {
+    AiScene scene;
+    Level level{true, Vec3{20.0F, 26.0F, 0.0F}};
+    Brain* guard = nullptr;
+    coney::ai::Gang* gang = nullptr;
+
+    PostedGuard() {
+        scene.brains.setCollision(scene.mesh.get());
+        guard = &scene.add(Vec3{20.0F, 20.0F, 0.0F}, 180.0F);
+        int players = -1;
+        const int id = makeSides(scene, {guard}, players);
+        const coney::ai::TacticServices services{.scripts = &scene.services, .scout = &level.services};
+        scene.brains.gangs().setTactic(id, std::make_unique<coney::ai::ScoutTactic>(scoutCall(id), services));
+        scene.run(1);
+        gang = scene.brains.gangs().find(id);
+    }
+
+    // The tactic's answer to event `id` naming the player.
+    bool send(int id) {
+        return gang->tactic()->event(*gang, *guard, coney::ai::BrainEvent{.id = id, .other = &scene.player()});
+    }
+};
+
+} // namespace
+
+TEST_CASE("a guard with no goal who sees an enemy fights him and runs to call the gang, with no help call",
+          "[ai][scout]") {
+    // Expected: stealth.md#spotted, confirmed (code)
+    PostedGuard posted;
+    posted.guard->clearGoals();
+    REQUIRE(posted.guard->topGoal() == nullptr);
+    CHECK(posted.send(coney::ai::kEventEnemyAdded));
+    CHECK(posted.guard->findGoal(coney::ai::kMeleeGoal) != nullptr);
+    CHECK(posted.guard->findGoal(GoalType::CallGang) != nullptr);
+    CHECK(posted.guard->helpCalls() == 0);
+}
+
+TEST_CASE("a posted guard told of a sighting or an attack calls for help; a hit does not", "[ai][scout]") {
+    // Expected: stealth.md#spotted, confirmed (code)
+    for (const int id : {coney::ai::kEventEnemyAdded, coney::ai::kEventAttackWarning, coney::ai::kEventDamaged}) {
+        PostedGuard posted;
+        // In sight for the hit: the player before him.
+        posted.scene.player().human().place(Vec3{20.0F, 17.0F, 0.0F}, 0.0F);
+        CHECK(posted.send(id));
+        CHECK(posted.guard->findGoal(coney::ai::kMeleeGoal) != nullptr);
+        CHECK(posted.guard->helpCalls() == (id == coney::ai::kEventDamaged ? 0 : 1));
+    }
+}
+
+TEST_CASE("a cuffed guard does nothing about an enemy", "[ai][scout]") {
+    // Expected: stealth.md#spotted, confirmed (code)
+    PostedGuard posted;
+    posted.guard->human().script().arrested = true;
+    CHECK(posted.send(coney::ai::kEventEnemyAdded));
+    CHECK(posted.guard->findGoal(coney::ai::kMeleeGoal) == nullptr);
+    CHECK(posted.guard->findGoal(GoalType::CallGang) == nullptr);
+    CHECK(posted.guard->helpCalls() == 0);
+}
+
+namespace {
+
+// A wall at y = 18.5 between the posted guard at (20, 20) and a hitter at (20, 17) behind him.
+std::unique_ptr<coney::raycast::CollisionMesh> wallBehindGuard() {
+    return coney::test::makeMesh(coney::test::join(coney::test::floorAt(0.0F, 0.0F, 80.0F, 0.0F, 80.0F),
+                                                   coney::test::wallFacingPlusY(18.5F, 10.0F, 30.0F, 0.0F, 4.0F)));
+}
+
+} // namespace
+
+TEST_CASE("a posted guard hit from out of sight by a hurting hit fights back and runs to call the gang",
+          "[ai][scout]") {
+    // A hurting hit takes the hitter with no sight test (0x0031a818, the +0x11 read at 0x0031a8d0).
+    // Expected: stealth.md#spotted, confirmed (code)
+    const auto walled = wallBehindGuard();
+    PostedGuard posted;
+    posted.guard->setCollision(walled.get());
+    posted.scene.player().human().place(Vec3{20.0F, 17.0F, 0.0F}, 0.0F);
+    REQUIRE_FALSE(posted.guard->hasLineOfSight(posted.scene.player()));
+    CHECK(posted.gang->tactic()->event(
+        *posted.gang, *posted.guard,
+        coney::ai::BrainEvent{.id = coney::ai::kEventDamaged, .other = &posted.scene.player(), .hurt = true}));
+    CHECK(posted.guard->findGoal(coney::ai::kMeleeGoal) != nullptr);
+    CHECK(posted.guard->findGoal(GoalType::CallGang) != nullptr);
+    CHECK(posted.guard->target() == &posted.scene.player());
+    CHECK(posted.guard->helpCalls() == 0);
+}
+
+TEST_CASE("a hit that does not hurt from out of sight names no one: no fight, no listing, no target", "[ai][scout]") {
+    // A hit that does not hurt takes the hitter only when seen (0x0031a818); unseen, no one is taken: a posted guard
+    // would investigate (a Coney stand-in: nothing), and one already fighting does nothing.
+    // Expected: stealth.md#spotted, confirmed (code)
+    const auto walled = wallBehindGuard();
+    PostedGuard posted;
+    posted.guard->setCollision(walled.get());
+    Brain& hitter = posted.scene.add(Vec3{20.0F, 17.0F, 0.0F}, 0.0F);
+    posted.scene.brains.gangs().addMember(posted.scene.player().gang()->id(), hitter);
+    REQUIRE_FALSE(posted.guard->hasLineOfSight(hitter));
+    const coney::ai::BrainEvent soft{.id = coney::ai::kEventDamaged, .other = &hitter, .hurt = false};
+
+    SECTION("posted") {
+        CHECK(posted.gang->tactic()->event(*posted.gang, *posted.guard, soft));
+        CHECK(posted.guard->findGoal(coney::ai::kMeleeGoal) == nullptr);
+        CHECK(posted.guard->findGoal(GoalType::CallGang) == nullptr);
+    }
+    SECTION("already fighting") {
+        // The player at (40, 40), in sight, warns of an attack: the guard fights him.
+        REQUIRE(posted.send(coney::ai::kEventAttackWarning));
+        REQUIRE(posted.guard->findGoal(coney::ai::kMeleeGoal) != nullptr);
+        CHECK(posted.gang->tactic()->event(*posted.gang, *posted.guard, soft));
+        CHECK(std::ranges::find(posted.guard->enemies(), &hitter) == posted.guard->enemies().end());
+        CHECK(posted.guard->target() == &posted.scene.player());
+    }
 }

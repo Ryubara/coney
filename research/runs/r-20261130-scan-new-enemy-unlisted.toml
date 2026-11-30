@@ -1,0 +1,37 @@
+version = 1
+id = "r-20261130-scan-new-enemy-unlisted"
+date = "2026-11-30"
+kind = "method"
+tool = "pcsx2 record-run"
+digest = "c9ae52f94ea0f805f32d8e98d5c0340885a214127ec48e595d96bec76d94269c"
+
+[who]
+agent = "ad6c1de676e58983e"
+type = "engineer"
+model = "claude-opus-5-5"
+source = "hook"
+
+[pcsx2]
+version = "v2.9.129"
+copy = "pcsx2"
+
+[start]
+state = "pedestrian-grab"
+patches = ["call-brains"]
+
+[run]
+name = ""
+method = "Every gang made an enemy of the player's (lua recipe, GangMakeEnemies). Breakpoint at 0x0028b924, the scan's vtable +0x44 call for event 0xb: v0 = 0x0021d480 (Human_OnEvent), scanner brain 0x006d53f0, new enemy handle 0x212fb, one entry kept; the brain's list (+0x164) all empty. Next stop Gang_OnEvent 0x00164c20, called from 0x0021d4f0 in Human_OnEvent, record id 0xb (the gang had no tactic). Back in the scan after the event (0x0028b92c) the list was still empty; after the rewrite (0x0028b9fc) slot 0 held 0x212fb. Read over the debug server."
+
+[values]
+list_filled_at_event = 0
+list_filled_after_event = 0
+list_slot0_after_rewrite = 135931
+event_id = 11
+
+[addresses]
+scan = 0x0028b358
+event_call = 0x0028b924
+human_on_event = 0x0021d480
+gang_on_event = 0x00164c20
+brain = 0x006d53f0

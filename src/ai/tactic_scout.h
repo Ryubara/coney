@@ -30,6 +30,9 @@ inline constexpr float kCallReach = 1.0F;
 inline constexpr std::uint64_t kCallMs = 1500;
 /// The tactic's member check, ms.
 inline constexpr std::uint64_t kScoutTacticCheckMs = 200;
+/// The reach of the help call a member with a goal makes on a sighting or a warning, metres (`ScoutTactic_OnEvent`
+/// `0x0031a818`, docs/research/stealth.md#spotted).
+inline constexpr float kScoutHelpCall = 15.0F;
 
 /// The Scout goal (type `0x6f`): the guard at his post. Resumed, his threat response is 0 (his think pushes no fight of
 /// its own) and his scan interval 500 ms (`schedule`); both come back at End. Each update off his post by more than
@@ -116,10 +119,11 @@ class CallGangGoal final : public Goal {
 /// radius (twice the caller's far melee range when negative), range2 the roam radius. Start gives each member who can
 /// act a Scout goal at where he stands, facing his facing; the members at their posts scan every 500 ms (from their own
 /// updates, through Gangs::scans()). Every 200 ms a member with an enemy and no fight is given one. A member hit,
-/// warned of an attack or seeing a new enemy (events 1, `0x10`, `0xb`) while at his post fights him and, when `scout`
-/// allows it (a responder spawner, the enemy's gang not yet called on, no other caller), runs to call the gang. **Coney
-/// stand-ins**: the help call to members within 15 m, the investigation of a hit from someone unseen and the gang's
-/// alert state are not built.
+/// warned of an attack or seeing a new enemy (events 1, `0x10`, `0xb`) while at his post or with no goal fights him
+/// and, when `scout` allows it (a responder spawner, the enemy's gang not yet called on, no other caller), runs to call
+/// the gang; one with a goal first calls for help within 15 m on a sighting or a warning. A cuffed member does nothing.
+/// **Coney stand-ins**: the investigation of an unseen hit that does not hurt, the chase goals and the gang's alert
+/// state are not built (#643).
 /// @orig 0x0031a430 ScoutTactic_Construct (unknown)
 class ScoutTactic final : public StoryTactic {
   public:
@@ -133,10 +137,9 @@ class ScoutTactic final : public StoryTactic {
     bool event(Gang& gang, Brain& member, const BrainEvent& event) override;
 
   private:
-    // Pushes the call on `member` when the level allows it.
-    void maybeCall(Brain& member, const Brain& enemy);
-
     std::uint64_t m_nextCheckMs = 0;
+    // @coney-only set while event() lists a hitter or an attacker (its stand-in), whose new-enemy event it leaves
+    bool m_standInListing = false;
 };
 
 } // namespace coney::ai

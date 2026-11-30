@@ -57,7 +57,37 @@ page = "stealth.md#original-structure"
 role = "a member hit or seeing an enemy: fight, call the gang"
 level = "confirmed-code"
 coney = "src/ai/tactic_scout.h:ScoutTactic::event"
-status = "legacy"
+status = "compared"
+
+[[function.gaps]]
+what = "a hit that does not hurt: Coney takes the hitter only in sight and does nothing for one out of sight; the original also tests the threat (Brain_IsThreat) and investigates when no one is taken (a hurting hit takes the hitter unseen, as in Coney)"
+relation = "stand-in"
+issue = 643
+
+[[function.gaps]]
+what = "only the Scout goal goes on; the original also goes on from PathScout, and from 0x5e and help-respond goals after popping them; with a chase goal it pops back down to the Scout or PathScout goal and stops"
+relation = "stand-in"
+issue = 643
+
+[[function.gaps]]
+what = "Brain_MayEngage, the thrower's call for help (Human_IsThrowingAt, Brain_CallForHelp), the tactic's +0x54 byte in the call radius and Brain_NoteSpotter are not ported"
+relation = "not-ported"
+issue = 643
+
+[[function.gaps]]
+what = "the call does not pass the phone option (off for a negative range): Coney's CallGang goal always looks for a phone within the radius"
+relation = "stand-in"
+issue = 643
+
+[[function.gaps]]
+what = "the cuffed test reads the script's arrested state for Human_IsCuffed"
+relation = "stand-in"
+issue = 643
+
+[[function.gaps]]
+what = "Coney lists a hitter or an attacker and sets the target before the melee; the original's melee goal picks the target"
+relation = "stand-in"
+issue = 643
 
 [[function]]
 address = 0x0031b030
