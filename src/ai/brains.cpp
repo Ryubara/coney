@@ -150,7 +150,7 @@ void Brains::creditDefeat(Brain& beaten, Brain* foe) {
     // Brain_TearDown: his brain cleared and stopped, then out of his gang, which his brain still names, so event 2
     // about the foe reaches his own message-2 handler, his gang's (with the members left) and its tactic (a member
     // died), then his brain. Stand-in: with no foe the original passes the object that last hit him (record +0xd0),
-    // which Coney does not keep.
+    // which Coney does not keep. Stand-in too: the event is not followed by the spawner slot test (below).
     beaten.tearDown();
     m_gangs.leave(beaten);
     static_cast<void>(deliverEvent(beaten, BrainEvent{.id = kGangMessageHeadcount, .other = foe}));
