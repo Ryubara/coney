@@ -43,6 +43,19 @@ struct CapsuleContact {
 [[nodiscard]] std::optional<CapsuleContact> sweepCapsules(const UprightCapsule& mover, anim::Vec3 move,
                                                           const UprightCapsule& other);
 
+/// Sweeps `mover` by `move` against `other` as Coney's walking contacts did before the capsule pair was ported: the
+/// heights must overlap somewhere along the move (the mover's own, not swapped), the circles across the ground meet at
+/// the first root within the move, and the normal is the direction from the other to the mover **at the contact**.
+/// Already within reach, a move that goes in is met at once and one that leaves is not; two axes on top of each other,
+/// or no move across the ground, meet nothing. **Coney's stand-in** for PhysicsSweep_CapsuleCapsule (0x00343cd8) in
+/// Human::meetHumans() only, whose slide is Coney's own and was written for a contact normal: fed the pair's normal at
+/// the start of the move it changed who the player's swings reach (#1779), and the original's resolution runs with the
+/// body pass in the world's sweep (#1763).
+/// @coney-only the walking contacts' stand-in for the capsule pair until #1763
+/// (docs/research/physics.md#contacts-stand-in)
+[[nodiscard]] std::optional<CapsuleContact> sweepCapsulesAtContact(const UprightCapsule& mover, anim::Vec3 move,
+                                                                   const UprightCapsule& other);
+
 /// The push a contact (code 4) adds to the pending push-out of the human met: half of the mover's move `move` into it,
 /// along the `normal` (pointing at the mover), over the met human's push weight `pushWeight` (attribute 7: 1, or 1e9
 /// while it must not move). The movers' weights (attribute 1, 82 for every human) cancel. Zero when the move does not

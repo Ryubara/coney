@@ -907,9 +907,8 @@ them yet: the strike loop (issue #72, step 1) calls `physics::sweepSphereBox` wi
 - `PhysicsOverlap_BoxBox` keeps the original's wrong matrix (a maintainers' choice in
   [Open questions](#open-questions); no caller pairs two boxes).
 
-Humans meet each other as [Human contacts](#human-contacts) describes (`human::sweepCapsules`, which is
-`PhysicsSweep_CapsuleCapsule` for Coney's upright capsules, and `human::contactPush`,
-`repo:src/human/human_contacts.h`; `Human::meetHumans`). The characters' step
+Humans meet each other as [Human contacts](#human-contacts) describes (`human::sweepCapsulesAtContact` and
+`human::contactPush`, `repo:src/human/human_contacts.h`; `Human::meetHumans`). The characters' step
 (`human::Humans::update`) gives every human the step's list of humans, and a walking human's sweep first meets their
 upright capsules (0.35 × scale, 2 m tall): the nearest contact stops the capsule there and the rest of the move
 slides along the other human (code 1), and, unless the mover charges, the one met gets half of the move into him over
@@ -926,11 +925,12 @@ box (`IPhysics_QueryBox` in `PhysicsBody_SweepHumanMask`, `0x0033d498`, [The bod
 confirmed (code)). Coney tries only the humans whose axis lies, across the ground, within the move's length plus both
 radii (and 1 cm) of the start: the passes never go further than the move, since each goes part of what is left and a
 slide only takes away the part into the one met (the contact normals lie flat), so no human beyond that can be met
-(inferred, from `human::sweepCapsules`). The state pass gives them from a grid of where the humans stood as it began
-(`Humans::SlotContacts`, 2.5 m cells and margin, rebuilt when the human just updated, or the one he holds, strays
-further), and a strike's victims the same way: the humans the striker fights within the strike test's 3 m broad reach
-(`human::kStrikeBroadReach`, Coney's own: beyond it no strike shape can reach another body, and `Human::testStrikes`
-leaves the victim out unposed), the distance tested before the AI is asked whether the two fight (issue #1556).
+(inferred, from `human::sweepCapsulesAtContact`). The state pass gives them from a grid of where the humans stood as
+it began (`Humans::SlotContacts`, 2.5 m cells and margin, rebuilt when the human just updated, or the one he holds,
+strays further), and a strike's victims the same way: the humans the striker fights within the strike test's 3 m broad
+reach (`human::kStrikeBroadReach`, Coney's own: beyond it no strike shape can reach another body, and
+`Human::testStrikes` leaves the victim out unposed), the distance tested before the AI is asked whether the two fight
+(issue #1556).
 
 **In which order.** Both lists are then put in the order the original's box query gives its bodies
 (`human::sortAsBoxQuery`), since the first of two contacts at the same fraction, and the order of one
@@ -946,6 +946,18 @@ box is the one placed at the end of his last move, before this one).
 
 What differs, each marked in the code:
 
+- **Coney's stand-in**{#contacts-stand-in} (#1763): the walking contacts sweep with `human::sweepCapsulesAtContact`,
+  Coney's capsule sweep from before the pair was ported (the normal at the contact, the mover's own heights unswapped,
+  the first root of the circles), not with `human::sweepCapsules`, which is `PhysicsSweep_CapsuleCapsule` (`0x00343cd8`)
+  and still serves the revive's way test (`human::wayClear`). The slide above is Coney's own and fits a normal taken at
+  the contact; fed the pair's normal at the start of the move, it changed who the player's swings reach in a fight, and
+  two disc tests failed (issue #1779). The original's resolution, read for that issue, confirmed (code) at `0x0033d9d8`
+  ([The codes](physics-bodies.md#u3-codes)): the walker advances along the contact's normal only, to 0.01 m short of
+  `fraction × (move · normal)`, the move loses its part into the normal, and the whole slid move is swept again; with
+  the start-of-move normal an oblique walker is drawn along the line between the two and may end a little inside the
+  other's reach. Porting that alone, before the humans' and the walls' contacts share one pass, moved the outcome of
+  other seeded fights (the level5 bar fight, the WAR PARTY's take-away and a run-in's re-plan test), so it waits for
+  #1763 with the pair; an [open question](#open-questions) on its rounding goes with it.
 - **Coney's choice**: the humans take their part of the move before the walls take theirs, where the original sorts
   both kinds of contact of a pass by fraction together; a capsule already within reach is met at fraction 0 by a move
   that goes further in, which matches the original's start case across the ground ([Unit
@@ -961,6 +973,23 @@ What differs, each marked in the code:
   group; the pushed human's reaction (`Human_OnPushContact`'s timers and damage).
 
 ## Open questions
+
+- **What the PS2's rounding gives a walker's pass that starts on the contact line**{#q-along-the-surface}: speculative.
+  After `PhysicsBody_ResolveContacts` (`0x0033d9d8`) advances a human along a capsule contact's start-of-move normal
+  and slides his move square to it, an oblique walker can stand inside the other's reach, his move square to the line
+  between the two: the advance leaves the axes `√(r² − (f × |move across the normal|)²) + 0.01` m apart, `r` the two
+  radii (inferred, from the geometry). The next pass's capsule pair (`0x00343cd8`) calls the circle sweep
+  `Sweep_CircleCircle2D` (`0x003498c0`, [its page](physics-bodies.md#u11-circles)) with the approach test on, as for
+  every move that is not going down: it forms `b = move · (c1 − c2)` on VU0 (`0x003498f0`-`0x003498f8`) and returns no
+  contact when `0 ≤ b` (`c.le.S` at `0x00349920`, branch at `0x00349928`), before the within-reach test that would
+  meet him at fraction 0 (confirmed (code)). In exact arithmetic `b` is 0, so he slides on; whether VU0's dot product,
+  on a move stripped with the pair's normal from a reciprocal square root and rounded towards zero, comes out below 0
+  (met again: three such passes leave the walker stuck, his horizontal velocity zeroed and body `+0x70` counting up) is
+  not known. In a port of that resolution with IEEE floats, tried and set aside, walkers froze against the humans they
+  met obliquely whenever it fell below. A PCSX2 run answers it: a human who cannot be pushed (body flag `0x200`, as
+  level99's PoizoCiv has), the player walked into him at about 45°, a breakpoint at `0x00349920` reading `f2` (`b`) on
+  the passes after the first contact, with the player's body `+0x70` and position every update. The port of that
+  resolution needs the answer.
 
 - **Where humans whose boxes begin at the same x stand in the body list**{#q-equal-min-x}: the list keeps the order
   its bodies were last placed in (`BodyList_Insert`, `0x003404a8`, after its equals going forward, before them going
