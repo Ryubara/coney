@@ -183,8 +183,8 @@ TEST_CASE("a capsule dropping onto another's head is met at once, pushed up and 
 
 TEST_CASE("the walking contacts' stand-in sweep takes the normal at the contact and the mover's own heights",
           "[human][contacts]") {
-    // Expected: physics.md#human-contacts, speculative (Coney's stand-in until #1763: the sweep main had before #1770,
-    // whose values are worked out here from the geometry)
+    // Expected: unverified, #1763 (Coney's own geometry: the stand-in of physics.md#contacts-stand-in, the sweep main
+    // had before #1770, whose values are worked out here)
     const UprightCapsule other{.feet = Vec3{1.0F, 0.0F, 0.0F}, .top = 1.8F, .radius = 0.35F};
     const UprightCapsule mover{.feet = Vec3{0.0F, 0.4F, 0.0F}, .top = 1.8F, .radius = 0.35F};
     // The circles meet at 0.85109 of the move, the mover's axis then at (-0.57446, 0.4) from the other's: the normal is

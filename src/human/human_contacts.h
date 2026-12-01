@@ -52,7 +52,7 @@ struct CapsuleContact {
 /// the start of the move it changed who the player's swings reach (#1779), and the original's resolution runs with the
 /// body pass in the world's sweep (#1763).
 /// @coney-only the walking contacts' stand-in for the capsule pair until #1763
-/// (docs/research/physics.md#human-contacts)
+/// (docs/research/physics.md#contacts-stand-in)
 [[nodiscard]] std::optional<CapsuleContact> sweepCapsulesAtContact(const UprightCapsule& mover, anim::Vec3 move,
                                                                    const UprightCapsule& other);
 
