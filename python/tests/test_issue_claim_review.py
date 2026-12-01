@@ -7,7 +7,16 @@ from datetime import timedelta
 
 import pytest
 from audit_support import CONVENTIONS
-from claim_support import RULES, START, Clock, FakeGitHub, idle_past_deadline, make_engine, plant_claim
+from claim_support import (
+    MAINTAINER_LIMIT,
+    RULES,
+    START,
+    Clock,
+    FakeGitHub,
+    idle_past_deadline,
+    make_engine,
+    plant_claim,
+)
 
 from coney_tools import issue_claim_cli as cli
 from coney_tools import issue_claim_model as model
@@ -65,11 +74,14 @@ def test_a_task_holds_at_most_three_issues(engine: Engine, github: FakeGitHub) -
 
 
 def test_many_issues_without_a_task_are_still_held_to_the_limit(engine: Engine, github: FakeGitHub) -> None:
-    for number in (10, 11, 12, 13, 14):
+    numbers = list(range(10, 10 + MAINTAINER_LIMIT + 1))  # one more than the limit, each its own task
+    for number in numbers:
+        if number not in github.items:
+            github.add_issue(number)  # the fixture's issues run out if the limit grows
         say(github, number, "Ryubara", f"/claim task: t{number}")
         engine.reconcile(number)
-    assert [n for n in (10, 11, 12, 13, 14) if github.view(n).assignees] == [10, 11, 12, 13]
-    assert "4 open claim(s)" in replies(github, 14)
+    assert [n for n in numbers if github.view(n).assignees] == numbers[:-1]
+    assert f"{MAINTAINER_LIMIT} open claim(s)" in replies(github, numbers[-1])
 
 
 def test_the_task_of_a_claim_cannot_change(engine: Engine, github: FakeGitHub) -> None:

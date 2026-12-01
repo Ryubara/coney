@@ -22,6 +22,8 @@ from coney_tools.issue_claim_remote import Blocker, Comment, IssueView, LinkedPr
 #: The conventions with adoption and release switched on, as they are from the cutover; the engine tests run on them.
 LIVE = replace(CONVENTIONS, claims=replace(CONVENTIONS.claims, adopt=True, release=True))
 RULES = LIVE.claims
+#: The maintainer's open-claims limit, read from the conventions so a change to it changes no test.
+MAINTAINER_LIMIT = RULES.limits.maintainer
 START = datetime(2026, 10, 22, 12, 0, 0, tzinfo=UTC)
 BOT = RULES.bot_login
 
