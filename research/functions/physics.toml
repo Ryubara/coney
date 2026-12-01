@@ -751,6 +751,11 @@ note = "the level is from [physics.md#dispatch](physics.md#dispatch)"
 coney = "src/physics/shape_sweeps.h:sweepCapsuleCapsule"
 status = "compared"
 
+[[function.gaps]]
+what = "the walking contacts (Human::meetHumans) sweep with human::sweepCapsulesAtContact, Coney's sweep with the normal at the contact, until the original's resolution runs with the pair in the world's body pass"
+relation = "stand-in"
+issue = 1763
+
 [[function]]
 address = 0x003440d0
 name = "PhysicsSweep_SphereSphere"

@@ -910,7 +910,8 @@ anim::Vec3 Human::meetHumans(anim::Vec3 from, anim::Vec3 move) {
             if (!other->blocksHumans() || linkedWith(*other)) {
                 continue;
             }
-            const auto contact = sweepCapsules(self, left, other->uprightCapsule());
+            // stand-in (#1763): the sweep with the normal at the contact, which Coney's slide below was written for.
+            const auto contact = sweepCapsulesAtContact(self, left, other->uprightCapsule());
             if (contact && (!first || contact->fraction < first->fraction)) {
                 first = contact;
                 met = other;
