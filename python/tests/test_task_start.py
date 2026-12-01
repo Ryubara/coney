@@ -527,8 +527,9 @@ def test_a_contributor_has_the_smaller_limit(world: World) -> None:
 
 
 def test_issues_of_one_task_are_one_claim(world: World) -> None:
-    world.claim(20, "a")
-    world.claim(21, "b")
+    """The limit less one, beside a task of three issues: at the limit counted once, two over it counted per issue."""
+    for number in range(20, 20 + CONVENTIONS.claims.limits.maintainer - 1):
+        world.claim(number, f"task-{number}")
     world.ready(issues=(10, 11, 12))
     assert world.run() == 0
 
