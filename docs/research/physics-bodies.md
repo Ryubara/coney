@@ -2604,7 +2604,8 @@ cited addresses, with the issue that ports it in [Coney's implementation](physic
 
 - **The walking contacts do not use it yet.** `Human::meetHumans` sweeps with `human::sweepCapsulesAtContact`, the
   sweep it had before (the normal at the contact), since its slide is Coney's own and the pair's start-of-move normal
-  needs the original's resolution with it (#1763, issue #1779); the revive's way test (`human::wayClear`) uses the pair.
+  needs the original's resolution with it, in the world's body pass; the revive's way test (`human::wayClear`) uses the
+  pair.
 
 - **The start case's slide is returned, not used.** `Human::meetHumans` never sees a falling capsule: an airborne
   human meets no human in Coney, and a walking move has no z. So the slide (`CapsuleContact::slide`, `storesSlide`)

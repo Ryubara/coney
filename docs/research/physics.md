@@ -979,9 +979,10 @@ What differs, each marked in the code:
   reads `move · (c1 − c2)`, which is 0 in exact arithmetic. Negative (met again: three such passes leave the walker
   stuck, his horizontal velocity zeroed and body `+0x70` counting up) or not (he slides on) depends on the EE's
   results, its normal from a reciprocal square root and its rounding towards zero. In a port of that resolution with
-  IEEE floats (issue #1779, not merged) walkers froze against the humans they met obliquely whenever it fell that way.
+  IEEE floats, tried and set aside, walkers froze against the humans they met obliquely whenever it fell that way.
   A PCSX2 run answers it: a human who cannot be pushed (body flag `0x200`, as level99's PoizoCiv has), the player
-  walked into him at about 45°, the player's body `+0x70` and position read every update. #1763 needs the answer.
+  walked into him at about 45°, the player's body `+0x70` and position read every update. The port of that
+  resolution needs the answer.
 
 - **Where humans whose boxes begin at the same x stand in the body list**{#q-equal-min-x}: the list keeps the order
   its bodies were last placed in (`BodyList_Insert`, `0x003404a8`, after its equals going forward, before them going
