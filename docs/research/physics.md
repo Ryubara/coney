@@ -925,11 +925,12 @@ box (`IPhysics_QueryBox` in `PhysicsBody_SweepHumanMask`, `0x0033d498`, [The bod
 confirmed (code)). Coney tries only the humans whose axis lies, across the ground, within the move's length plus both
 radii (and 1 cm) of the start: the passes never go further than the move, since each goes part of what is left and a
 slide only takes away the part into the one met (the contact normals lie flat), so no human beyond that can be met
-(inferred, from `human::sweepCapsules`). The state pass gives them from a grid of where the humans stood as it began
-(`Humans::SlotContacts`, 2.5 m cells and margin, rebuilt when the human just updated, or the one he holds, strays
-further), and a strike's victims the same way: the humans the striker fights within the strike test's 3 m broad reach
-(`human::kStrikeBroadReach`, Coney's own: beyond it no strike shape can reach another body, and `Human::testStrikes`
-leaves the victim out unposed), the distance tested before the AI is asked whether the two fight (issue #1556).
+(inferred, from `human::sweepCapsulesAtContact`). The state pass gives them from a grid of where the humans stood as
+it began (`Humans::SlotContacts`, 2.5 m cells and margin, rebuilt when the human just updated, or the one he holds,
+strays further), and a strike's victims the same way: the humans the striker fights within the strike test's 3 m broad
+reach (`human::kStrikeBroadReach`, Coney's own: beyond it no strike shape can reach another body, and
+`Human::testStrikes` leaves the victim out unposed), the distance tested before the AI is asked whether the two fight
+(issue #1556).
 
 **In which order.** Both lists are then put in the order the original's box query gives its bodies
 (`human::sortAsBoxQuery`), since the first of two contacts at the same fraction, and the order of one
