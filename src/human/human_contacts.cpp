@@ -31,6 +31,12 @@ std::optional<CapsuleContact> sweepCapsules(const UprightCapsule& mover, anim::V
                           .storesSlide = (contact.flags & physics::kContactStoreSlide) != 0};
 }
 
+std::optional<CapsuleContact> sweepCapsulesAtContact(const UprightCapsule& mover, anim::Vec3 move,
+                                                     const UprightCapsule& other) {
+    // stub for the failing test: the capsule pair, as Human::meetHumans() asks today.
+    return sweepCapsules(mover, move, other);
+}
+
 anim::Vec3 contactPush(anim::Vec3 move, anim::Vec3 normal, float pushWeight) {
     const float into = anim::dot(move, normal);
     if (into >= 0.0F || pushWeight <= 0.0F) {

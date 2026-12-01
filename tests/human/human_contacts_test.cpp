@@ -181,6 +181,31 @@ TEST_CASE("a capsule dropping onto another's head is met at once, pushed up and 
     }
 }
 
+TEST_CASE("the walking contacts' stand-in sweep takes the normal at the contact and the mover's own heights",
+          "[human][contacts]") {
+    // Expected: physics.md#human-contacts, speculative (Coney's stand-in until #1763: the sweep main had before #1770,
+    // whose values are worked out here from the geometry)
+    const UprightCapsule other{.feet = Vec3{1.0F, 0.0F, 0.0F}, .top = 1.8F, .radius = 0.35F};
+    const UprightCapsule mover{.feet = Vec3{0.0F, 0.4F, 0.0F}, .top = 1.8F, .radius = 0.35F};
+    // The circles meet at 0.85109 of the move, the mover's axis then at (-0.57446, 0.4) from the other's: the normal is
+    // that over 0.7, not the start's (-0.92848, 0.37139).
+    const auto met = coney::human::sweepCapsulesAtContact(mover, Vec3{0.5F, 0.0F, 0.0F}, other);
+    REQUIRE(met.has_value());
+    if (met) {
+        CHECK(met->fraction == Approx(0.85109).margin(1e-5));
+        CHECK(met->normal.x == Approx(-0.82066).margin(1e-5));
+        CHECK(met->normal.y == Approx(0.57143).margin(1e-5));
+    }
+    // A short mover 1.5 m up beside a tall one: their own heights ([1.5, 2.5], [0, 1.8]) overlap, so he is met at the
+    // same 0.6 as at the ground.
+    const auto high = coney::human::sweepCapsulesAtContact(
+        UprightCapsule{.feet = Vec3{0.0F, 0.0F, 1.5F}, .top = 1.0F, .radius = 0.35F}, Vec3{0.5F, 0.0F, 0.0F}, other);
+    REQUIRE(high.has_value());
+    if (high) {
+        CHECK(high->fraction == Approx(0.6).margin(1e-5));
+    }
+}
+
 TEST_CASE("a contact pushes the human met by half of the move into him, over his push weight", "[human][contacts]") {
     const Vec3 normal{0.0F, -1.0F, 0.0F};
     // 0.06 m of move, 30° off the normal: 0.052 goes in, half of it pushes him on.
