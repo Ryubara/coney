@@ -68,9 +68,9 @@ class Scene:
 
 
 def test_a_maintainers_review_stops_counting_but_a_stage_is_still_a_stage() -> None:
-    scene = Scene()
-    github = scene.github
     late = MAINTAINER_LIMIT + 1
+    scene = Scene(issues=late)  # the default eight issues run out if the limit grows
+    github = scene.github
     for number in range(1, late):
         scene.say(number, "Ryubara", "/claim")
     scene.say(late, "Ryubara", "/claim")
@@ -423,9 +423,9 @@ def test_the_trial_label_runs_the_over_limit_release_on_one_issue_before_the_cut
 
 
 def test_a_maintainers_claim_is_never_released_for_being_over_the_limit() -> None:
-    scene = Scene(conventions=LIVE)
-    github = scene.github
     late = MAINTAINER_LIMIT + 1
+    scene = Scene(issues=late, conventions=LIVE)  # the default eight issues run out if the limit grows
+    github = scene.github
     for number in range(1, late):
         scene.say(number, "Ryubara", "/claim")
     scene.pull_request(1, 60, "Ryubara")
