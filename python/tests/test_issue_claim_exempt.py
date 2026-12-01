@@ -150,8 +150,8 @@ def test_the_rules_leave_exempt_cards_out_of_the_count() -> None:
 
     held = [card(1, True), card(2, True), card(3, False)]
     assert open_task_keys(held, "Ryubara", 0) == {"issue-3"}
-    late = model.Card(issue=9, claimant="Ryubara", claimed_at=START.replace(hour=13), exempt=True)
     many = [card(n, False) for n in range(1, MAINTAINER_LIMIT + 1)]
+    late = model.Card(issue=MAINTAINER_LIMIT + 1, claimant="Ryubara", claimed_at=START.replace(hour=13), exempt=True)
     assert overrun(late, [*many, late], True, RULES) is None
     assert overrun(replace(late, exempt=False), [*many, replace(late, exempt=False)], True, RULES) is not None
 
