@@ -57,7 +57,8 @@ std::optional<CapsuleContact> sweepCapsulesAtContact(const UprightCapsule& mover
         if (start < kTiny || going >= 0.0F) {
             return std::nullopt;
         }
-        return CapsuleContact{.fraction = 0.0F, .normal = anim::Vec3{px / start, py / start, 0.0F}};
+        return CapsuleContact{
+            .fraction = 0.0F, .normal = anim::Vec3{px / start, py / start, 0.0F}, .slide = {}, .storesSlide = false};
     }
     // |p + t m| = reach: the first root from 0 to 1.
     const float a = (mx * mx) + (my * my);
@@ -79,7 +80,8 @@ std::optional<CapsuleContact> sweepCapsulesAtContact(const UprightCapsule& mover
     if (length < kTiny) {
         return std::nullopt;
     }
-    return CapsuleContact{.fraction = t, .normal = anim::Vec3{nx / length, ny / length, 0.0F}};
+    return CapsuleContact{
+        .fraction = t, .normal = anim::Vec3{nx / length, ny / length, 0.0F}, .slide = {}, .storesSlide = false};
 }
 
 anim::Vec3 contactPush(anim::Vec3 move, anim::Vec3 normal, float pushWeight) {
